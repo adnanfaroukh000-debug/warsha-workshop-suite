@@ -82,7 +82,7 @@ export function AppShell({
 
       {/* Mobile sidebar */}
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="w-72 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
+        <SheetContent side="right" className="w-72 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&>button]:text-sidebar-accent-foreground [&>button]:opacity-90">
           <SheetTitle className="sr-only">القائمة</SheetTitle>
           <SidebarBody onNavigate={() => setOpen(false)} />
         </SheetContent>

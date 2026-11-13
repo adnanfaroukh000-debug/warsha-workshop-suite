@@ -49,7 +49,7 @@ function MoneyField({
       <Label htmlFor={id} className="text-xs font-semibold">
         {label}
       </Label>
-      <div className="relative">
+      <div className="relative" dir="ltr">
         <Input
           id={id}
           inputMode="decimal"
@@ -59,9 +59,9 @@ function MoneyField({
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={error || undefined}
           aria-describedby={hint ? `${id}-hint` : undefined}
-          className={cn("num pe-14 text-start", error && "border-destructive focus-visible:ring-destructive")}
+          className={cn("num pr-12 text-left", error && "border-destructive focus-visible:ring-destructive")}
         />
-        <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-xs text-muted-foreground">
+        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
           ج.م
         </span>
       </div>
