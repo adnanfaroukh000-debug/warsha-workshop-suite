@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { Calculator, Plus, Trash2, Info } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -74,7 +74,7 @@ function MoneyField({
   );
 }
 
-export function CostCalculatorDialog({ trigger }: { trigger?: React.ReactNode }) {
+export function CostCalculatorDialog({ trigger }: { trigger?: ReactNode }) {
   const [lines, setLines] = useState<Line[]>([{ key: 1, name: "", qty: "", unitCost: "" }]);
   const [money, setMoney] = useState(EMPTY_MONEY);
   const [nextKey, setNextKey] = useState(2);
