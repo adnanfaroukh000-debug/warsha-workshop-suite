@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- UI is Arabic RTL (`<html dir="rtl">`); use logical Tailwind utilities (`ms-`, `pe-`, `start-`, `end-`, `text-start`) instead of left/right.
+- Money is integer piastres end-to-end; cost math lives in `src/lib/costing.ts` (unit-tested) and must mirror the database functions.
+- Pages wrap their content in `AppShell` (`src/components/app/app-shell.tsx`) rather than a root layout, so auth pages can render without the sidebar.
+- Business writes go through role-checked database RPCs, never direct table writes from the client; monetary data stays in separate finance tables.
