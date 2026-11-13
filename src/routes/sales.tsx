@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Download, ReceiptText, Search } from "lucide-react";
+import { Banknote, Download, PackageCheck, ReceiptText, Search, TrendingUp } from "lucide-react";
 
 import { AppShell } from "@/components/app/app-shell";
 import { EmptyState, Panel, StatCard } from "@/components/app/ui-bits";
@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatEgp } from "@/lib/format";
 import { pageHead } from "@/lib/seo";
-import { Banknote, PackageCheck, TrendingUp } from "lucide-react";
 
 export const Route = createFileRoute("/sales")({
   head: () => pageHead("المبيعات", "سجل المبيعات المرحّلة مع الإيراد وتكلفة البضاعة ومجمل الربح المحقق."),
