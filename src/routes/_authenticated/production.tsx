@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Factory, Play, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -40,8 +40,8 @@ import { STATUS_LABELS, type Product, type WorkOrderStatus } from "@/lib/warsha-
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/production")({
-  head: () => pageHead("الإنتاج", "أوامر التشغيل: استهلاك الخامات عند الإنشاء وإضافة المنتج الجاهز عند الاكتمال."),
-  component: ProductionPage,
+  head: () => pageHead("الإنتاج — رابط محفوظ في ورشة", "رابط الإنتاج السابق ينتقل إلى قائمة القطع والتكلفة الداخلية."),
+  beforeLoad: () => { throw redirect({ to: "/price-list", replace: true }); },
 });
 
 const STATUS_STYLE: Record<WorkOrderStatus, string> = {

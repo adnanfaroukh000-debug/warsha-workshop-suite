@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PackagePlus, PackageMinus, Plus, Warehouse } from "lucide-react";
 import { toast } from "sonner";
@@ -41,8 +41,8 @@ import { MOVEMENT_LABELS, type RawMaterial } from "@/lib/warsha-types";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/inventory")({
-  head: () => pageHead("المخزون", "الخامات والكميات والتوريد والصرف وحركات المخزون."),
-  component: InventoryPage,
+  head: () => pageHead("المخزون — رابط محفوظ في ورشة", "رابط المخزون السابق ينتقل إلى قائمة القطع والتكلفة الداخلية."),
+  beforeLoad: () => { throw redirect({ to: "/price-list", replace: true }); },
 });
 
 function NewMaterialDialog({ companyId }: { companyId: string }) {

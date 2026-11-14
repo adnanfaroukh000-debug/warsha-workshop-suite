@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Plus, ReceiptText, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -34,8 +34,8 @@ import type { Product } from "@/lib/warsha-types";
 import { Banknote, PackageCheck, TrendingUp } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/sales")({
-  head: () => pageHead("المبيعات", "سجل المبيعات بأسعار وتكاليف مجمّدة لحظة البيع."),
-  component: SalesPage,
+  head: () => pageHead("المبيعات — رابط محفوظ في ورشة", "رابط المبيعات السابق ينتقل إلى قائمة القطع والتكلفة الداخلية."),
+  beforeLoad: () => { throw redirect({ to: "/price-list", replace: true }); },
 });
 
 function NewSaleDialog({ companyId, products }: { companyId: string; products: Product[] }) {

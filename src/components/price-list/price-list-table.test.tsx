@@ -6,6 +6,7 @@ import { listPriceOverrides, saveListPrice } from "@/lib/price-list-api";
 import type { PriceOverride } from "@/lib/price-list-prices";
 
 vi.mock("@/lib/price-list-api", () => ({ listPriceOverrides: vi.fn(), saveListPrice: vi.fn() }));
+vi.mock("@/lib/piece-cost-api", () => ({ costingKey: (company: string, section: string) => ["piece-costing", company, section], listCostMaterials: vi.fn(async () => []), listPieceRecipes: vi.fn(async () => []), savePieceRecipe: vi.fn() }));
 const stores: Record<string, PriceOverride[]> = {};
 function view(company = "a") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });

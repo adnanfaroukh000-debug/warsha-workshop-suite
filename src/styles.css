@@ -58,6 +58,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-muted: var(--sidebar-muted);
+  --color-overlay: var(--overlay);
   --color-primary-soft: var(--primary-soft);
   --color-brass: var(--brass);
   --color-brass-foreground: var(--brass-foreground);
@@ -70,6 +71,7 @@
 }
 
 :root {
+  --overlay: oklch(0.18 0.03 266 / 55%);
   --radius: 0.75rem;
   /* ivory canvas, midnight ink */
   --background: oklch(0.974 0.007 92);
@@ -143,7 +145,7 @@
 @utility num {
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1, "lnum" 1;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 
 @utility surface {

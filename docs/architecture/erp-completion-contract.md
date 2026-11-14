@@ -1,5 +1,7 @@
 # Completion contract — 2026-11-14
 
+ARCHIVED / SUPERSEDED: broad ERP is no longer in scope and was never applied externally. Do not follow the application order below. Current contract: `costing-standalone.md`; current candidate: `docs/db/costing-standalone.sql` only, above already-applied core + price schema.
+
 ## Ordered external SQL (NOT applied here)
 Run/commit `erp-00-roles.sql` alone, then in order:
 `erp-00a-auth-hardening.sql`, `erp-01-foundations.sql`, `erp-01b-stock-bridge.sql`, `erp-01c-fulfilment.sql`, `erp-02-rpcs.sql`, `erp-03-read-models.sql`, `erp-04-link-guards.sql`, `erp-05-price-security.sql`, `erp-06-coherent-operations.sql`, `erp-07-reconciliation.sql`, `erp-08-read-hardening.sql`.

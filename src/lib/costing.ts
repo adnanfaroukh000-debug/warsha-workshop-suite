@@ -93,3 +93,70 @@ export function parseWholeQty(raw: string): number | null {
   if (!/^\d{1,7}$/.test(normalized)) return null;
   return Number(normalized);
 }
+
+/** Cost catalog quantities: explicit units, millionths, no inferred conversions. */
+export const COST_UNITS = ["piece", "board", "linear_m", "m2", "m3", "kg", "litre"] as const;
+export type CostUnit = (typeof COST_UNITS)[number];
+export const COST_UNIT_LABELS: Record<CostUnit, string> = {
+  piece: "قطعة",
+  board: "لوح",
+  linear_m: "متر طولي",
+  m2: "م²",
+  m3: "م³",
+  kg: "كجم",
+  litre: "لتر",
+};
+export const EXPENSE_LABELS = {
+  labor: "المصنعية",
+  finishing: "التشطيب (غير المدرج بالخامات)",
+  accessories: "الإكسسوارات (غير المدرجة بالخامات)",
+  packing: "التغليف",
+  transport: "النقل",
+  overhead: "المصاريف العامة",
+} as const;
+export type CostExpenses = Record<keyof typeof EXPENSE_LABELS, number>;
+export const emptyCostExpenses = (): CostExpenses => ({
+  labor: 0,
+  finishing: 0,
+  accessories: 0,
+  packing: 0,
+  transport: 0,
+  overhead: 0,
+});
+export function parseCostQuantity(raw: string): number | null {
+  const value = raw
+    .trim()
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/٫/g, ".");
+  if (!/^\d{1,6}(\.\d{1,6})?$/.test(value)) return null;
+  const [whole, fraction = ""] = value.split(".");
+  const micros = Number(whole) * 1_000_000 + Number(fraction.padEnd(6, "0"));
+  return micros > 0 && micros <= 100_000_000_000 ? micros : null;
+}
+export function computeDetailedCost(
+  lines: { quantity_micros: number; price_piastres: number }[],
+  expenses: CostExpenses,
+): number {
+  const limit = 10_000_000_000;
+  let total = 0n;
+  for (const line of lines) {
+    if (
+      !Number.isSafeInteger(line.quantity_micros) ||
+      line.quantity_micros <= 0 ||
+      line.quantity_micros > 100_000_000_000 ||
+      !Number.isSafeInteger(line.price_piastres) ||
+      line.price_piastres < 0 ||
+      line.price_piastres > limit
+    )
+      throw new Error("كمية أو سعر غير صالح");
+    // Round each line half-up to a piastre, exactly like PostgreSQL numeric round.
+    total += (BigInt(line.quantity_micros) * BigInt(line.price_piastres) + 500_000n) / 1_000_000n;
+  }
+  for (const value of Object.values(expenses)) {
+    if (!Number.isSafeInteger(value) || value < 0 || value > limit)
+      throw new Error("مصروف غير صالح");
+    total += BigInt(value);
+  }
+  if (total > BigInt(limit)) throw new Error("إجمالي التكلفة يتجاوز الحد المسموح");
+  return Number(total);
+}

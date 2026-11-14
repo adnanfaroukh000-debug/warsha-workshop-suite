@@ -1,5 +1,7 @@
 # ERP foundations — external review contract (2026-11-14)
 
+ARCHIVED / SUPERSEDED by the internal costing scope. None of the erp-00..08 package was applied externally. Do not apply this proposal or implement its UI. Use `costing-standalone.md` and the two standalone SQL files instead. Historical content below is retained for reference only.
+
 ## Status and application order
 SQL-only candidate, locally validated against `schema-draft.sql`, NOT live-catalog verified or externally applied. Current editable list and all application code are unchanged. This is a review package, not a claim of complete production ERP. Do not apply the already-applied price-list files again.
 

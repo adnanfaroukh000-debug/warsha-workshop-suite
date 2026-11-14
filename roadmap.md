@@ -1,14 +1,20 @@
 # ورشة — roadmap
 
-## Current change: ERP SQL completion and application security (no hosted changes)
+## Current change: standalone internal costing (no publish)
+- [x] Implement two-field piece table, detailed recipes, shared material price catalog and synthetic read-only demo
+- [x] Standalone SQL and rollback security/arithmetic tests against core + applied price schema only
+- [x] Full application tests (74), local SQL rollback suite, fresh audit clear, desktop/390px mock checks; commit prepared
+- [ ] User applies standalone SQL; real login/cross-device/concurrent browser QA remains unverified
+- [ ] Outbound price notifications await recipient/channel clarification; internal finance-only events only
+
+## Archived / superseded: broad ERP proposal (never applied externally)
 - [x] Implement lot cycles/returned cost ledger/offcuts/counts/picking/liabilities/close/monetary changes; local full-package rollback suites with actual synthetic auth users pass
 - [x] Implement targeted dependencies (fresh scan clear), central session/draft clearing, recovery, redacted errors, CSV and locally checked report-only response headers; 54 application tests pass
 - [x] Move baseline prices to authorized external RPC; atomic finance-only price-change feed with own read state (recipient/channel selection pending)
 - [x] Ordered external SQL review candidate: roles, tenant-safe operational/financial schema, RPCs, unified stock bridge (not externally applied; not full production completeness)
 - [x] Rollback-only PostgreSQL suite passes locally; existing 45 app tests pass; security report and frontend contract supplied
 - [x] Minimal SQL operations implemented; completion contract supersedes previous documented gaps; external concurrent/product-lot QA still required
-- [ ] User review/apply on external database; actual helper/catalog verification before apply
-- [ ] Subsequent UI: orders/quotes, purchasing, locations/reservations, stages/QC/delivery, payments, permission-aware dashboard
+- Superseded: do not apply erp-00..08 or implement ERP UI. Preserve reference/history and useful security fixes.
 - [x] Application hardening implemented; enforcing CSP/real recovery and external concurrent validation remain separate QA
 - [ ] Real authenticated/cross-device/concurrent browser QA; no publish without separate approval
 

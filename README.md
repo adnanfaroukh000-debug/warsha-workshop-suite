@@ -1,6 +1,6 @@
 # ورشة (Warsha)
 
-Arabic RTL management app for a small Egyptian decor workshop: raw materials, weighted-average costing, production work orders, sales with frozen cost snapshots, team roles, and an immutable audit log.
+Arabic RTL internal company costing tool: the original 26 pieces show editable selling price including profit and detailed calculated manufacturing cost excluding profit. No storefront, checkout, customer orders, or profit/margin KPI. Legacy inventory/production/sales records are preserved; their old routes redirect to costing.
 
 Built with TanStack Start (React 19), Tailwind CSS v4, and a dedicated external Supabase project as the backend.
 
@@ -17,16 +17,18 @@ The generated inherited client under `src/integrations/supabase/` is intentional
 
 Schema changes are applied directly on the external project by its owner (the core schema is already applied and reviewed).
 
+**Current candidate, NOT externally applied:** `docs/db/costing-standalone.sql` + rollback-only `docs/db/costing-standalone.test.sql`. Requires only the original four-role core and already-applied canonical price-list schema. Never apply archived `erp-00..08`. Until the standalone extension is applied, unavailable RPCs show retry errors, never fabricated defaults or successful saves. Exact API/security/QA contract: `docs/architecture/costing-standalone.md`.
+
 ## Roles
 
 | الدور | الصلاحيات |
 |---|---|
-| المالك (owner) | كل شيء: المالية والمخزون والإنتاج والفريق والتدقيق + تجربة الصلاحيات |
-| محاسب (accountant) | المالية والتكاليف والتوريد والمبيعات والتقارير |
-| أمين مخزن (warehouse) | الكميات وتعريف الخامات والصرف وحركات المخزون — بلا أي بيانات مالية |
-| مدير إنتاج (factory) | أوامر التشغيل فقط — بلا أي بيانات مالية |
+| المالك (owner) | الأسعار والتكلفة والخامات وسجل الأسعار + الفريق والتدقيق وتجربة الصلاحيات |
+| محاسب (accountant) | الأسعار والتكلفة ودليل تكلفة الخامات وسجل الأسعار؛ لا إدارة الفريق |
+| أمين مخزن (warehouse) | عضوية محفوظة؛ صفحات التكلفة والأسعار محجوبة |
+| مدير إنتاج (factory) | عضوية محفوظة؛ صفحات التكلفة والأسعار محجوبة |
 
-كل الأعضاء النشطين يرون **كميات** المخزون. العضوية بالدعوة عبر البريد فقط؛ البريد المالك المهيأ في `app_config` هو الوحيد الذي يُنشئ شركة تلقائياً.
+صلاحيات البيانات القديمة محفوظة؛ لم تُنشأ أدوار ERP. العضوية بالدعوة عبر البريد فقط؛ البريد المالك المهيأ في `app_config` هو الوحيد الذي يُنشئ شركة تلقائياً.
 
 ## Auth flows
 
@@ -36,7 +38,7 @@ Schema changes are applied directly on the external project by its owner (the co
 
 ## Demo
 
-- `/demo` is a **public, read-only** tour with locally bundled, explicitly labeled fictitious data (`src/lib/demo-data.ts`). It never calls the backend.
+- `/demo` shows the same two-field costing table and detailed recipes with explicitly fictitious prices/costs, never real PDF selling prices. No costing writes; the original 26 names/images remain.
 - Separately, the owner can seed a one-time **demo company** (real database rows, clearly marked, fully isolated from the real company) from the team page.
 
 ## Money & dates

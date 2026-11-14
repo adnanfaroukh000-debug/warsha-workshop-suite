@@ -9,7 +9,7 @@ import { pageHead } from "@/lib/seo";
 const PriceListTable = lazy(() => import("@/components/price-list/price-list-table").then((m) => ({ default: m.PriceListTable })));
 
 export const Route = createFileRoute("/_authenticated/price-list")({
-  head: () => pageHead("قائمة الأسعار", "أسعار المنتجات الحالية للشركة، متاحة للتعديل للمالك والمحاسب فقط."),
+  head: () => pageHead("القطع والأسعار والتكلفة", "سعر البيع شامل الربح وتكلفة القطعة بدون الربح، محسوبة من تفاصيل الخامات والمصنعية والمصاريف."),
   component: PriceListPage,
 });
 
@@ -17,7 +17,7 @@ function PriceListPage() {
   const { status, current, effectiveRole, user } = useSession();
   const allowed = status === "ready" && current !== null && permissions(effectiveRole).seeFinance;
   return (
-    <AppShell title="قائمة الأسعار">
+    <AppShell title="القطع والأسعار والتكلفة" description="سعر البيع مستقل عن تكلفة التصنيع؛ لا تُحسب التكلفة إلا من تفاصيل محفوظة.">
       {allowed && current ? (
         <Suspense fallback={<p role="status">جارٍ تحميل قائمة الأسعار…</p>}><PriceListTable key={`${current.company_id}:${user?.id}:${effectiveRole}`} companyId={current.company_id} /></Suspense>
       ) : (

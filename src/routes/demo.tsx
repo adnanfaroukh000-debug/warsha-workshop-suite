@@ -1,387 +1,220 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  Banknote,
-  Boxes,
-  Factory,
-  FlaskConical,
-  Lock,
-  Package,
-  PackageCheck,
-  TrendingUp,
-  TriangleAlert,
-  Warehouse,
-} from "lucide-react";
-import { toast } from "sonner";
-
+import { Calculator, FlaskConical, Search } from "lucide-react";
 import { BrandMark } from "@/components/app/brand";
-import { EmptyState, Panel, StatCard } from "@/components/app/ui-bits";
 import { Button } from "@/components/ui/button";
-import { DEMO_MATERIALS, DEMO_PRODUCTS, DEMO_SALES, DEMO_WORK_ORDERS } from "@/lib/demo-data";
-import { formatDate, formatEgp, formatInt } from "@/lib/format";
+import { Input } from "@/components/ui/input";
+import { PRICE_LIST, formatListPrice } from "@/lib/price-list";
+import { emptyCostExpenses } from "@/lib/costing";
+import type { CostMaterial, PieceRecipe } from "@/lib/piece-cost-api";
+import { PieceCostEditor } from "@/components/price-list/piece-cost-editor";
 import { pageHead } from "@/lib/seo";
-import { cn } from "@/lib/utils";
-
 export const Route = createFileRoute("/demo")({
   head: () =>
     pageHead(
-      "النسخة التجريبية — بيانات توضيحية",
-      "جولة للقراءة فقط في ورشة ببيانات توضيحية خيالية: لوحة المتابعة والمخزون والإنتاج وتكلفة المنتجات.",
+      "ورشة — عرض التكلفة الخيالي",
+      "عرض للقراءة فقط لأسعار بيع وتكاليف تصنيع خيالية، وليس أسعار الملف أو بيانات شركة حقيقية.",
     ),
   component: DemoPage,
 });
-
-type Tab = "overview" | "inventory" | "production" | "products";
-
-const TABS: { id: Tab; label: string; icon: typeof Warehouse }[] = [
-  { id: "overview", label: "نظرة عامة", icon: Banknote },
-  { id: "products", label: "المنتجات والتكلفة", icon: Package },
-  { id: "inventory", label: "المخزون", icon: Warehouse },
-  { id: "production", label: "الإنتاج", icon: Factory },
+const materials: CostMaterial[] = [
+  {
+    id: "demo-wood",
+    company_id: "demo",
+    name: "خشب توضيحي",
+    unit: "m2",
+    price_piastres: 12550,
+    version: 1,
+    updated_at: "2026-11-14",
+    referenced: true,
+  },
+  {
+    id: "demo-finish",
+    company_id: "demo",
+    name: "دهان توضيحي",
+    unit: "litre",
+    price_piastres: 8000,
+    version: 1,
+    updated_at: "2026-11-14",
+    referenced: true,
+  },
 ];
-
-function readOnly() {
-  toast.info("هذه نسخة عرض للقراءة فقط", {
-    description: "التعديل والإضافة يتطلبان تسجيل الدخول بحساب ورشة فعلي.",
-  });
+function syntheticRecipe(key: number): PieceRecipe | undefined {
+  if (key > 18) return undefined;
+  const expenses = { ...emptyCostExpenses(), labor: 15000, packing: 2000 };
+  return {
+    company_id: "demo",
+    item_key: key,
+    version: 1,
+    lines: [
+      {
+        material_id: "demo-wood",
+        material_name: "خشب توضيحي",
+        unit: "m2",
+        material_version: 1,
+        quantity_micros: 1250000,
+        price_piastres: 12550,
+      },
+      {
+        material_id: "demo-finish",
+        material_name: "دهان توضيحي",
+        unit: "litre",
+        material_version: 1,
+        quantity_micros: 500000,
+        price_piastres: 8000,
+      },
+    ],
+    expenses,
+    snapshot_total_piastres: 36688,
+    current_total_piastres: 36688,
+    materials_changed: false,
+    updated_at: "2026-11-14",
+  };
 }
-
-const STATUS_STYLE: Record<string, string> = {
-  queued: "bg-muted text-muted-foreground",
-  working: "bg-brass-soft text-brass",
-  completed: "bg-gain-soft text-gain",
-};
-const STATUS_TEXT: Record<string, string> = { queued: "في الانتظار", working: "قيد التنفيذ", completed: "مكتمل" };
-
 function DemoPage() {
-  const [tab, setTab] = useState<Tab>("overview");
-
-  const revenue = DEMO_SALES.reduce((s, x) => s + x.revenue, 0);
-  const cogs = DEMO_SALES.reduce((s, x) => s + x.cogs, 0);
-  const profit = revenue - cogs;
-  const activeOrders = DEMO_WORK_ORDERS.filter((w) => w.status !== "completed").length;
-  const lowStock = DEMO_MATERIALS.filter((m) => m.stock <= m.minStock);
-
+  const [search, setSearch] = useState("");
+  const [detail, setDetail] = useState<number | null>(null);
+  const selling = (key: number) => (key === 21 || key === 22 ? 0 : 75000 + key * 1200);
+  const rows = PRICE_LIST.map((r, i) => ({ ...r, key: i + 1 })).filter((r) =>
+    r.name.toLowerCase().includes(search.toLowerCase()),
+  );
   return (
-    <div className="flex min-h-screen w-full bg-background">
-      {/* Sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 bg-sidebar lg:block">
-        <div className="flex h-full flex-col gap-6 px-4 py-6">
-          <div className="flex items-center gap-3 px-2">
-            <BrandMark />
-            <div className="leading-tight">
-              <div className="text-xl font-extrabold tracking-tight text-sidebar-accent-foreground">ورشة</div>
-              <div className="text-[11px] font-medium text-sidebar-muted">نسخة عرض توضيحية</div>
-            </div>
-          </div>
-          <nav aria-label="أقسام العرض" className="flex flex-col gap-1">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                aria-current={tab === t.id ? "page" : undefined}
-                className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                  tab === t.id
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                    : "text-sidebar-foreground hover:bg-sidebar-accent/60",
-                )}
-              >
-                <t.icon
-                  className={cn("h-[18px] w-[18px]", tab === t.id ? "text-sidebar-primary" : "text-sidebar-muted")}
-                  aria-hidden="true"
-                />
-                {t.label}
-                {tab === t.id && <span className="ms-auto h-1.5 w-1.5 rounded-full bg-sidebar-primary" aria-hidden="true" />}
-              </button>
-            ))}
-          </nav>
-          <div className="mt-auto rounded-xl border border-sidebar-border bg-sidebar-accent/40 p-4 text-xs leading-relaxed text-sidebar-muted">
-            <div className="mb-1 flex items-center gap-1.5 font-semibold text-sidebar-foreground">
-              <FlaskConical className="h-3.5 w-3.5 text-sidebar-primary" aria-hidden="true" />
-              بيانات خيالية بالكامل
-            </div>
-            كل ما تراه هنا مُعدّ للتوضيح فقط وليس سجلات شركة حقيقية.
-          </div>
+    <div className="flex min-h-screen bg-background">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 bg-sidebar p-6 lg:block">
+        <div className="flex items-center gap-3">
+          <BrandMark />
+          <span className="text-2xl font-bold text-sidebar-foreground">ورشة</span>
         </div>
+        <div className="mt-12 flex items-center gap-3 border-s-2 border-sidebar-primary py-3 ps-4 text-sm text-sidebar-accent-foreground">
+          <Calculator className="h-5 w-5 text-sidebar-primary" />
+          القطع والأسعار والتكلفة
+        </div>
+        <p className="mt-8 text-xs leading-relaxed text-sidebar-muted">
+          أداة داخلية · بيانات خيالية للقراءة فقط
+        </p>
       </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
-          <div className="flex h-14 items-center gap-3 px-4 sm:px-6 lg:px-10">
-            <span className="text-base font-bold lg:hidden">ورشة — عرض توضيحي</span>
-            <span className="ms-auto flex items-center gap-2">
-              <Button asChild variant="outline" size="sm">
-                <Link to="/">الرئيسية</Link>
-              </Button>
-              <Button asChild size="sm">
-                <Link to="/auth">تسجيل الدخول</Link>
-              </Button>
-            </span>
-          </div>
-          <div role="status" className="banner-warm border-t border-brass/25">
-            <div className="flex items-center gap-2 px-4 py-2 text-xs font-medium text-foreground/85 sm:px-6 lg:px-10">
-              <FlaskConical className="h-4 w-4 shrink-0 text-brass" aria-hidden="true" />
-              نسخة عرض للقراءة فقط — كل الأرقام والأسماء هنا بيانات توضيحية خيالية وليست سجلات شركة حقيقية
-            </div>
-          </div>
-          {/* Mobile tabs */}
-          <div className="flex gap-1 overflow-x-auto px-4 py-2 lg:hidden">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                className={cn(
-                  "whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold",
-                  tab === t.id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
-                )}
-              >
-                {t.label}
-              </button>
+      <div className="min-w-0 flex-1">
+        <header className="flex items-center justify-between border-b border-border px-4 py-4 sm:px-8">
+          <span className="font-bold">ورشة — عرض توضيحي</span>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/auth">تسجيل الدخول</Link>
+          </Button>
+        </header>
+        <div role="status" className="banner-warm flex items-start gap-2 px-4 py-3 text-xs sm:px-8">
+          <FlaskConical className="h-4 w-4 shrink-0" />
+          كل الأسعار والتكاليف هنا خيالية، وليست أسعار الملف الأصلي أو سجلات شركة.
+        </div>
+        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
+          <h1 className="text-2xl font-bold">القطع والأسعار والتكلفة</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            سعر البيع وتكلفة التصنيع — لكل قطعة، بشكل مستقل.
+          </p>
+          <div className="my-7 grid grid-cols-3 gap-3 border-y border-border py-5">
+            {[
+              ["حُسبت تكلفتها", 18],
+              ["لم تُحسب بعد", 8],
+              ["تغيّرات الخامات", 0],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <p className="text-xs text-muted-foreground">{label}</p>
+                <p className="mt-2 text-2xl font-bold">{value}</p>
+              </div>
             ))}
           </div>
-        </header>
-
-        <main className="flex-1 px-4 py-8 sm:px-6 lg:px-10">
-          <div className="mx-auto w-full max-w-6xl">
-            {tab === "overview" && (
-              <>
-                <div className="mb-8">
-                  <h1 className="text-2xl font-extrabold tracking-tight sm:text-[28px]">نظرة عامة</h1>
-                  <p className="mt-1.5 text-sm text-muted-foreground">
-                    هكذا تبدو لوحة المتابعة عندما تكون الورشة عاملة — محسوبة من المبيعات والحركات المسجلة.
-                  </p>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  <StatCard label="الإيرادات المسجلة" value={formatEgp(revenue)} hint="من المبيعات المرحّلة" icon={Banknote} />
-                  <StatCard label="تكلفة البضاعة المباعة" value={formatEgp(cogs)} hint="بتكلفة الإنتاج المجمّدة" icon={PackageCheck} tone="ink" />
-                  <StatCard label="مجمل الربح المحقق" value={formatEgp(profit)} hint="قبل المصاريف غير المسجلة والضرائب" icon={TrendingUp} tone="gain" />
-                  <StatCard label="أوامر تشغيل نشطة" value={formatInt(activeOrders)} hint="في الانتظار أو قيد التنفيذ" icon={Factory} tone="brass" />
-                </div>
-
-                <div className="mt-6 grid gap-6 lg:grid-cols-3">
-                  <Panel className="lg:col-span-2" title="أحدث المبيعات" description="لقطات من سجل المبيعات">
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-sm">
-                        <thead>
-                          <tr className="border-b border-border text-start text-xs text-muted-foreground">
-                            <th className="pb-2 pe-4 text-start font-medium">المنتج</th>
-                            <th className="pb-2 pe-4 text-start font-medium">العميل</th>
-                            <th className="pb-2 pe-4 text-start font-medium">الكمية</th>
-                            <th className="pb-2 pe-4 text-start font-medium">الإيراد</th>
-                            <th className="pb-2 text-start font-medium">مجمل الربح</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {DEMO_SALES.map((s) => (
-                            <tr key={s.id} className="border-b border-border/60 last:border-0">
-                              <td className="py-2.5 pe-4 font-medium">{s.product}</td>
-                              <td className="py-2.5 pe-4 text-muted-foreground">{s.customer}</td>
-                              <td className="num py-2.5 pe-4">{formatInt(s.qty)}</td>
-                              <td className="num py-2.5 pe-4">{formatEgp(s.revenue)}</td>
-                              <td className="num py-2.5 font-semibold text-gain">{formatEgp(s.profit)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </Panel>
-
-                  <Panel title="تنبيهات المخزون" description="خامات وصلت لحد التنبيه أو أقل">
-                    {lowStock.length === 0 ? (
-                      <EmptyState icon={TriangleAlert} title="لا توجد تنبيهات" description="كل الخامات فوق حد التنبيه." />
-                    ) : (
-                      <ul className="space-y-2">
-                        {lowStock.map((m) => (
-                          <li key={m.id} className="flex items-center justify-between rounded-lg border border-brass/30 bg-brass-soft px-3 py-2 text-sm">
-                            <span className="font-medium">{m.name}</span>
-                            <span className="num text-xs text-brass">
-                              المتبقي {formatInt(m.stock)} {m.unit} — الحد {formatInt(m.minStock)}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </Panel>
-                </div>
-              </>
-            )}
-
-            {tab === "products" && (
-              <>
-                <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                  <div>
-                    <h1 className="text-2xl font-extrabold tracking-tight sm:text-[28px]">المنتجات والتكلفة</h1>
-                    <p className="mt-1.5 text-sm text-muted-foreground">مكونات كل منتج وتكلفة القطعة وسعر البيع المقترح.</p>
-                  </div>
-                  <Button onClick={readOnly}>
-                    <Lock className="h-4 w-4" aria-hidden="true" />
-                    منتج جديد
-                  </Button>
-                </div>
-                <div className="grid gap-5 lg:grid-cols-2">
-                  {DEMO_PRODUCTS.map((p) => {
-                    const materialsCost = p.recipe.reduce((s, r) => s + r.qty * r.unitCost, 0);
-                    const overhead = p.packaging + p.transport + p.other;
-                    const profitPerPiece = p.price - p.unitCost;
-                    return (
-                      <Panel key={p.id} title={p.name} description={`المخزون الجاهز: ${formatInt(p.finishedQty)} قطعة`}>
-                        <dl className="space-y-2 text-sm">
-                          {p.recipe.map((r) => (
-                            <div key={r.material} className="flex items-baseline justify-between gap-3">
-                              <dt className="text-muted-foreground">
-                                {r.material} × {formatInt(r.qty)}
-                              </dt>
-                              <dd className="num">{formatEgp(r.qty * r.unitCost)}</dd>
-                            </div>
-                          ))}
-                          <div className="flex items-baseline justify-between gap-3 border-t border-dashed border-border pt-2">
-                            <dt className="text-muted-foreground">إجمالي الخامات</dt>
-                            <dd className="num font-semibold">{formatEgp(materialsCost)}</dd>
-                          </div>
-                          <div className="flex items-baseline justify-between gap-3">
-                            <dt className="text-muted-foreground">المصنعية</dt>
-                            <dd className="num">{formatEgp(p.labor)}</dd>
-                          </div>
-                          <div className="flex items-baseline justify-between gap-3">
-                            <dt className="text-muted-foreground">تغليف ونقل ومصاريف أخرى</dt>
-                            <dd className="num">{formatEgp(overhead)}</dd>
-                          </div>
-                          <div className="flex items-baseline justify-between gap-3 border-t border-dashed border-border pt-2">
-                            <dt className="font-semibold">تكلفة القطعة</dt>
-                            <dd className="num text-base font-bold">{formatEgp(p.unitCost)}</dd>
-                          </div>
-                          <div className="flex items-baseline justify-between gap-3">
-                            <dt className="text-muted-foreground">سعر البيع المقترح</dt>
-                            <dd className="num">{formatEgp(p.price)}</dd>
-                          </div>
-                          <div className="flex items-baseline justify-between gap-3">
-                            <dt className="font-semibold">الربح المتوقع للقطعة</dt>
-                            <dd className="num font-bold text-gain">{formatEgp(profitPerPiece)}</dd>
-                          </div>
-                        </dl>
-                      </Panel>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-
-            {tab === "inventory" && (
-              <>
-                <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                  <div>
-                    <h1 className="text-2xl font-extrabold tracking-tight sm:text-[28px]">المخزون</h1>
-                    <p className="mt-1.5 text-sm text-muted-foreground">الخامات والكميات وقيمة المخزون بالمتوسط المرجّح.</p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="outline" onClick={readOnly}>
-                      <Lock className="h-4 w-4" aria-hidden="true" />
-                      توريد
-                    </Button>
-                    <Button variant="outline" onClick={readOnly}>
-                      <Lock className="h-4 w-4" aria-hidden="true" />
-                      صرف
-                    </Button>
-                  </div>
-                </div>
-                <Panel title="الخامات" description="الكميات الحالية وقيمة كل خامة">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="border-b border-border text-xs text-muted-foreground">
-                          <th className="pb-2 pe-4 text-start font-medium">الخامة</th>
-                          <th className="pb-2 pe-4 text-start font-medium">المخزون</th>
-                          <th className="pb-2 pe-4 text-start font-medium">حد التنبيه</th>
-                          <th className="pb-2 pe-4 text-start font-medium">متوسط تكلفة الوحدة</th>
-                          <th className="pb-2 text-start font-medium">قيمة المخزون</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {DEMO_MATERIALS.map((m) => (
-                          <tr key={m.id} className="border-b border-border/60 last:border-0">
-                            <td className="py-2.5 pe-4 font-medium">{m.name}</td>
-                            <td className="num py-2.5 pe-4">
-                              {formatInt(m.stock)} {m.unit}
-                              {m.stock <= m.minStock && (
-                                <span className="ms-2 rounded-full bg-brass-soft px-2 py-0.5 text-[10px] font-semibold text-brass">منخفض</span>
-                              )}
-                            </td>
-                            <td className="num py-2.5 pe-4 text-muted-foreground">{formatInt(m.minStock)}</td>
-                            <td className="num py-2.5 pe-4">{formatEgp(m.avgUnitCost)}</td>
-                            <td className="num py-2.5 font-semibold">{formatEgp(m.stockValue)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </Panel>
-              </>
-            )}
-
-            {tab === "production" && (
-              <>
-                <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                  <div>
-                    <h1 className="text-2xl font-extrabold tracking-tight sm:text-[28px]">الإنتاج</h1>
-                    <p className="mt-1.5 text-sm text-muted-foreground">
-                      أوامر التشغيل: تستهلك الخامات عند الإنشاء وتضيف المنتج الجاهز عند الاكتمال — مرة واحدة فقط.
-                    </p>
-                  </div>
-                  <Button onClick={readOnly}>
-                    <Lock className="h-4 w-4" aria-hidden="true" />
-                    أمر تشغيل جديد
-                  </Button>
-                </div>
-                <Panel title="أوامر التشغيل" description="الحالة والتكلفة المجمّدة لكل أمر">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="border-b border-border text-xs text-muted-foreground">
-                          <th className="pb-2 pe-4 text-start font-medium">رقم</th>
-                          <th className="pb-2 pe-4 text-start font-medium">المنتج</th>
-                          <th className="pb-2 pe-4 text-start font-medium">الكمية</th>
-                          <th className="pb-2 pe-4 text-start font-medium">التسليم</th>
-                          <th className="pb-2 pe-4 text-start font-medium">الحالة</th>
-                          <th className="pb-2 text-start font-medium">التكلفة المجمّدة</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {DEMO_WORK_ORDERS.map((w) => (
-                          <tr key={w.id} className="border-b border-border/60 last:border-0">
-                            <td className="num py-2.5 pe-4 text-muted-foreground">#{w.no}</td>
-                            <td className="py-2.5 pe-4 font-medium">{w.product}</td>
-                            <td className="num py-2.5 pe-4">{formatInt(w.qty)}</td>
-                            <td className="py-2.5 pe-4 text-muted-foreground">{formatDate(w.due)}</td>
-                            <td className="py-2.5 pe-4">
-                              <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-semibold", STATUS_STYLE[w.status])}>
-                                {STATUS_TEXT[w.status]}
-                              </span>
-                            </td>
-                            <td className="num py-2.5 font-semibold">{formatEgp(w.totalCost)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </Panel>
-                <div className="mt-6">
-                  <EmptyState
-                    icon={Boxes}
-                    title="جرّب الإجراءات بحساب فعلي"
-                    description="بدء الأوامر وإكمالها وتسجيل المبيعات متاحة بعد تسجيل الدخول إلى ورشة حقيقية."
-                    action={
-                      <Button asChild variant="outline" size="sm">
-                        <Link to="/auth">تسجيل الدخول</Link>
-                      </Button>
-                    }
-                  />
-                </div>
-              </>
-            )}
+          <div className="relative mb-5 sm:max-w-sm">
+            <Search className="absolute start-3 top-3 h-4 w-4 text-muted-foreground" />
+            <Input
+              className="ps-9"
+              aria-label="بحث باسم المنتج"
+              placeholder="بحث باسم المنتج"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
           </div>
+          <div className="border border-border bg-card">
+            <table className="w-full table-fixed text-xs sm:text-sm">
+              <colgroup>
+                <col className="w-6 sm:w-10" />
+                <col />
+                <col className="w-24 sm:w-44" />
+                <col className="w-24 sm:w-44" />
+              </colgroup>
+              <thead className="bg-muted text-xs text-muted-foreground">
+                <tr>
+                  {["#", "القطعة", "سعر البيع شامل الربح", "تكلفة القطعة بدون الربح"].map((l) => (
+                    <th key={l} className="p-2 text-start sm:p-3">
+                      {l}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.key} className="border-t border-border">
+                    <td className="p-1.5 text-muted-foreground sm:p-3">{r.key}</td>
+                    <th scope="row" className="p-1.5 text-start font-medium sm:p-3">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                        <img
+                          alt={r.name}
+                          src={r.imageUrl}
+                          width={56}
+                          height={56}
+                          className="h-12 w-12 shrink-0 object-contain sm:h-16 sm:w-16"
+                        />
+                        <bdi dir="ltr" className="max-w-full break-words">
+                          {r.name}
+                        </bdi>
+                      </div>
+                    </th>
+                    <td className="p-1.5 sm:p-3">
+                      <bdi dir="ltr" className="font-semibold">
+                        {formatListPrice(selling(r.key))}
+                      </bdi>
+                    </td>
+                    <td className="p-1.5 sm:p-3">
+                      {syntheticRecipe(r.key) ? (
+                        <bdi dir="ltr" className="block font-semibold text-primary">
+                          {formatListPrice(36688)}
+                        </bdi>
+                      ) : (
+                        <span className="text-muted-foreground">لم تُحسب بعد</span>
+                      )}
+                      <Button
+                        className="mt-2 max-w-full px-1 text-xs sm:px-3"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setDetail(r.key)}
+                      >
+                        التفاصيل
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-5 text-xs text-muted-foreground">
+            التعديل والحفظ يتطلبان تسجيل الدخول وعضوية المالك أو المحاسب.
+          </p>
+          <Button asChild variant="ghost" className="mt-4">
+            <Link to="/">الرئيسية</Link>
+          </Button>
         </main>
       </div>
+      {detail !== null && (
+        <PieceCostEditor
+          readOnly
+          companyId="demo"
+          itemKey={detail}
+          name={PRICE_LIST[detail - 1]?.name ?? ""}
+          sellingPrice={selling(detail)}
+          materials={materials}
+          recipe={syntheticRecipe(detail)}
+          onClose={() => setDetail(null)}
+          onSaved={async () => {}}
+          onRefresh={async () => {}}
+        />
+      )}
     </div>
   );
 }

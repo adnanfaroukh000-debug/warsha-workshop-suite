@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Package, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -41,8 +41,8 @@ import {
 import type { Product, ProductFinance, ProductRecipeItem, RawMaterial } from "@/lib/warsha-types";
 
 export const Route = createFileRoute("/_authenticated/products")({
-  head: () => pageHead("المنتجات والتكلفة", "مكونات كل منتج وتكلفة القطعة وسعر البيع المقترح."),
-  component: ProductsPage,
+  head: () => pageHead("المنتجات — رابط محفوظ في ورشة", "رابط المنتجات السابق ينتقل إلى قائمة القطع والتكلفة الداخلية."),
+  beforeLoad: () => { throw redirect({ to: "/price-list", replace: true }); },
 });
 
 type RecipeLine = { key: number; materialId: string; qty: string };

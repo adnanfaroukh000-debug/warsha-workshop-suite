@@ -34,5 +34,9 @@ describe("PDF reference price list", () => {
   it.each(["warehouse", "factory", null] as const)("denies %s finance and price-list navigation", (role) => {
     expect(permissions(role).seeFinance).toBe(false);
     expect(navForRole(role).some((r) => r.to === "/price-list")).toBe(false);
+    expect(navForRole(role).some((r) => r.to === "/cost-materials" || r.to === "/price-changes")).toBe(false);
+  });
+  it("keeps costing navigation separate from retired business screens", () => {
+    expect(navForRole("owner").map(r => r.to)).toEqual(["/overview", "/price-list", "/cost-materials", "/price-changes", "/team", "/audit"]);
   });
 });

@@ -15,8 +15,10 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAuditRouteImport } from './routes/_authenticated/audit'
+import { Route as AuthenticatedCostMaterialsRouteImport } from './routes/_authenticated/cost-materials'
 import { Route as AuthenticatedInventoryRouteImport } from './routes/_authenticated/inventory'
 import { Route as AuthenticatedOverviewRouteImport } from './routes/_authenticated/overview'
+import { Route as AuthenticatedPriceChangesRouteImport } from './routes/_authenticated/price-changes'
 import { Route as AuthenticatedPriceListRouteImport } from './routes/_authenticated/price-list'
 import { Route as AuthenticatedProductionRouteImport } from './routes/_authenticated/production'
 import { Route as AuthenticatedProductsRouteImport } from './routes/_authenticated/products'
@@ -52,6 +54,12 @@ const AuthenticatedAuditRoute = AuthenticatedAuditRouteImport.update({
   path: '/audit',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCostMaterialsRoute =
+  AuthenticatedCostMaterialsRouteImport.update({
+    id: '/cost-materials',
+    path: '/cost-materials',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedInventoryRoute = AuthenticatedInventoryRouteImport.update({
   id: '/inventory',
   path: '/inventory',
@@ -62,6 +70,12 @@ const AuthenticatedOverviewRoute = AuthenticatedOverviewRouteImport.update({
   path: '/overview',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPriceChangesRoute =
+  AuthenticatedPriceChangesRouteImport.update({
+    id: '/price-changes',
+    path: '/price-changes',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPriceListRoute = AuthenticatedPriceListRouteImport.update({
   id: '/price-list',
   path: '/price-list',
@@ -94,8 +108,10 @@ export interface FileRoutesByFullPath {
   '/demo': typeof DemoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/audit': typeof AuthenticatedAuditRoute
+  '/cost-materials': typeof AuthenticatedCostMaterialsRoute
   '/inventory': typeof AuthenticatedInventoryRoute
   '/overview': typeof AuthenticatedOverviewRoute
+  '/price-changes': typeof AuthenticatedPriceChangesRoute
   '/price-list': typeof AuthenticatedPriceListRoute
   '/production': typeof AuthenticatedProductionRoute
   '/products': typeof AuthenticatedProductsRoute
@@ -108,8 +124,10 @@ export interface FileRoutesByTo {
   '/demo': typeof DemoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/audit': typeof AuthenticatedAuditRoute
+  '/cost-materials': typeof AuthenticatedCostMaterialsRoute
   '/inventory': typeof AuthenticatedInventoryRoute
   '/overview': typeof AuthenticatedOverviewRoute
+  '/price-changes': typeof AuthenticatedPriceChangesRoute
   '/price-list': typeof AuthenticatedPriceListRoute
   '/production': typeof AuthenticatedProductionRoute
   '/products': typeof AuthenticatedProductsRoute
@@ -124,8 +142,10 @@ export interface FileRoutesById {
   '/demo': typeof DemoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/audit': typeof AuthenticatedAuditRoute
+  '/_authenticated/cost-materials': typeof AuthenticatedCostMaterialsRoute
   '/_authenticated/inventory': typeof AuthenticatedInventoryRoute
   '/_authenticated/overview': typeof AuthenticatedOverviewRoute
+  '/_authenticated/price-changes': typeof AuthenticatedPriceChangesRoute
   '/_authenticated/price-list': typeof AuthenticatedPriceListRoute
   '/_authenticated/production': typeof AuthenticatedProductionRoute
   '/_authenticated/products': typeof AuthenticatedProductsRoute
@@ -140,8 +160,10 @@ export interface FileRouteTypes {
     | '/demo'
     | '/reset-password'
     | '/audit'
+    | '/cost-materials'
     | '/inventory'
     | '/overview'
+    | '/price-changes'
     | '/price-list'
     | '/production'
     | '/products'
@@ -154,8 +176,10 @@ export interface FileRouteTypes {
     | '/demo'
     | '/reset-password'
     | '/audit'
+    | '/cost-materials'
     | '/inventory'
     | '/overview'
+    | '/price-changes'
     | '/price-list'
     | '/production'
     | '/products'
@@ -169,8 +193,10 @@ export interface FileRouteTypes {
     | '/demo'
     | '/reset-password'
     | '/_authenticated/audit'
+    | '/_authenticated/cost-materials'
     | '/_authenticated/inventory'
     | '/_authenticated/overview'
+    | '/_authenticated/price-changes'
     | '/_authenticated/price-list'
     | '/_authenticated/production'
     | '/_authenticated/products'
@@ -230,6 +256,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAuditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/cost-materials': {
+      id: '/_authenticated/cost-materials'
+      path: '/cost-materials'
+      fullPath: '/cost-materials'
+      preLoaderRoute: typeof AuthenticatedCostMaterialsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/inventory': {
       id: '/_authenticated/inventory'
       path: '/inventory'
@@ -242,6 +275,13 @@ declare module '@tanstack/react-router' {
       path: '/overview'
       fullPath: '/overview'
       preLoaderRoute: typeof AuthenticatedOverviewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/price-changes': {
+      id: '/_authenticated/price-changes'
+      path: '/price-changes'
+      fullPath: '/price-changes'
+      preLoaderRoute: typeof AuthenticatedPriceChangesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/price-list': {
@@ -284,8 +324,10 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAuditRoute: typeof AuthenticatedAuditRoute
+  AuthenticatedCostMaterialsRoute: typeof AuthenticatedCostMaterialsRoute
   AuthenticatedInventoryRoute: typeof AuthenticatedInventoryRoute
   AuthenticatedOverviewRoute: typeof AuthenticatedOverviewRoute
+  AuthenticatedPriceChangesRoute: typeof AuthenticatedPriceChangesRoute
   AuthenticatedPriceListRoute: typeof AuthenticatedPriceListRoute
   AuthenticatedProductionRoute: typeof AuthenticatedProductionRoute
   AuthenticatedProductsRoute: typeof AuthenticatedProductsRoute
@@ -295,8 +337,10 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAuditRoute: AuthenticatedAuditRoute,
+  AuthenticatedCostMaterialsRoute: AuthenticatedCostMaterialsRoute,
   AuthenticatedInventoryRoute: AuthenticatedInventoryRoute,
   AuthenticatedOverviewRoute: AuthenticatedOverviewRoute,
+  AuthenticatedPriceChangesRoute: AuthenticatedPriceChangesRoute,
   AuthenticatedPriceListRoute: AuthenticatedPriceListRoute,
   AuthenticatedProductionRoute: AuthenticatedProductionRoute,
   AuthenticatedProductsRoute: AuthenticatedProductsRoute,
