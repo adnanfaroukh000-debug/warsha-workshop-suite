@@ -1,5 +1,6 @@
--- NEEDS USER APPROVAL / NOT APPLIED.
--- REVIEW CANDIDATE: user applies to EXTERNAL project only. Not applied by agent.
+-- ALREADY APPLIED externally after explicit user approval on 2026-11-14. DO NOT RERUN.
+-- Applied via external MCP: standalone_piece_costing_and_verified_access.
+-- Exact approved SQL body from commit 0caa830; reference only, not an application instruction.
 -- Requires ONLY original four-role core and ALREADY APPLIED price_list_prices.
 -- No ERP dependencies, stock writes, auth configuration, or business seeds.
 create or replace function public._confirmed_actor() returns boolean

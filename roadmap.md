@@ -5,9 +5,13 @@
 - [x] Standalone SQL and rollback security/arithmetic tests against core + applied price schema only
 - [x] Rerun 74 app tests, canonical locking SQL rollback suite locally, vulnerability audit clear, desktop/390px demo warnings/images/read-only QA
 - [x] Harness build OK; explicit manual build/typecheck prohibited by environment, not claimed executed
-- [x] Prepare canonical SQL review candidate with company/member locking and preserved writer ACL; no external application
-- [ ] External standalone migration NEEDS USER APPROVAL / NOT APPLIED: automatic approval review rejected application; actual external DB remains 16 tables. No retry or approval workaround.
-- [ ] Real login/cross-device/two simultaneous browser sessions remain untested; blocked on approved external application
+- [x] Prepare canonical SQL with company/member locking and preserved writer ACL; approved body retained exactly
+- [x] After initial auto-review rejection, user explicitly approved and applied exact 0caa830 standalone SQL via external MCP as standalone_piece_costing_and_verified_access; ALREADY APPLIED, DO NOT RERUN
+- [x] User ran exact standalone rollback suite on actual external DB successfully, no SQL exceptions; all fixtures rolled back
+- [x] User independently verified 19 public tables, zero erp_* tables, cost-table RLS enabled, anon SELECT/authenticated INSERT denied, zero anon-executable public functions, no synthetic leftovers or real cost seeds; all26 PDF source selling values/zeros and existing overrides preserved
+- [ ] Real-user login/cross-device/two simultaneous browser sessions remain untested; SQL verification does not establish user E2E
+- [ ] First real piece recipe/material prices/quantities/labor/expenses await user input; cost stays لم تُحسب بعد, never guessed from selling prices
+- Security limits: intended authenticated SECURITY DEFINER role guards reviewed by user; leaked-password protection reported disabled/dashboard setting unverified, no MFA/backups configuration or unhackability guarantee
 - [ ] Outbound price notifications await recipient/channel clarification; internal finance-only events only
 
 ## Archived / superseded: broad ERP proposal (never applied externally)
