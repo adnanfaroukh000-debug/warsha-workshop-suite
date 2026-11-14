@@ -67,14 +67,10 @@
   --font-sans: "Cairo", "Tajawal", system-ui, "Segoe UI", Tahoma, sans-serif;
   --shadow-soft: var(--shadow-soft);
   --shadow-lift: var(--shadow-lift);
-  --color-price-paper: var(--price-paper);
-  --color-price-ink: var(--price-ink);
 }
 
 :root {
   --radius: 0.75rem;
-  --price-paper: #fff;
-  --price-ink: #111;
   /* ivory canvas, midnight ink */
   --background: oklch(0.974 0.007 92);
   --foreground: oklch(0.25 0.045 264);
@@ -165,54 +161,3 @@
   background-image: var(--gradient-hero);
 }
 
-/* Faithful source-document styling, scoped so the Warsha theme is unchanged. */
-.price-list-document {
-  background: var(--price-paper);
-  color: var(--price-ink);
-  padding: 28px;
-  font-family: Arial, Helvetica, sans-serif;
-  letter-spacing: 0;
-}
-.price-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--price-ink); padding-bottom: 16px; margin-bottom: 12px; }
-.price-list-heading > img { width: 60px; height: 84px; object-fit: contain; }
-.price-list-heading > div { text-align: end; }
-.price-list-heading h2 { font-size: 22px; font-weight: 700; }
-.price-list-heading p { font-size: 12px; margin-top: 6px; }
-.price-list-table { border-collapse: collapse; table-layout: fixed; width: 100%; font-size: 14px; }
-.price-list-table + .price-list-table { margin-top: 28px; }
-.price-list-image-col { width: 86px; }
-.price-list-price-col { width: 142px; }
-.price-list-table th, .price-list-table td { border: 1px solid var(--price-ink); padding: 8px 10px; text-align: start; vertical-align: middle; overflow-wrap: anywhere; }
-.price-list-table th { font-weight: 600; }
-.price-list-table thead tr { height: 48px; }
-.price-list-table tbody tr { height: 66px; }
-.price-list-table td > img { display: block; width: 56px; height: 56px; object-fit: contain; }
-.price-list-amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.price-list-footer { text-align: center; border-top: 1px solid var(--price-ink); margin-top: 28px; padding-top: 12px; font-size: 12px; }
-.price-list-footer p + p { margin-top: 6px; }
-@media (max-width: 600px) {
-  .price-list-document { padding: 12px 8px; }
-  .price-list-heading h2 { font-size: 20px; }
-  .price-list-heading p { max-width: 210px; line-height: 1.5; }
-  .price-list-image-col { width: 60px; }
-  .price-list-price-col { width: 88px; }
-  .price-list-table { font-size: 12px; }
-  .price-list-table th, .price-list-table td { padding: 6px; }
-  .price-list-table td > img { width: 46px; height: 56px; }
-}
-@media print {
-  @page { size: A4; margin: 12mm; }
-  body:has(.price-list-document) { background: var(--price-paper); }
-  body:has(.price-list-document) aside, body:has(.price-list-document) header,
-  body:has(.price-list-document) main > div > div:first-child { display: none !important; }
-  body:has(.price-list-document) main { padding: 0 !important; }
-  .price-list-document { padding: 0; }
-  .price-list-heading { margin-bottom: 10px; }
-  .price-list-table { font-size: 11px; }
-  .price-list-table thead { display: table-header-group; }
-  .price-list-table thead tr { height: 36px; }
-  .price-list-table tbody tr { height: 48px; break-inside: avoid; }
-  .price-list-table td > img { width: 38px; height: 38px; }
-  .price-list-table + .price-list-table { break-before: page; margin-top: 0; }
-  .price-list-footer { break-before: page; margin-top: 0; }
-}

@@ -34,4 +34,4 @@ use the editor.
 - Money is integer piastres end-to-end; cost math lives in `src/lib/costing.ts` (unit-tested) and must mirror the database functions.
 - Pages wrap their content in `AppShell` (`src/components/app/app-shell.tsx`) rather than a root layout, so auth pages can render without the sidebar.
 - Business writes go through role-checked database RPCs, never direct table writes from the client; monetary data stays in separate finance tables.
-- PDF reference price lists are display-only modules lazy-loaded behind the existing verified membership and financial-role gates; keep them out of public/demo routes and inventory writes to avoid exposing reference prices or creating business records.
+- Price-list modules are lazy-loaded behind verified membership and effective financial-role gates; persist company-scoped overrides via a version-checked external RPC, separate from all inventory/business records.

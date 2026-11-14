@@ -25,7 +25,7 @@ import image24 from "@/assets/price-list/product-24.png.asset.json";
 import image25 from "@/assets/price-list/product-25.png.asset.json";
 import image26 from "@/assets/price-list/product-26.png.asset.json";
 
-/** Display-only PDF reference; never inventory records. Amounts are integer piastres. */
+/** Immutable source defaults; company overrides are separate from inventory. */
 export const PRICE_LIST = [
   { name: 'Concertina Wall', pricePiastres: 2200000, imageUrl: image1.url },
   { name: 'Pendant Lamp', pricePiastres: 450000, imageUrl: image2.url },
@@ -56,5 +56,5 @@ export const PRICE_LIST = [
 ] as const;
 
 export function formatListPrice(piastres: number) {
-  return `${new Intl.NumberFormat("en-EG", { maximumFractionDigits: 0 }).format(piastres / 100)} ج.م`;
+  return `${new Intl.NumberFormat("en-EG", { minimumFractionDigits: piastres % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(piastres / 100)} ج.م`;
 }

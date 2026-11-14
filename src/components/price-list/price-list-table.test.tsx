@@ -1,0 +1,69 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PriceListTable } from "./price-list-table";
+import { listPriceOverrides, saveListPrice } from "@/lib/price-list-api";
+import type { PriceOverride } from "@/lib/price-list-prices";
+
+vi.mock("@/lib/price-list-api", () => ({ listPriceOverrides: vi.fn(), saveListPrice: vi.fn() }));
+const stores: Record<string, PriceOverride[]> = {};
+function view(company = "a") {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return { client, ...render(<QueryClientProvider client={client}><PriceListTable key={company} companyId={company} /></QueryClientProvider>) };
+}
+async function edit(name = "Concertina Wall") {
+  fireEvent.click(await screen.findByRole("button", { name: `تعديل سعر ${name}` }));
+  return screen.getByRole("textbox", { name: `سعر ${name} بالجنيه` });
+}
+beforeEach(() => {
+  vi.resetAllMocks(); stores["a"] = []; stores["b"] = [];
+  vi.mocked(listPriceOverrides).mockImplementation(async (company) => stores[company] ?? []);
+  vi.mocked(saveListPrice).mockImplementation(async (company, key, price, version) => {
+    const row = { company_id: company, item_key: key, price_piastres: price, version: version + 1, updated_at: "2026-11-14", updated_by: "qa" };
+    stores[company] = [...(stores[company] ?? []).filter((r) => r.item_key !== key), row]; return row;
+  });
+});
+afterEach(cleanup);
+describe("inline price editing", () => {
+  it("saves decimals via version 0 and reads saved prices after revisit", async () => {
+    const first = view(); fireEvent.change(await edit(), { target: { value: "125.50" } });
+    fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
+    await screen.findByText("تم حفظ السعر");
+    expect(saveListPrice).toHaveBeenCalledWith("a", 1, 12550, 0);
+    first.unmount(); view(); expect(await screen.findByText("125.50 ج.م")).toBeInTheDocument();
+  });
+  it("keeps the stable source key under search and saves numeric zero", async () => {
+    view(); fireEvent.change(screen.getByRole("textbox", { name: "بحث باسم المنتج" }), { target: { value: "Coffee Table" } });
+    fireEvent.change(await edit("Coffee Table"), { target: { value: "0" } }); fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
+    await screen.findByText("تم حفظ السعر"); expect(saveListPrice).toHaveBeenCalledWith("a", 22, 0, 0);
+  });
+  it.each(["-1", "1.001", "100000000.01"])("does not submit invalid value %s", async (value) => {
+    view(); fireEvent.change(await edit(), { target: { value } }); expect(screen.getByRole("button", { name: "حفظ" })).toBeDisabled(); expect(saveListPrice).not.toHaveBeenCalled();
+  });
+  it("retains failed edits without claiming success", async () => {
+    vi.mocked(saveListPrice).mockRejectedValue(new Error("تعذّر الحفظ")); view(); fireEvent.change(await edit(), { target: { value: "77" } });
+    fireEvent.click(screen.getByRole("button", { name: "حفظ" })); await screen.findByRole("alert");
+    expect(screen.queryByText("تم حفظ السعر")).not.toBeInTheDocument(); expect(screen.getByRole("textbox", { name: "سعر Concertina Wall بالجنيه" })).toHaveValue("77");
+  });
+  it("requires refresh after a version conflict and reads the concurrent price", async () => {
+    vi.mocked(saveListPrice).mockRejectedValue(Object.assign(new Error("السعر اتغير"), { code: "CONFLICT" })); view(); await edit();
+    fireEvent.click(screen.getByRole("button", { name: "حفظ" })); await screen.findByRole("alert"); expect(screen.getByRole("button", { name: "حفظ" })).toBeDisabled();
+    stores["a"] = [{ company_id: "a", item_key: 1, price_piastres: 99, version: 2, updated_at: "now", updated_by: "other" }];
+    fireEvent.click(screen.getByRole("button", { name: "تحديث القائمة" })); await screen.findByText("0.99 ج.م");
+    await edit(); fireEvent.click(screen.getByRole("button", { name: "حفظ" })); await waitFor(() => expect(saveListPrice).toHaveBeenLastCalledWith("a", 1, 99, 2));
+  });
+  it("shows query failures instead of defaults or save controls", async () => {
+    vi.mocked(listPriceOverrides).mockRejectedValue(new Error("الجدول غير متاح")); view(); await screen.findByRole("alert");
+    expect(screen.queryByText("22,000 ج.م")).not.toBeInTheDocument(); expect(screen.queryByRole("button", { name: "تعديل سعر Concertina Wall" })).not.toBeInTheDocument();
+  });
+  it("drops pending edits on company switch and scopes late results to company A", async () => {
+    let resolve: ((row: PriceOverride) => void) | undefined;
+    vi.mocked(saveListPrice).mockImplementation(() => new Promise((r) => { resolve = r; }));
+    const first = view(); fireEvent.change(await edit(), { target: { value: "444" } }); fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
+    await waitFor(() => expect(saveListPrice).toHaveBeenCalled()); first.unmount(); view("b");
+    await screen.findByRole("button", { name: "تعديل سعر Concertina Wall" });
+    resolve?.({ company_id: "a", item_key: 1, price_piastres: 44400, version: 1, updated_at: "now", updated_by: "qa" });
+    await waitFor(() => expect(screen.queryByText("تم حفظ السعر")).not.toBeInTheDocument());
+    expect(screen.getByText("22,000 ج.م")).toBeInTheDocument();
+  });
+});

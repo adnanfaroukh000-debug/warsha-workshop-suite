@@ -1,6 +1,12 @@
 # ورشة — roadmap
 
-## Current change: PDF price list
+## Current change: editable price list
+- [x] Replace PDF presentation with inline price editing and company-scoped versioned overrides
+- [x] Supply additive external SQL and rollback-only tests; no SQL applied or backend/auth changes
+- [x] Verify 45 passing tests, preview build/typecheck OK, mocked edits/reload/errors/conflicts/company isolation/roles and desktop/390px with all 26 images; commit without publishing
+- [ ] User applies docs/db/price-list-prices.sql and runs docs/db/price-list-prices.test.sql on the external database; real authenticated persistence and two-session concurrency remain unverified until then
+
+## Previous change: PDF price list
 - [x] Add a display-only price list with 26 original PDF images, exact names/order/prices, and print support
 - [x] Restrict navigation and page content to active owner/accountant membership; no public demo prices
 - [x] Verify desktop/390px, all 26 images, both zero prices, mocked role gates, 20 passing tests and preview build; commit without publishing
