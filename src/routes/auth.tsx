@@ -1,0 +1,186 @@
+import { useState, type FormEvent } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { MailCheck } from "lucide-react";
+import { toast } from "sonner";
+
+import { BrandMarkLight } from "@/components/app/brand";
+import { Field } from "@/components/app/fields";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { externalSupabase } from "@/integrations/external/client";
+import { useSession } from "@/lib/session";
+import { pageHead } from "@/lib/seo";
+
+export const Route = createFileRoute("/auth")({
+  head: () => pageHead("تسجيل الدخول", "ادخل إلى ورشتك أو أنشئ حساباً جديداً."),
+  component: AuthPage,
+});
+
+type Mode = "login" | "signup" | "forgot";
+
+function AuthPage() {
+  const { status } = useSession();
+  const navigate = useNavigate();
+  const [mode, setMode] = useState<Mode>("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
+  if (status === "ready") {
+    void navigate({ to: "/overview", replace: true });
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      if (mode === "login") {
+        const { error } = await externalSupabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) throw error;
+        toast.success("أهلاً بك في ورشة");
+        await navigate({ to: "/overview", replace: true });
+      } else if (mode === "signup") {
+        const { error } = await externalSupabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { emailRedirectTo: window.location.origin },
+        });
+        if (error) throw error;
+        setSentTo(email.trim());
+      } else {
+        const { error } = await externalSupabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (error) throw error;
+        setSentTo(email.trim());
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      toast.error(
+        msg.includes("Invalid login credentials")
+          ? "البريد الإلكتروني أو كلمة المرور غير صحيحة"
+          : msg || "حدث خطأ غير متوقع",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+      <div className="w-full max-w-md">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <Link to="/" aria-label="العودة للصفحة الرئيسية">
+            <BrandMarkLight className="h-12 w-12" />
+          </Link>
+          <h1 className="mt-4 text-2xl font-extrabold tracking-tight">ورشة</h1>
+          <p className="mt-1 text-sm text-muted-foreground">كل قطعة، حسابها واضح</p>
+        </div>
+
+        <div className="surface p-6 sm:p-8">
+          {sentTo ? (
+            <div className="flex flex-col items-center text-center">
+              <span className="grid h-12 w-12 place-items-center rounded-xl bg-gain-soft text-gain">
+                <MailCheck className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <h2 className="mt-4 text-base font-bold">تحقق من بريدك الإلكتروني</h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                أرسلنا رسالة إلى <span className="font-semibold text-foreground" dir="ltr">{sentTo}</span>.
+                {mode === "signup"
+                  ? " افتح رابط التأكيد لتفعيل حسابك ثم سجّل الدخول."
+                  : " افتح الرابط لتعيين كلمة مرور جديدة."}
+              </p>
+              <Button variant="outline" className="mt-6" onClick={() => setSentTo(null)}>
+                العودة
+              </Button>
+            </div>
+          ) : (
+            <>
+              <div className="mb-6 grid grid-cols-3 gap-1 rounded-lg bg-muted p-1 text-sm font-semibold">
+                {(
+                  [
+                    ["login", "دخول"],
+                    ["signup", "حساب جديد"],
+                    ["forgot", "نسيت كلمة المرور"],
+                  ] as [Mode, string][]
+                ).map(([m, label]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setMode(m)}
+                    aria-pressed={mode === m}
+                    className={
+                      mode === m
+                        ? "rounded-md bg-card py-2 text-foreground shadow-sm"
+                        : "rounded-md py-2 text-muted-foreground transition-colors hover:text-foreground"
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <form onSubmit={submit} className="space-y-4">
+                <Field label="البريد الإلكتروني" htmlFor="auth-email">
+                  <Input
+                    id="auth-email"
+                    type="email"
+                    dir="ltr"
+                    required
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="text-left"
+                  />
+                </Field>
+                {mode !== "forgot" && (
+                  <Field
+                    label="كلمة المرور"
+                    htmlFor="auth-password"
+                    hint={mode === "signup" ? "٦ أحرف على الأقل" : undefined}
+                  >
+                    <Input
+                      id="auth-password"
+                      type="password"
+                      dir="ltr"
+                      required
+                      minLength={6}
+                      autoComplete={mode === "login" ? "current-password" : "new-password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="text-left"
+                    />
+                  </Field>
+                )}
+                <Button type="submit" className="w-full" disabled={busy}>
+                  {busy
+                    ? "لحظات…"
+                    : mode === "login"
+                      ? "تسجيل الدخول"
+                      : mode === "signup"
+                        ? "إنشاء الحساب"
+                        : "إرسال رابط الاستعادة"}
+                </Button>
+              </form>
+
+              {mode === "signup" && (
+                <p className="mt-4 text-center text-[11px] leading-relaxed text-muted-foreground">
+                  إنشاء حساب لا يمنح وصولاً تلقائياً — يجب أن يدعوك مالك شركة لتنضم إلى ورشته.
+                </p>
+              )}
+            </>
+          )}
+        </div>
+
+        <p className="mt-6 text-center text-xs text-muted-foreground">
+          <Link to="/demo" className="font-semibold text-primary hover:underline">
+            استكشف النسخة التجريبية
+          </Link>{" "}
+          بلا حساب — بيانات توضيحية للقراءة فقط.
+        </p>
+      </div>
+    </div>
+  );
+}

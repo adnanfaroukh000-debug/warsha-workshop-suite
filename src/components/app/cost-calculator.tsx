@@ -135,7 +135,7 @@ export function CostCalculatorDialog({ trigger }: { trigger?: ReactNode }) {
         <DialogHeader className="border-b border-border px-6 pb-4 pt-6">
           <DialogTitle className="text-lg font-extrabold">حاسبة تكلفة القطعة</DialogTitle>
           <DialogDescription className="flex items-start gap-1.5 text-xs">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-terracotta" aria-hidden="true" />
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brass" aria-hidden="true" />
             حاسبة محلية للتجربة فقط — لا تُحفظ أي بيانات ولا تُنشئ منتجاً. الكميات بوحدات صحيحة، والمبالغ بالجنيه المصري.
           </DialogDescription>
         </DialogHeader>

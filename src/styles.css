@@ -12,21 +12,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design system definition.
- *
- * The design lives in this file: oklch color tokens on the shadcn variables
- * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
- * new tokens as needed, font tokens, and custom styles and animations.
- *
- * The @theme inline block maps CSS custom properties to Tailwind utility
- * classes (e.g. --color-primary -> bg-primary, text-primary).
- *
- * The :root and .dark blocks define the actual color values using oklch.
- * All colors MUST use oklch format.
- *
- * To add a new semantic color:
- * 1. Add the variable to :root (light value) and .dark (dark value)
- * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ * ورشة design system: midnight navy ink, warm copper/brass accents, ivory canvas.
+ * Editorial business dashboard — restrained color, generous spacing, Cairo type.
  */
 
 @theme inline {
@@ -72,9 +59,11 @@
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-muted: var(--sidebar-muted);
   --color-primary-soft: var(--primary-soft);
-  --color-terracotta: var(--terracotta);
-  --color-terracotta-foreground: var(--terracotta-foreground);
-  --color-terracotta-soft: var(--terracotta-soft);
+  --color-brass: var(--brass);
+  --color-brass-foreground: var(--brass-foreground);
+  --color-brass-soft: var(--brass-soft);
+  --color-gain: var(--gain);
+  --color-gain-soft: var(--gain-soft);
   --font-sans: "Cairo", "Tajawal", system-ui, "Segoe UI", Tahoma, sans-serif;
   --shadow-soft: var(--shadow-soft);
   --shadow-lift: var(--shadow-lift);
@@ -82,51 +71,55 @@
 
 :root {
   --radius: 0.75rem;
-  /* canvas: warm off-white; ink text */
-  --background: oklch(0.975 0.006 85);
-  --foreground: oklch(0.23 0.03 258);
-  --card: oklch(0.995 0.003 85);
-  --card-foreground: oklch(0.23 0.03 258);
-  --popover: oklch(0.995 0.003 85);
-  --popover-foreground: oklch(0.23 0.03 258);
-  /* emerald / teal primary */
-  --primary: oklch(0.52 0.105 168);
-  --primary-foreground: oklch(0.985 0.01 168);
-  --primary-soft: oklch(0.94 0.035 168);
-  --secondary: oklch(0.95 0.008 85);
-  --secondary-foreground: oklch(0.28 0.03 258);
-  --muted: oklch(0.948 0.007 85);
-  --muted-foreground: oklch(0.5 0.02 258);
-  --accent: oklch(0.94 0.03 168);
-  --accent-foreground: oklch(0.3 0.06 168);
-  /* warm muted terracotta */
-  --terracotta: oklch(0.6 0.105 42);
-  --terracotta-foreground: oklch(0.985 0.01 42);
-  --terracotta-soft: oklch(0.945 0.03 50);
-  --destructive: oklch(0.56 0.19 27);
+  /* ivory canvas, midnight ink */
+  --background: oklch(0.974 0.007 92);
+  --foreground: oklch(0.25 0.045 264);
+  --card: oklch(0.993 0.004 92);
+  --card-foreground: oklch(0.25 0.045 264);
+  --popover: oklch(0.993 0.004 92);
+  --popover-foreground: oklch(0.25 0.045 264);
+  /* deep midnight navy primary */
+  --primary: oklch(0.32 0.065 264);
+  --primary-foreground: oklch(0.97 0.01 92);
+  --primary-soft: oklch(0.93 0.018 264);
+  --secondary: oklch(0.945 0.01 92);
+  --secondary-foreground: oklch(0.3 0.04 264);
+  --muted: oklch(0.945 0.008 92);
+  --muted-foreground: oklch(0.51 0.025 264);
+  --accent: oklch(0.935 0.03 75);
+  --accent-foreground: oklch(0.38 0.07 60);
+  /* warm copper / brass */
+  --brass: oklch(0.58 0.11 58);
+  --brass-foreground: oklch(0.98 0.01 90);
+  --brass-soft: oklch(0.935 0.035 72);
+  /* restrained green for realized gains only */
+  --gain: oklch(0.52 0.1 162);
+  --gain-soft: oklch(0.94 0.03 162);
+  --destructive: oklch(0.55 0.19 27);
   --destructive-foreground: oklch(0.985 0.01 27);
-  --border: oklch(0.905 0.01 85);
-  --input: oklch(0.88 0.012 85);
-  --ring: oklch(0.6 0.1 168);
-  --chart-1: oklch(0.52 0.105 168);
-  --chart-2: oklch(0.6 0.105 42);
-  --chart-3: oklch(0.45 0.05 258);
-  --chart-4: oklch(0.75 0.09 85);
-  --chart-5: oklch(0.65 0.08 200);
-  /* deep midnight ink sidebar */
-  --sidebar: oklch(0.2 0.035 262);
-  --sidebar-foreground: oklch(0.86 0.015 258);
-  --sidebar-muted: oklch(0.62 0.025 258);
-  --sidebar-primary: oklch(0.68 0.12 168);
-  --sidebar-primary-foreground: oklch(0.18 0.03 262);
-  --sidebar-accent: oklch(0.26 0.04 262);
-  --sidebar-accent-foreground: oklch(0.97 0.01 258);
-  --sidebar-border: oklch(0.3 0.035 262);
-  --sidebar-ring: oklch(0.68 0.12 168);
+  --border: oklch(0.902 0.012 92);
+  --input: oklch(0.878 0.014 92);
+  --ring: oklch(0.58 0.11 58);
+  --chart-1: oklch(0.38 0.07 264);
+  --chart-2: oklch(0.58 0.11 58);
+  --chart-3: oklch(0.52 0.1 162);
+  --chart-4: oklch(0.72 0.08 85);
+  --chart-5: oklch(0.6 0.06 210);
+  /* deep midnight sidebar with brass highlight */
+  --sidebar: oklch(0.185 0.04 266);
+  --sidebar-foreground: oklch(0.85 0.015 264);
+  --sidebar-muted: oklch(0.63 0.025 264);
+  --sidebar-primary: oklch(0.7 0.12 62);
+  --sidebar-primary-foreground: oklch(0.18 0.03 266);
+  --sidebar-accent: oklch(0.25 0.045 266);
+  --sidebar-accent-foreground: oklch(0.97 0.01 264);
+  --sidebar-border: oklch(0.29 0.04 266);
+  --sidebar-ring: oklch(0.7 0.12 62);
 
-  --shadow-soft: 0 1px 2px oklch(0.23 0.03 258 / 4%), 0 4px 16px -6px oklch(0.23 0.03 258 / 8%);
-  --shadow-lift: 0 2px 4px oklch(0.23 0.03 258 / 5%), 0 16px 40px -16px oklch(0.23 0.03 258 / 18%);
-  --gradient-banner: linear-gradient(90deg, var(--terracotta-soft), oklch(0.965 0.02 70));
+  --shadow-soft: 0 1px 2px oklch(0.25 0.045 264 / 4%), 0 4px 16px -6px oklch(0.25 0.045 264 / 8%);
+  --shadow-lift: 0 2px 4px oklch(0.25 0.045 264 / 5%), 0 16px 40px -16px oklch(0.25 0.045 264 / 18%);
+  --gradient-banner: linear-gradient(90deg, var(--brass-soft), oklch(0.965 0.02 80));
+  --gradient-hero: radial-gradient(120% 90% at 85% 0%, oklch(0.28 0.06 266) 0%, oklch(0.185 0.04 266) 55%, oklch(0.15 0.035 266) 100%);
 }
 
 @layer base {
@@ -162,4 +155,8 @@
 
 @utility banner-warm {
   background-image: var(--gradient-banner);
+}
+
+@utility hero-midnight {
+  background-image: var(--gradient-hero);
 }

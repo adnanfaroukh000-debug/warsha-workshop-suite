@@ -13,7 +13,7 @@ export function StatCard({
   value: string;
   hint?: string;
   icon: LucideIcon;
-  tone?: "primary" | "terracotta" | "ink";
+  tone?: "primary" | "brass" | "ink" | "gain";
 }) {
   return (
     <div className="surface p-5">
@@ -23,7 +23,8 @@ export function StatCard({
           className={cn(
             "grid h-9 w-9 place-items-center rounded-lg",
             tone === "primary" && "bg-primary-soft text-primary",
-            tone === "terracotta" && "bg-terracotta-soft text-terracotta",
+            tone === "brass" && "bg-brass-soft text-brass",
+            tone === "gain" && "bg-gain-soft text-gain",
             tone === "ink" && "bg-secondary text-secondary-foreground",
           )}
         >
@@ -85,6 +86,35 @@ export function EmptyState({
       <h3 className="text-sm font-bold">{title}</h3>
       <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">{description}</p>
       {action && <div className="mt-4">{action}</div>}
+    </div>
+  );
+}
+
+export function LoadingBlock({ label = "جارٍ تحميل البيانات…" }: { label?: string }) {
+  return (
+    <div className="flex items-center justify-center gap-3 px-4 py-12 text-sm text-muted-foreground" role="status">
+      <span
+        className="h-4 w-4 animate-spin rounded-full border-2 border-border border-t-primary"
+        aria-hidden="true"
+      />
+      {label}
+    </div>
+  );
+}
+
+export function ErrorBlock({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center px-4 py-10 text-center" role="alert">
+      <p className="text-sm font-semibold text-destructive">تعذّر تحميل البيانات</p>
+      <p className="mt-1 max-w-sm text-xs text-muted-foreground">{message}</p>
+      {onRetry && (
+        <button
+          onClick={onRetry}
+          className="mt-4 rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium transition-colors hover:bg-accent"
+        >
+          إعادة المحاولة
+        </button>
+      )}
     </div>
   );
 }
