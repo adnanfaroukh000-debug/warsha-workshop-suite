@@ -35,3 +35,5 @@ use the editor.
 - Pages wrap their content in `AppShell` (`src/components/app/app-shell.tsx`) rather than a root layout, so auth pages can render without the sidebar.
 - Business writes go through role-checked database RPCs, never direct table writes from the client; monetary data stays in separate finance tables.
 - Price-list modules are lazy-loaded behind verified membership and effective financial-role gates; persist company-scoped overrides via a version-checked external RPC, separate from all inventory/business records.
+- ERP SQL belongs in ordered external reference files under docs/db; never apply it to the inherited backend, and keep live core-definition compatibility an explicit review gate.
+- ERP locations partition legacy stock integers using an explicit immutable per-item quantum; never add location totals to legacy totals or rescale historical quantities/value snapshots.

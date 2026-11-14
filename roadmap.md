@@ -1,5 +1,14 @@
 # ورشة — roadmap
 
+## Current change: ERP foundations (SQL/documentation only; no application or hosted changes)
+- [x] Ordered external SQL review candidate: roles, tenant-safe operational/financial schema, RPCs, unified stock bridge (not externally applied; not full production completeness)
+- [x] Rollback-only PostgreSQL suite passes locally; existing 45 app tests pass; security report and frontend contract supplied
+- [ ] SQL completion before full UI: lot-based QC/rework/returns/offcuts, positive count valuation, reservation issue/order picking, custom/supply ready evidence, dispatch movement ledger, subcontract liability, cost reconciliation and accepted change orders (see architecture contract)
+- [ ] User review/apply on external database; actual helper/catalog verification before apply
+- [ ] Subsequent UI: orders/quotes, purchasing, locations/reservations, stages/QC/delivery, payments, permission-aware dashboard
+- [ ] Subsequent hardening: centralized session/cache invalidation, recovery flow, error/CSV handling, targeted dependencies, tested preview-compatible headers
+- [ ] Real authenticated/cross-device/concurrent browser QA; no publish without separate approval
+
 ## Current change: editable price list
 - [x] Replace PDF presentation with inline price editing and company-scoped versioned overrides
 - [x] Supply additive external SQL and rollback-only tests; no SQL applied or backend/auth changes
