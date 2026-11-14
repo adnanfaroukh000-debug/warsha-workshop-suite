@@ -1,24 +1,25 @@
 # ورشة — roadmap
 
 ## Done
-- [x] Step 1: Arabic RTL dashboard shell, navigation for all sections, empty states, local piece-costing calculator, honest "database not connected" banner
+- [x] Step 1: Arabic RTL dashboard shell, navigation, empty states, local piece-costing calculator
+- [x] External Supabase client (dedicated project, publishable key only) — separate from inherited generated client, which stays untouched
+- [x] Premium design: midnight navy + copper/brass + ivory, Cairo type, responsive (verified desktop + 390px, no overflow)
+- [x] Auth on external client: login / signup / forgot + reset password, verified-email gate, access-pending screen
+- [x] All pages wired to real data via role-checked RPCs: materials (receive weighted avg, issue w/ reason), products + recipes + costing, work orders (consume once, freeze cost, credit once), sales (snapshot cost, no oversell, idempotent, gross-profit label), dashboard chart from real sales
+- [x] RBAC UI: owner/accountant/warehouse/factory; finance hidden from warehouse/factory; all roles see quantities
+- [x] Team page: invite / change role / revoke; owner-only role preview (server-enforced); owner-only demo seed in separate demo company; rename company
+- [x] Sales CSV export with formula-injection escaping; search + date filters; loading/error/empty states; toasts
+- [x] Public landing (demo + sign-in CTAs) and read-only /demo route with bundled fictitious labeled data
+- [x] Tests: 13 passing (cost math, pool share, CSV escaping, routing); typecheck clean; build OK
+- [x] Anonymous backend probe: anon can read no table and execute no function (verified via REST)
 
-## Current iteration (remix in khalil300 workspace — full working build)
-- [ ] External Supabase client (fxctkjlqezszkybwxlad project, publishable key only) — separate from inherited generated client; keep generated client untouched
-- [ ] Auth on external client: login / signup / forgot + reset password, verified email; owner bootstrap only for adnan.faroukh000@gmail.com (server-side via bootstrap_session RPC); access-pending screen
-- [ ] Premium design upgrade: midnight navy, copper/brass accents, ivory canvas, Cairo typography, editorial spacing, bespoke workshop branding; responsive
-- [ ] Wire pages to real data via RPCs only: materials (receive weighted avg, issue w/ reason), products + recipes + costing, work orders (consume once at create, freeze cost, credit once on completion), sales (snapshot cost, no oversell, idempotent, gross profit label), dashboard chart from real sales
-- [ ] RBAC: owner all; accountant finance/costing/receipts/sales/reports; warehouse quantities/materials/issue/movements; factory work orders only; ALL roles see inventory quantities; finance hidden from warehouse/factory
-- [ ] Team page: invite / change role / revoke; owner-only "تجربة الصلاحيات" server-enforced
-- [ ] Owner-only one-time demo seed in separate demo company (seed_demo_data RPC)
-- [ ] Sales CSV export with formula-injection escaping; search + date filters; loading/error/empty states; toasts
-- [ ] Public landing: 'استكشف النسخة التجريبية' + 'تسجيل الدخول'; read-only demo route with bundled fictitious labeled data (dashboard/stock/production/costing); writes say "requires sign-in"
-- [ ] Review pass 1: calculations / business behavior / auth / RBAC
-- [ ] Review pass 2: visual / navigation / responsive / runtime errors
-- [ ] Tests: cost math, pool share, CSV escaping, parse helpers
-- [ ] README update: external backend setup, roles matrix, publish steps
+## Review passes
+- [x] Pass 1 (business/auth/RBAC): code review vs schema RPCs; anonymous lockdown verified by probe
+- [x] Pass 2 (visual/nav/responsive/runtime): Playwright desktop + mobile, console clean, guard redirect works
 
-## Pending on user / platform
-- [ ] Native external Supabase connector linkage (report as pending if not auto-attachable)
+## Not verified / pending
+- [ ] End-to-end authenticated flow (signup → confirm email → owner bootstrap → CRUD) — needs a real inbox to confirm email; user should QA with the owner email
+- [ ] Native external Supabase connector linkage in the editor — pending; app does not depend on it
+- [ ] External project Auth redirect URLs must include the published origin when publishing (site URL + /reset-password)
 - [ ] GitHub sync — user connects in Project settings → Git
 - [ ] Publish — user will call after QA
