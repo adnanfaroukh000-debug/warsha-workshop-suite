@@ -1,7 +1,7 @@
+-- NEEDS USER APPROVAL / NOT APPLIED.
 -- REVIEW CANDIDATE: user applies to EXTERNAL project only. Not applied by agent.
 -- Requires ONLY original four-role core and ALREADY APPLIED price_list_prices.
 -- No ERP dependencies, stock writes, auth configuration, or business seeds.
-begin;
 create or replace function public._confirmed_actor() returns boolean
 language sql stable security definer set search_path='' as $$
  select exists(select 1 from auth.users u where u.id=auth.uid() and u.email_confirmed_at is not null
@@ -99,6 +99,9 @@ create function public._costing_lock(_company uuid) returns void language plpgsq
  perform 1 from public.companies where id=_company for update;
  if not found then perform public._fail('FORBIDDEN','الشركة غير متاحة'); end if;
  perform public._require_role(_company,array['owner','accountant']::public.app_role[]);
+ perform 1 from public.company_members where company_id=_company and user_id=auth.uid() and active for share;
+ if not found then perform public._fail('FORBIDDEN','عضوية غير نشطة'); end if;
+ perform public._require_role(_company,array['owner','accountant']::public.app_role[]);
 end $$;
 revoke all on function public._costing_lock(uuid) from public,anon,authenticated;
 create function public._costing_price_event() returns trigger language plpgsql security definer set search_path='' as $$
@@ -191,4 +194,53 @@ end $$;
 revoke all on function public.list_cost_materials(uuid),public.set_cost_material(uuid,uuid,text,text,bigint,integer),public.list_piece_costs(uuid),public.set_piece_cost(uuid,integer,integer,jsonb,jsonb),public.list_cost_price_events(uuid) from public,anon,authenticated;
 grant execute on function public.list_cost_materials(uuid),public.set_cost_material(uuid,uuid,text,text,bigint,integer),public.list_piece_costs(uuid),public.set_piece_cost(uuid,integer,integer,jsonb,jsonb),public.list_cost_price_events(uuid) to authenticated;
 notify pgrst,'reload schema';
-commit;
+
+CREATE OR REPLACE FUNCTION public.set_price_list_price(_company uuid, _item_key integer, _price bigint, _expected_version integer)
+ RETURNS price_list_prices
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_old public.price_list_prices;
+  v_new public.price_list_prices;
+  v_version integer;
+begin
+  perform public._require_role(_company, array['owner','accountant']::public.app_role[]);
+  if _item_key is null or _item_key < 1 or _item_key > 26 then
+    perform public._fail('INVALID_INPUT','رقم المنتج غير صالح');
+  end if;
+  perform public._check_money(_price,'السعر');
+  if _expected_version is null or _expected_version < 0 then
+    perform public._fail('INVALID_INPUT','إصدار السعر غير صالح');
+  end if;
+  -- Serializes both absent-row inserts and existing-row updates per company.
+  perform 1 from public.companies where id = _company for update;
+  if not found then perform public._fail('FORBIDDEN','الشركة غير متاحة'); end if;
+  -- Recheck after waiting for the lock: membership/preview may have changed.
+  perform public._require_role(_company, array['owner','accountant']::public.app_role[]);
+ perform 1 from public.company_members where company_id=_company and user_id=auth.uid() and active for share;
+ if not found then perform public._fail('FORBIDDEN','عضوية غير نشطة'); end if;
+ perform public._require_role(_company,array['owner','accountant']::public.app_role[]);
+  select * into v_old from public.price_list_prices
+    where company_id = _company and item_key = _item_key for update;
+  v_version := coalesce(v_old.version, 0);
+  if v_version <> _expected_version then
+    perform public._fail('CONFLICT','السعر اتغير من مستخدم آخر؛ حدّث القائمة وحاول تاني');
+  end if;
+  if v_version = 2147483647 then
+    perform public._fail('INVALID_INPUT','بلغ إصدار السعر الحد الأقصى');
+  end if;
+  insert into public.price_list_prices(company_id,item_key,price_piastres,version,updated_at,updated_by)
+    values (_company,_item_key,_price,v_version + 1,clock_timestamp(),auth.uid())
+    on conflict (company_id,item_key) do update
+      set price_piastres = excluded.price_piastres, version = excluded.version,
+          updated_at = excluded.updated_at, updated_by = excluded.updated_by
+    returning * into v_new;
+  perform public._audit(_company,'price_list.price_updated','price_list',_item_key::text,
+    jsonb_build_object('old_price_piastres',v_old.price_piastres,'new_price_piastres',v_new.price_piastres,
+      'old_version',v_version,'new_version',v_new.version));
+  return v_new;
+end $function$
+;
+notify pgrst,'reload schema';

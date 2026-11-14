@@ -144,6 +144,11 @@ function DemoPage() {
                   {["#", "القطعة", "سعر البيع شامل الربح", "تكلفة القطعة بدون الربح"].map((l) => (
                     <th key={l} className="p-2 text-start sm:p-3">
                       {l}
+                      {l === "سعر البيع شامل الربح" && (
+                        <span className="mt-2 block text-xs font-semibold text-brass">
+                          DEMO · أرقام خيالية للمعاينة، ليست قائمة أسعارك
+                        </span>
+                      )}
                     </th>
                   ))}
                 </tr>

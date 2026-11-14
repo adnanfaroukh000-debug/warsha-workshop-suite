@@ -3,8 +3,11 @@
 ## Current change: standalone internal costing (no publish)
 - [x] Implement two-field piece table, detailed recipes, shared material price catalog and synthetic read-only demo
 - [x] Standalone SQL and rollback security/arithmetic tests against core + applied price schema only
-- [x] Full application tests (74), local SQL rollback suite, fresh audit clear, desktop/390px mock checks; commit prepared
-- [ ] User applies standalone SQL; real login/cross-device/concurrent browser QA remains unverified
+- [x] Rerun 74 app tests, canonical locking SQL rollback suite locally, vulnerability audit clear, desktop/390px demo warnings/images/read-only QA
+- [x] Harness build OK; explicit manual build/typecheck prohibited by environment, not claimed executed
+- [x] Prepare canonical SQL review candidate with company/member locking and preserved writer ACL; no external application
+- [ ] External standalone migration NEEDS USER APPROVAL / NOT APPLIED: automatic approval review rejected application; actual external DB remains 16 tables. No retry or approval workaround.
+- [ ] Real login/cross-device/two simultaneous browser sessions remain untested; blocked on approved external application
 - [ ] Outbound price notifications await recipient/channel clarification; internal finance-only events only
 
 ## Archived / superseded: broad ERP proposal (never applied externally)

@@ -157,6 +157,11 @@ export function PieceCostEditor({
             <bdi dir="ltr">{name}</bdi> — جميع الكميات والمصاريف لقطعة واحدة
           </DialogDescription>
         </DialogHeader>
+        {readOnly && (
+          <p role="status" className="banner-warm px-3 py-2 text-sm font-semibold">
+            DEMO · أرقام خيالية للمعاينة، ليست قائمة أسعارك
+          </p>
+        )}
         <div className="grid grid-cols-2 gap-3 border-y border-border py-4">
           <div>
             <p className="text-xs text-muted-foreground">سعر البيع شامل الربح</p>
