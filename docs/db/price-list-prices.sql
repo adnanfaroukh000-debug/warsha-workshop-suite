@@ -1,23 +1,21 @@
--- REFERENCE ONLY: user applies to the dedicated external database.
--- No seed rows: absence of an override means source-code price, version 0.
-begin;
+-- REFERENCE ONLY: canonical copy of the additive extension ALREADY APPLIED to the
+-- dedicated external database (verified with 26 rollback-only backend assertions).
+-- Do NOT apply again. No seed rows: absence of an override means source-code price, version 0.
+-- Additive external Supabase extension for editable company-specific list prices.
 create table public.price_list_prices (
-  company_id uuid not null references public.companies(id) on delete cascade,
-  item_key integer not null check (item_key between 1 and 26),
-  price_piastres bigint not null check (price_piastres between 0 and 10000000000),
-  version integer not null default 1 check (version >= 1),
-  updated_at timestamptz not null default now(),
-  updated_by uuid not null,
-  primary key (company_id, item_key)
+ company_id uuid not null references public.companies(id) on delete cascade,
+ item_key integer not null check (item_key between 1 and 26),
+ price_piastres bigint not null check (price_piastres between 0 and 10000000000),
+ version integer not null default 1 check (version >= 1),
+ updated_at timestamptz not null default now(),
+ updated_by uuid not null,
+ primary key (company_id,item_key)
 );
-grant select on public.price_list_prices to authenticated;
-grant all on public.price_list_prices to service_role;
 alter table public.price_list_prices enable row level security;
-create policy "financial roles read price overrides" on public.price_list_prices
-  for select to authenticated
-  using (public.has_company_role(company_id, array['owner','accountant']::public.app_role[]));
-revoke all on public.price_list_prices from anon;
-revoke insert, update, delete on public.price_list_prices from authenticated;
+revoke all on table public.price_list_prices from public, anon, authenticated;
+grant select on table public.price_list_prices to authenticated;
+create policy price_list_finance_select on public.price_list_prices for select to authenticated
+ using (public.has_company_role(company_id,array['owner','accountant']::public.app_role[]));
 
 create function public.set_price_list_price(
   _company uuid, _item_key integer, _price bigint, _expected_version integer
@@ -61,6 +59,6 @@ begin
       'old_version',v_version,'new_version',v_new.version));
   return v_new;
 end $$;
-revoke all on function public.set_price_list_price(uuid,integer,bigint,integer) from public, anon;
+revoke all on function public.set_price_list_price(uuid,integer,bigint,integer) from public,anon,authenticated;
 grant execute on function public.set_price_list_price(uuid,integer,bigint,integer) to authenticated;
-commit;
+notify pgrst,'reload schema';

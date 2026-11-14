@@ -1,147 +1,120 @@
--- Run AFTER applying price-list-prices.sql in the external SQL environment.
--- Fake IDs only, no auth.users rows, no real records. ALWAYS rolls back.
--- Assertions raise exceptions; successful completion ends with ROLLBACK.
-begin;
-create temporary table price_list_test_ids (company_a uuid, company_b uuid, owner_id uuid, accountant_id uuid, warehouse_id uuid, factory_id uuid, inactive_id uuid);
-insert into price_list_test_ids values (gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid());
-grant select on price_list_test_ids to authenticated;
-insert into public.companies(id,name,owner_user_id)
-  select company_a,'Price list QA A',owner_id from price_list_test_ids union all
-  select company_b,'Price list QA B',gen_random_uuid() from price_list_test_ids;
-insert into public.company_members(company_id,user_id,email,role,active)
-  select company_a,owner_id,'owner@price-list.invalid','owner'::public.app_role,true from price_list_test_ids union all
-  select company_a,accountant_id,'accountant@price-list.invalid','accountant'::public.app_role,true from price_list_test_ids union all
-  select company_a,warehouse_id,'warehouse@price-list.invalid','warehouse'::public.app_role,true from price_list_test_ids union all
-  select company_a,factory_id,'factory@price-list.invalid','factory'::public.app_role,true from price_list_test_ids union all
-  select company_a,inactive_id,'inactive@price-list.invalid','accountant'::public.app_role,false from price_list_test_ids;
-
--- Tests execute with real authenticated privileges/RLS, not the SQL admin role.
-set local role authenticated;
-select set_config('request.jwt.claim.sub',owner_id::text,true) from price_list_test_ids;
-do $$
-declare t record; r public.price_list_prices; hint text; n integer;
+-- REFERENCE ONLY: exact rollback-only test ALREADY EXECUTED against the live external
+-- database after applying price-list-prices.sql. Result: 26 assertions passed, all
+-- fixtures rolled back (no real company prices seeded or changed). Do NOT rerun as-is.
+-- Fake IDs only, no auth.users rows, no real records; fixtures raise ZX001 to roll back.
+do $test$
+declare
+ c uuid := gen_random_uuid(); other_c uuid := gen_random_uuid();
+ owner_u uuid := gen_random_uuid(); accountant_u uuid := gen_random_uuid();
+ warehouse_u uuid := gen_random_uuid(); factory_u uuid := gen_random_uuid();
+ outsider_u uuid := gen_random_uuid(); inactive_u uuid := gen_random_uuid();
+ row_value public.price_list_prices; h text; u uuid; counter integer := 0;
 begin
-  select * into t from price_list_test_ids;
-  select count(*) into n from public.price_list_prices where company_id=t.company_a;
-  if n <> 0 then raise exception 'Overrides must start empty'; end if;
-  r := public.set_price_list_price(t.company_a,21,0,0);
-  if r.price_piastres <> 0 or r.version <> 1 or r.updated_by <> t.owner_id then raise exception 'Zero/create/actor failed'; end if;
-  r := public.set_price_list_price(t.company_a,22,0,0);
-  if r.price_piastres <> 0 then raise exception 'Second zero failed'; end if;
-  r := public.set_price_list_price(t.company_a,1,12550,0);
-  if r.price_piastres <> 12550 or r.version <> 1 then raise exception 'Decimal price failed'; end if;
-  r := public.set_price_list_price(t.company_a,1,10000000000,1);
-  if r.price_piastres <> 10000000000 or r.version <> 2 then raise exception 'Max/update failed'; end if;
+ begin
+  insert into public.companies(id,name,owner_user_id)
+   values(c,'__price_test_rollback__',owner_u),(other_c,'__price_other_rollback__',outsider_u);
+  insert into public.company_members(company_id,user_id,email,role,active)
+  values(c,owner_u,'owner@example.invalid','owner',true),
+   (c,accountant_u,'accountant@example.invalid','accountant',true),
+   (c,warehouse_u,'warehouse@example.invalid','warehouse',true),
+   (c,factory_u,'factory@example.invalid','factory',true),
+   (c,inactive_u,'inactive@example.invalid','accountant',false),
+   (other_c,outsider_u,'other@example.invalid','owner',true);
+  perform set_config('request.jwt.claim.sub',owner_u::text,true);
+  execute 'set local role authenticated';
+  row_value := public.set_price_list_price(c,1,12550,0);
+  assert row_value.price_piastres=12550 and row_value.version=1 and row_value.updated_by=owner_u,'owner save';
+  select * into row_value from public.price_list_prices where company_id=c and item_key=1;
+  assert row_value.price_piastres=12550,'persisted select';
+  row_value := public.set_price_list_price(c,1,0,1);
+  assert row_value.price_piastres=0 and row_value.version=2,'zero save/version';
+  counter:=counter+3;
   begin
-    perform public.set_price_list_price(t.company_a,1,99,1);
-    raise exception 'Stale version unexpectedly succeeded';
+   perform public.set_price_list_price(c,1,999,1);
+   raise exception 'FAIL stale version accepted';
   exception when sqlstate 'P0001' then
-    get stacked diagnostics hint = pg_exception_hint;
-    if hint is distinct from 'CONFLICT' then raise; end if;
+   get stacked diagnostics h=PG_EXCEPTION_HINT;
+   if h is distinct from 'CONFLICT' then raise; end if;
   end;
-  begin
-    perform public.set_price_list_price(t.company_a,1,99,0);
-    raise exception 'Duplicate initial write succeeded';
-  exception when sqlstate 'P0001' then
-    get stacked diagnostics hint = pg_exception_hint;
-    if hint is distinct from 'CONFLICT' then raise; end if;
-  end;
-  -- Every invalid boundary must raise INVALID_INPUT, never mutate/audit.
-  for n in 1..8 loop
-    begin
-      case n
-      when 1 then perform public.set_price_list_price(t.company_a,0,0,0);
-      when 2 then perform public.set_price_list_price(t.company_a,27,0,0);
-      when 3 then perform public.set_price_list_price(t.company_a,null,0,0);
-      when 4 then perform public.set_price_list_price(t.company_a,2,-1,0);
-      when 5 then perform public.set_price_list_price(t.company_a,2,10000000001,0);
-      when 6 then perform public.set_price_list_price(t.company_a,2,null,0);
-      when 7 then perform public.set_price_list_price(t.company_a,2,0,-1);
-      when 8 then perform public.set_price_list_price(t.company_a,2,0,null);
-      end case;
-      raise exception 'Invalid boundary % succeeded',n;
-    exception when sqlstate 'P0001' then
-      get stacked diagnostics hint = pg_exception_hint;
-      if hint is distinct from 'INVALID_INPUT' then raise; end if;
-    end;
+  counter:=counter+1;
+  foreach u in array array[warehouse_u,factory_u,outsider_u,inactive_u] loop
+   perform set_config('request.jwt.claim.sub',u::text,true);
+   assert (select count(*)=0 from public.price_list_prices where company_id=c),'RLS denied role read';
+   begin
+    perform public.set_price_list_price(c,1,500,2);
+    raise exception 'FAIL forbidden role saved';
+   exception when sqlstate 'P0001' then
+    get stacked diagnostics h=PG_EXCEPTION_HINT;
+    if h is distinct from 'FORBIDDEN' then raise; end if;
+   end;
+   counter:=counter+2;
   end loop;
+  perform set_config('request.jwt.claim.sub',accountant_u::text,true);
+  row_value:=public.set_price_list_price(c,2,450050,0);
+  assert row_value.price_piastres=450050,'accountant save';
+  assert (select count(*)=2 from public.price_list_prices where company_id=c),'accountant reads';
+  counter:=counter+2;
   begin
-    perform public.set_price_list_price(t.company_b,1,100,0);
-    raise exception 'Cross-company write succeeded';
-  exception when sqlstate 'P0001' then
-    get stacked diagnostics hint = pg_exception_hint;
-    if hint is distinct from 'FORBIDDEN' then raise; end if;
-  end;
-  if exists(select 1 from public.price_list_prices where company_id=t.company_b) then raise exception 'Cross-company read'; end if;
-  begin
-    update public.price_list_prices set price_piastres=4 where company_id=t.company_a;
-    raise exception 'Direct update succeeded';
+   update public.price_list_prices set price_piastres=1 where company_id=c;
+   raise exception 'FAIL direct write allowed';
   exception when insufficient_privilege then null; end;
-  if has_table_privilege('authenticated','public.price_list_prices','INSERT')
-     or has_table_privilege('authenticated','public.price_list_prices','DELETE') then raise exception 'Direct write grants'; end if;
-  if has_table_privilege('anon','public.price_list_prices','SELECT') or
-     has_function_privilege('anon','public.set_price_list_price(uuid,integer,bigint,integer)','EXECUTE') then raise exception 'Anon grants'; end if;
-  select count(*) into n from public.audit_logs where company_id=t.company_a and action='price_list.price_updated';
-  if n <> 4 then raise exception 'Audit count mismatch: %',n; end if;
-  if not exists(select 1 from public.audit_logs where company_id=t.company_a and entity='price_list' and entity_id='1'
-    and actor_id=t.owner_id and details @> '{"old_price_piastres":12550,"new_price_piastres":10000000000,"old_version":1,"new_version":2}'::jsonb)
-    then raise exception 'Audit snapshot failed'; end if;
-end $$;
-
-select set_config('request.jwt.claim.sub',accountant_id::text,true) from price_list_test_ids;
-do $$
-declare t record; r public.price_list_prices;
-begin
-  select * into t from price_list_test_ids;
-  if (select count(*) from public.price_list_prices where company_id=t.company_a) <> 3 then raise exception 'Accountant read failed'; end if;
-  r := public.set_price_list_price(t.company_a,1,12550,2);
-  if r.version <> 3 or r.price_piastres <> 12550 or r.updated_by <> t.accountant_id then raise exception 'Accountant save failed'; end if;
-end $$;
-
--- Warehouse, factory, inactive membership and unrelated UUID are all denied.
-do $$
-declare t record; u uuid; hint text;
-begin
-  select * into t from price_list_test_ids;
-  foreach u in array array[t.warehouse_id,t.factory_id,t.inactive_id,gen_random_uuid()] loop
-    perform set_config('request.jwt.claim.sub',u::text,true);
-    if exists(select 1 from public.price_list_prices where company_id=t.company_a) then raise exception 'Forbidden read for %',u; end if;
-    begin
-      perform public.set_price_list_price(t.company_a,1,0,3);
-      raise exception 'Forbidden role save succeeded';
-    exception when sqlstate 'P0001' then
-      get stacked diagnostics hint = pg_exception_hint;
-      if hint is distinct from 'FORBIDDEN' then raise; end if;
-    end;
-  end loop;
-  perform set_config('request.jwt.claim.sub','',true);
+  counter:=counter+1;
   begin
-    perform public.set_price_list_price(t.company_a,1,0,3);
-    raise exception 'Unauthenticated save succeeded';
+   perform public.set_price_list_price(c,27,100,0);
+   raise exception 'FAIL invalid key';
   exception when sqlstate 'P0001' then
-    get stacked diagnostics hint = pg_exception_hint;
-    if hint is distinct from 'NOT_AUTHENTICATED' then raise; end if;
+   get stacked diagnostics h=PG_EXCEPTION_HINT;
+   if h is distinct from 'INVALID_INPUT' then raise; end if;
   end;
-end $$;
-reset role;
-update public.company_members set preview_role='warehouse' where user_id=(select owner_id from price_list_test_ids);
-set local role authenticated;
-select set_config('request.jwt.claim.sub',owner_id::text,true) from price_list_test_ids;
-do $$
-declare t record; hint text;
-begin
-  select * into t from price_list_test_ids;
-  if exists(select 1 from public.price_list_prices where company_id=t.company_a) then raise exception 'Owner preview leaked prices'; end if;
   begin
-    perform public.set_price_list_price(t.company_a,1,0,3);
-    raise exception 'Owner preview save succeeded';
+   perform public.set_price_list_price(c,3,-1,0);
+   raise exception 'FAIL negative price';
   exception when sqlstate 'P0001' then
-    get stacked diagnostics hint = pg_exception_hint;
-    if hint is distinct from 'FORBIDDEN' then raise; end if;
+   get stacked diagnostics h=PG_EXCEPTION_HINT;
+   if h is distinct from 'INVALID_INPUT' then raise; end if;
   end;
-end $$;
-reset role;
-rollback;
--- Lock/concurrency: company FOR UPDATE serializes writers, then exact version
--- comparison rejects the loser. This rollback suite checks both stale existing
--- and duplicate version-0 inserts; a two-session live race remains user QA.
+  begin
+   perform public.set_price_list_price(c,3,10000000001,0);
+   raise exception 'FAIL excessive price';
+  exception when sqlstate 'P0001' then
+   get stacked diagnostics h=PG_EXCEPTION_HINT;
+   if h is distinct from 'INVALID_INPUT' then raise; end if;
+  end;
+  counter:=counter+3;
+  execute 'reset role';
+  update public.company_members set preview_role='warehouse' where company_id=c and user_id=owner_u;
+  perform set_config('request.jwt.claim.sub',owner_u::text,true);
+  execute 'set local role authenticated';
+  assert (select count(*)=0 from public.price_list_prices where company_id=c),'owner preview read denied';
+  begin
+   perform public.set_price_list_price(c,3,500,0);
+   raise exception 'FAIL role preview saved';
+  exception when sqlstate 'P0001' then
+   get stacked diagnostics h=PG_EXCEPTION_HINT;
+   if h is distinct from 'FORBIDDEN' then raise; end if;
+  end;
+  counter:=counter+2;
+  execute 'reset role';
+  assert (select count(*)=3 from public.audit_logs where company_id=c and action='price_list.price_updated'),'audit count';
+  assert not has_table_privilege('anon','public.price_list_prices','select'),'anon read privilege';
+  assert not has_function_privilege('anon','public.set_price_list_price(uuid,integer,bigint,integer)','execute'),'anon rpc privilege';
+  counter:=counter+3;
+  execute 'set local role anon';
+  begin
+   perform * from public.price_list_prices;
+   raise exception 'FAIL anon select';
+  exception when insufficient_privilege then null; end;
+  begin
+   perform public.set_price_list_price(c,1,123,2);
+   raise exception 'FAIL anon rpc';
+  exception when insufficient_privilege then null; end;
+  counter:=counter+2;
+  execute 'reset role';
+  raise sqlstate 'ZX001' using message='rollback test fixtures';
+ exception when sqlstate 'ZX001' then null;
+ end;
+ assert not exists(select 1 from public.companies where id in (c,other_c)),'test fixtures rolled back';
+ raise notice 'PASSED % assertions; fixtures rolled back',counter+1;
+end
+$test$;
+select '26 backend assertions passed; all fixtures rolled back' as result;

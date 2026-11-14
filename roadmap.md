@@ -4,7 +4,8 @@
 - [x] Replace PDF presentation with inline price editing and company-scoped versioned overrides
 - [x] Supply additive external SQL and rollback-only tests; no SQL applied or backend/auth changes
 - [x] Verify 45 passing tests, preview build/typecheck OK, mocked edits/reload/errors/conflicts/company isolation/roles and desktop/390px with all 26 images; commit without publishing
-- [ ] User applies docs/db/price-list-prices.sql and runs docs/db/price-list-prices.test.sql on the external database; real authenticated persistence and two-session concurrency remain unverified until then
+- [x] User applied the additive price-list table/RPC to the external database (stricter grants, price_list_finance_select policy) and ran the rollback-only suite: 26 backend assertions passed, all fixtures rolled back; docs/db SQL files are canonical copies of the live applied version
+- [ ] Real user login/cross-device price persistence and two simultaneous browser sessions remain untested (user QA)
 
 ## Previous change: PDF price list
 - [x] Add a display-only price list with 26 original PDF images, exact names/order/prices, and print support
