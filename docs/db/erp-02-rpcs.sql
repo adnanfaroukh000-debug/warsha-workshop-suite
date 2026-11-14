@@ -159,15 +159,16 @@ begin
  insert into public.erp_cost_entries(company_id,order_id,category,basis,amount_piastres,reference,idempotency_key)
  values(_company,task.order_id,'external','actual',price*qty,'Subcontract receipt '||task.id,_key);
  when 'qc' then
- result:=public._erp_qc(_company,_payload,_key);
+ perform public._fail('INVALID_STATE','استخدم دورة دفعة الجودة');
  when 'delivery' then
- result:=public._erp_delivery(_company,_payload,_key);
+ perform public._fail('INVALID_STATE','استخدم تسليم الدفعات');
  when 'confirm_delivery' then
  if nullif(btrim(_payload->>'confirmation_ref'),'') is null then perform public._fail('INVALID_INPUT','مرجع الاستلام مطلوب'); end if;
  update public.erp_deliveries set confirmed_at=clock_timestamp(),confirmation_ref=_payload->>'confirmation_ref'
  where company_id=_company and id=(_payload->>'delivery_id')::uuid and confirmed_at is null returning id into result;
  if result is null then perform public._fail('INVALID_STATE','التسليم غير متاح للتأكيد'); end if;
  when 'cost' then
+ if _payload->>'basis'='actual' and _payload->>'reference' not like 'EXTRA:%' then perform public._fail('INVALID_INPUT','التكاليف الإضافية تبدأ بمرجع EXTRA: لتجنب تكرار تكلفة المخزون'); end if;
  price:=(_payload->>'amount_piastres')::bigint; perform public._check_money(price,'التكلفة');
  insert into public.erp_cost_entries(company_id,order_id,category,basis,amount_piastres,reference,idempotency_key)
  values(_company,(_payload->>'order_id')::uuid,_payload->>'category',_payload->>'basis',price,_payload->>'reference',_key) returning id into result;

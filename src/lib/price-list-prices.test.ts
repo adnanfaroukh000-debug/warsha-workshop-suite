@@ -14,7 +14,7 @@ describe("price-list money contract", () => {
   it("parses bigint strings safely and rejects invalid company/version/value", () => {
     const row = { company_id: "a", item_key: 26, price_piastres: "10000000000", version: 1, updated_at: "2026-11-14", updated_by: "user" };
     expect(parsePriceOverride(row, "a").price_piastres).toBe(10000000000);
-    for (const patch of [{ company_id: "b" }, { price_piastres: "9007199254740993" }, { price_piastres: null }, { version: 0 }, { item_key: 27 }]) {
+    for (const patch of [{ company_id: "b" }, { price_piastres: "9007199254740993" }, { price_piastres: null }, { version: -1 }, { item_key: 27 }]) {
       expect(() => parsePriceOverride({ ...row, ...patch }, "a")).toThrow();
     }
   });

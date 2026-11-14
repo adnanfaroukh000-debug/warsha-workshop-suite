@@ -1,21 +1,21 @@
+import { safeError } from "./safe-errors";
 import { externalSupabase } from "@/integrations/external/client";
 import { parsePriceOverride, type PriceOverride } from "./price-list-prices";
 
 function checkError(error: { message: string; hint?: string | null } | null) {
   if (!error) return;
-  const err = new Error(error.message) as Error & { code?: string };
-  if (error.hint) err.code = error.hint;
-  throw err;
+  throw safeError(error);
 }
 
 export async function listPriceOverrides(companyId: string, signal?: AbortSignal): Promise<PriceOverride[]> {
-  let query = externalSupabase.from("price_list_prices").select("*").eq("company_id", companyId).order("item_key");
+  let query = externalSupabase.rpc("list_price_list_prices", { _company: companyId });
   if (signal) query = query.abortSignal(signal);
   const { data, error } = await query;
   checkError(error);
   if (!Array.isArray(data)) throw new Error("تعذّر قراءة قائمة الأسعار");
   const rows = data.map((row: unknown) => parsePriceOverride(row, companyId));
   if (new Set(rows.map((r) => r.item_key)).size !== rows.length) throw new Error("استجابة أسعار مكررة");
+  if (rows.length !== 26) throw new Error("تعذّر قراءة جميع الأسعار؛ أعد المحاولة");
   return rows;
 }
 

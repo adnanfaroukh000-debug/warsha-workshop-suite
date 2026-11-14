@@ -1,15 +1,10 @@
 -- ROLLBACK ONLY. PostgreSQL owner connection required, never application credential.
--- Fake UUID members; no auth.users INSERT. Temporarily replace only NEW verification
--- helper inside transaction to simulate verified identity; rollback restores it.
--- This tests authorization/RLS under authenticated, NOT real email confirmation.
+-- Synthetic auth.users fixtures explicitly authorized; real verification helper tested.
 begin;
-create or replace function public.erp_verified_member(_company uuid) returns boolean
-language sql stable security definer set search_path='' as $$
- select auth.uid() is not null and public.is_company_member(_company)
-$$;
 create temp table fixture(c uuid,other_c uuid,actor uuid,customer uuid,ord uuid,line uuid,quote uuid,material uuid,loc uuid,item uuid,po uuid,pl uuid);
 grant all on fixture to authenticated;
 insert into fixture(c,other_c,actor) values(gen_random_uuid(),gen_random_uuid(),gen_random_uuid());
+insert into auth.users(id,email,email_confirmed_at,is_anonymous) select actor,'fixture@example.invalid',clock_timestamp(),false from fixture;
 insert into public.companies(id,name,owner_user_id) select c,'ERP TEST ONLY',actor from fixture;
 insert into public.companies(id,name,owner_user_id) select other_c,'OTHER TEST ONLY',gen_random_uuid() from fixture;
 insert into public.company_members(company_id,user_id,email,role) select c,actor,'fixture@example.invalid','owner' from fixture;
@@ -64,11 +59,6 @@ begin
  id:=public.erp_command(f.c,'stage',jsonb_build_object('line_id',(select line from fixture),'stage','packing','planned',2),gen_random_uuid());
  perform public.erp_command(f.c,'stage_progress',jsonb_build_object('stage_id',id,'completed_delta',2,'scrap_delta',0),gen_random_uuid());
  -- owner may use all effective operation permissions.
- id:=public.erp_command(f.c,'qc',jsonb_build_object('line_id',(select line from fixture),'result','pass','quantity_quanta',2,'reason','Test pass'),gen_random_uuid());
- begin perform public.erp_command(f.c,'qc',jsonb_build_object('line_id',(select line from fixture),'result','pass','quantity_quanta',1,'reason','Too much'),gen_random_uuid()); raise exception 'over QC'; exception when sqlstate 'P0001' then get stacked diagnostics hint=pg_exception_hint; assert hint='INVALID_INPUT'; end;
- id:=public.erp_command(f.c,'delivery',jsonb_build_object('line_id',(select line from fixture),'kind','dispatch','quantity_quanta',1),gen_random_uuid());
- perform public.erp_command(f.c,'confirm_delivery',jsonb_build_object('delivery_id',id,'confirmation_ref','Signed test receipt'),gen_random_uuid());
- begin perform public.erp_command(f.c,'delivery',jsonb_build_object('line_id',(select line from fixture),'kind','dispatch','quantity_quanta',2),gen_random_uuid()); raise exception 'over delivery'; exception when sqlstate 'P0001' then get stacked diagnostics hint=pg_exception_hint; assert hint='INSUFFICIENT_STOCK'; end;
  assert public.erp_dashboard(f.c) ? 'collections_due_piastres';
  assert public.erp_order_financials(f.c,(select ord from fixture))->>'received_piastres'='12550';
 end $$;
@@ -107,4 +97,4 @@ do $$ declare r record; begin
  end loop;
 end $$;
 rollback;
-select 'ERP rollback suite completed; fixtures and simulated verification helper rolled back' as result;
+select 'ERP rollback suite completed; fixtures including synthetic auth users rolled back' as result;

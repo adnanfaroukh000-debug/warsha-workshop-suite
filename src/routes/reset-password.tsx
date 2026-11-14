@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { externalSupabase } from "@/integrations/external/client";
 import { pageHead } from "@/lib/seo";
+import { verifyRecoverySession } from "@/lib/recovery";
+import { safeError } from "@/lib/safe-errors";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => pageHead("تعيين كلمة مرور جديدة", "عيّن كلمة مرور جديدة لحسابك في ورشة."),
@@ -22,19 +24,18 @@ function ResetPassword() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    // The recovery link lands here with type=recovery in the URL hash; the
-    // client picks it up and establishes a recovery session.
-    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-    if (hash.get("type") === "recovery") {
-      setReady(true);
-      return;
+    let active = true;
+    async function initialize() {
+      const verified = await verifyRecoverySession();
+      if (active) setReady(verified);
     }
     const {
       data: { subscription },
     } = externalSupabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") setReady(true);
+      if (event === "PASSWORD_RECOVERY") setTimeout(() => void initialize(), 0);
     });
-    return () => subscription.unsubscribe();
+    void initialize();
+    return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
   async function submit(e: FormEvent) {
@@ -46,7 +47,7 @@ function ResetPassword() {
     setBusy(true);
     try {
       const { error } = await externalSupabase.auth.updateUser({ password });
-      if (error) throw error;
+      if (error) throw safeError(error);
       toast.success("تم تعيين كلمة المرور الجديدة");
       await navigate({ to: "/overview", replace: true });
     } catch (err) {

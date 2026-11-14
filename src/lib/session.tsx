@@ -3,7 +3,8 @@
  * bootstrap. Business pages read the current company and effective role from
  * here; the database re-checks every permission server-side.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { User } from "@supabase/supabase-js";
 
 import { externalSupabase } from "@/integrations/external/client";
@@ -34,25 +35,33 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<SessionStatus>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [memberships, setMemberships] = useState<Membership[]>([]);
-  const [companyId, setCompanyId] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem(COMPANY_KEY);
-    } catch {
-      return null;
-    }
-  });
+  const [companyId, setCompanyId] = useState<string | null>(null);
+  const client = useQueryClient();
+  const generation = useRef(0);
+  const [epoch, setEpoch] = useState(0);
+  const clear = useCallback(() => {
+    generation.current += 1;
+    void client.cancelQueries(); client.clear();
+    setEpoch((n) => n + 1);
+  }, [client]);
 
   const load = useCallback(async (u: User | null) => {
+    clear();
+    const ticket = generation.current;
+    setMemberships([]); setStatus("loading");
     if (!u) {
       setUser(null);
       setEmail(null);
       setMemberships([]);
+      setCompanyId(null);
+      try { localStorage.removeItem(COMPANY_KEY); } catch { /* private mode */ }
       setStatus("signed_out");
       return;
     }
     setUser(u);
     try {
       const boot = await bootstrapSession();
+      if (generation.current !== ticket) return;
       setEmail(boot.email ?? u.email ?? null);
       if (!boot.email_verified) {
         setMemberships([]);
@@ -61,30 +70,36 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       setMemberships(boot.memberships);
       setStatus(boot.memberships.length === 0 ? "no_membership" : "ready");
-    } catch (err) {
-      console.error("bootstrap_session failed", err);
+    } catch {
+      if (generation.current !== ticket) return;
       setMemberships([]);
       setStatus("no_membership");
     }
-  }, []);
+  }, [clear]);
 
   useEffect(() => {
     let cancelled = false;
+    try { setCompanyId(localStorage.getItem(COMPANY_KEY)); } catch { /* private mode */ }
+    const initialTicket = generation.current;
     externalSupabase.auth.getSession().then(({ data }) => {
-      if (!cancelled) void load(data.session?.user ?? null);
+      if (!cancelled && generation.current === initialTicket) void load(data.session?.user ?? null);
     });
     const {
       data: { subscription },
     } = externalSupabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
-        void load(session?.user ?? null);
+        clear();
+        setMemberships([]); setStatus("loading");
+        // Leave the auth callback before calling another auth-backed API.
+        const eventTicket = generation.current;
+        setTimeout(() => { if (!cancelled && generation.current === eventTicket) void load(session?.user ?? null); }, 0);
       }
     });
     return () => {
-      cancelled = true;
+      cancelled = true; generation.current += 1;
       subscription.unsubscribe();
     };
-  }, [load]);
+  }, [load, clear]);
 
   const current = useMemo(() => {
     if (memberships.length === 0) return null;
@@ -93,22 +108,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [memberships, companyId]);
 
   const selectCompany = useCallback((id: string) => {
-    setCompanyId(id);
+    if (!memberships.some((m) => m.company_id === id)) return;
+    clear(); setCompanyId(id);
     try {
       localStorage.setItem(COMPANY_KEY, id);
     } catch {
       /* private mode */
     }
-  }, []);
+  }, [clear, memberships]);
 
   const refresh = useCallback(async () => {
+    clear(); setMemberships([]); setStatus("loading");
+    const ticket = generation.current;
     const { data } = await externalSupabase.auth.getSession();
+    if (generation.current !== ticket) return;
     await load(data.session?.user ?? null);
-  }, [load]);
+  }, [load, clear]);
 
   const signOut = useCallback(async () => {
-    await externalSupabase.auth.signOut();
-  }, []);
+    clear(); setMemberships([]); setUser(null); setStatus("signed_out");
+    const { error } = await externalSupabase.auth.signOut();
+    if (error) throw new Error("تعذّر تسجيل الخروج؛ حاول مجددًا");
+  }, [clear]);
 
   const value: SessionState = {
     status,
@@ -123,8 +144,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     signOut,
   };
 
-  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+  return <SessionContext.Provider value={value}><SessionDraftBoundary key={epoch}>{children}</SessionDraftBoundary></SessionContext.Provider>;
 }
+
+function SessionDraftBoundary({ children }: { children: ReactNode }) { return children; }
 
 export function useSession(): SessionState {
   const ctx = useContext(SessionContext);

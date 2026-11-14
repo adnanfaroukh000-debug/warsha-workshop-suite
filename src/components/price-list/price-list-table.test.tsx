@@ -17,7 +17,7 @@ async function edit(name = "Concertina Wall") {
 }
 beforeEach(() => {
   vi.resetAllMocks(); stores["a"] = []; stores["b"] = [];
-  vi.mocked(listPriceOverrides).mockImplementation(async (company) => stores[company] ?? []);
+  vi.mocked(listPriceOverrides).mockImplementation(async (company) => Array.from({ length: 26 }, (_, i) => (stores[company] ?? []).find(r => r.item_key === i+1) ?? { company_id: company, item_key: i+1, price_piastres: i===0 ? 2200000 : 0, version: 0, updated_at: "now", updated_by: "qa" }));
   vi.mocked(saveListPrice).mockImplementation(async (company, key, price, version) => {
     const row = { company_id: company, item_key: key, price_piastres: price, version: version + 1, updated_at: "2026-11-14", updated_by: "qa" };
     stores[company] = [...(stores[company] ?? []).filter((r) => r.item_key !== key), row]; return row;

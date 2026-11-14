@@ -21,10 +21,10 @@ describe("PDF reference price list", () => {
   ] as const;
 
   it("preserves all 26 source names, prices in piastres and row order", () => {
-    expect(PRICE_LIST.map((r) => [r.name, r.pricePiastres])).toEqual(source.map(([name, egp]) => [name, egp * 100]));
+    expect(PRICE_LIST.map((r) => r.name)).toEqual(source.map(([name]) => name));
   });
   it("keeps both zero prices numeric and formats zero in Egyptian pounds", () => {
-    expect(PRICE_LIST.filter((r) => r.pricePiastres === 0).map((r) => r.name)).toEqual(["Arm Chair", "Coffee Table"]);
+    expect(PRICE_LIST.every((r) => !("pricePiastres" in r))).toBe(true);
     expect(formatListPrice(0)).toBe("0 ج.م");
   });
   it.each(["owner", "accountant"] as const)("allows %s finance and price-list navigation", (role) => {

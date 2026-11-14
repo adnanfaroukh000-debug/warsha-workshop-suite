@@ -4,6 +4,7 @@
  * backend — never a direct table write from the client.
  */
 import { externalSupabase } from "@/integrations/external/client";
+import { safeError } from "@/lib/safe-errors";
 import type {
   AppRole,
   AuditLog,
@@ -24,9 +25,7 @@ import type {
 
 function unwrap<T>(data: T | null, error: { message: string; hint?: string | null } | null): T {
   if (error) {
-    const err = new Error(error.message) as Error & { code?: string | undefined };
-    if (error.hint) err.code = error.hint;
-    throw err;
+    throw safeError(error);
   }
   return data as T;
 }

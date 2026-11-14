@@ -23,7 +23,7 @@ export function parsePriceOverride(raw: unknown, companyId: string): PriceOverri
   if (row["company_id"] !== companyId || typeof row["item_key"] !== "number" || !Number.isInteger(row["item_key"])
     || row["item_key"] < 1 || row["item_key"] > 26 || typeof price !== "number" || !Number.isSafeInteger(price)
     || price < 0 || price > MAX_LIST_PRICE || typeof row["version"] !== "number" || !Number.isInteger(row["version"])
-    || row["version"] < 1 || row["version"] > 2147483647 || typeof row["updated_at"] !== "string" || typeof row["updated_by"] !== "string") {
+    || row["version"] < 0 || row["version"] > 2147483647 || typeof row["updated_at"] !== "string" || typeof row["updated_by"] !== "string") {
     throw new Error("استجابة سعر غير صالحة؛ أعد تحميل القائمة");
   }
   return { company_id: companyId, item_key: row["item_key"], price_piastres: price,

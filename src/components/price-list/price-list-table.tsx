@@ -67,7 +67,7 @@ export function PriceListTable({ companyId }: { companyId: string }) {
           <thead className="bg-muted text-xs text-muted-foreground"><tr>{["#", "المنتج", "السعر ج.م", "الإجراء"].map((label) => <th key={label} scope="col" className="p-3 text-start font-semibold">{label}</th>)}</tr></thead>
           <tbody>{rows.map((row) => {
             const override = query.data.find((r) => r.item_key === row.key);
-            const price = override?.price_piastres ?? row.pricePiastres;
+            const price = override?.price_piastres ?? 0;
             const editing = edit?.key === row.key;
             const id = `price-${companyId}-${row.key}`;
             return <tr key={row.key} className="border-t border-border align-middle">

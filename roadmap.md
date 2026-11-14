@@ -1,12 +1,15 @@
 # ورشة — roadmap
 
-## Current change: ERP foundations (SQL/documentation only; no application or hosted changes)
+## Current change: ERP SQL completion and application security (no hosted changes)
+- [x] Implement lot cycles/returned cost ledger/offcuts/counts/picking/liabilities/close/monetary changes; local full-package rollback suites with actual synthetic auth users pass
+- [x] Implement targeted dependencies (fresh scan clear), central session/draft clearing, recovery, redacted errors, CSV and locally checked report-only response headers; 54 application tests pass
+- [x] Move baseline prices to authorized external RPC; atomic finance-only price-change feed with own read state (recipient/channel selection pending)
 - [x] Ordered external SQL review candidate: roles, tenant-safe operational/financial schema, RPCs, unified stock bridge (not externally applied; not full production completeness)
 - [x] Rollback-only PostgreSQL suite passes locally; existing 45 app tests pass; security report and frontend contract supplied
-- [ ] SQL completion before full UI: lot-based QC/rework/returns/offcuts, positive count valuation, reservation issue/order picking, custom/supply ready evidence, dispatch movement ledger, subcontract liability, cost reconciliation and accepted change orders (see architecture contract)
+- [x] Minimal SQL operations implemented; completion contract supersedes previous documented gaps; external concurrent/product-lot QA still required
 - [ ] User review/apply on external database; actual helper/catalog verification before apply
 - [ ] Subsequent UI: orders/quotes, purchasing, locations/reservations, stages/QC/delivery, payments, permission-aware dashboard
-- [ ] Subsequent hardening: centralized session/cache invalidation, recovery flow, error/CSV handling, targeted dependencies, tested preview-compatible headers
+- [x] Application hardening implemented; enforcing CSP/real recovery and external concurrent validation remain separate QA
 - [ ] Real authenticated/cross-device/concurrent browser QA; no publish without separate approval
 
 ## Current change: editable price list

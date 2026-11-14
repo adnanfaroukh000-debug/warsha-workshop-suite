@@ -6,7 +6,7 @@
 
 export function csvCell(value: string | number | null | undefined): string {
   let s = value === null || value === undefined ? "" : String(value);
-  if (/^[=+\-@]/.test(s)) s = `'${s}`;
+  if (/^[\s\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e]*[=+\-@]/.test(s) || /^[\t\r\n]/.test(s)) s = `'${s}`;
   return `"${s.replace(/"/g, '""')}"`;
 }
 

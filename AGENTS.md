@@ -37,3 +37,5 @@ use the editor.
 - Price-list modules are lazy-loaded behind verified membership and effective financial-role gates; persist company-scoped overrides via a version-checked external RPC, separate from all inventory/business records.
 - ERP SQL belongs in ordered external reference files under docs/db; never apply it to the inherited backend, and keep live core-definition compatibility an explicit review gate.
 - ERP locations partition legacy stock integers using an explicit immutable per-item quantum; never add location totals to legacy totals or rescale historical quantities/value snapshots.
+- Baseline price amounts live only in external SQL-authorized reads; browser price catalog contains names/images, never financial defaults.
+- Session identity transitions centrally cancel/clear caches and remount drafts; async auth responses must carry a generation guard to prevent stale identity restoration.

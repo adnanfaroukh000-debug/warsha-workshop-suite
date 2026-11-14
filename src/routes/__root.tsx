@@ -38,10 +38,10 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
-  console.error(error);
+  console.error("Page request failed");
   const router = useRouter();
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    reportLovableError(new Error("Page request failed"), { boundary: "tanstack_root_error_component" });
   }, [error]);
 
   return (

@@ -60,7 +60,7 @@ function AuthPage() {
       toast.error(
         msg.includes("Invalid login credentials")
           ? "البريد الإلكتروني أو كلمة المرور غير صحيحة"
-          : msg || "حدث خطأ غير متوقع",
+          : "تعذّر إتمام الطلب؛ تحقق من البيانات وحاول مجددًا",
       );
     } finally {
       setBusy(false);
