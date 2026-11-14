@@ -6,13 +6,14 @@ import {
   Factory,
   Users,
   ScrollText,
+  ListOrdered,
   type LucideIcon,
 } from "lucide-react";
 
 import type { AppRole } from "@/lib/warsha-types";
 
 export type NavItem = {
-  to: "/overview" | "/products" | "/sales" | "/inventory" | "/production" | "/team" | "/audit";
+  to: "/overview" | "/products" | "/sales" | "/inventory" | "/production" | "/team" | "/audit" | "/price-list";
   label: string;
   icon: LucideIcon;
   /** Roles that see this section (client-side hint; the database enforces access). */
@@ -25,6 +26,7 @@ const FINANCE: AppRole[] = ["owner", "accountant"];
 export const NAV_ITEMS: NavItem[] = [
   { to: "/overview", label: "نظرة عامة", icon: LayoutDashboard, roles: ALL },
   { to: "/products", label: "المنتجات والتكلفة", icon: Package, roles: ALL },
+  { to: "/price-list", label: "قائمة الأسعار", icon: ListOrdered, roles: FINANCE },
   { to: "/sales", label: "المبيعات", icon: ReceiptText, roles: FINANCE },
   { to: "/inventory", label: "المخزون", icon: Warehouse, roles: ALL },
   { to: "/production", label: "الإنتاج", icon: Factory, roles: ALL },

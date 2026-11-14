@@ -1,5 +1,10 @@
 # ورشة — roadmap
 
+## Current change: PDF price list
+- [x] Add a display-only price list with 26 original PDF images, exact names/order/prices, and print support
+- [x] Restrict navigation and page content to active owner/accountant membership; no public demo prices
+- [x] Verify desktop/390px, all 26 images, both zero prices, mocked role gates, 20 passing tests and preview build; commit without publishing
+
 ## Done
 - [x] Step 1: Arabic RTL dashboard shell, navigation, empty states, local piece-costing calculator
 - [x] External Supabase client (dedicated project, publishable key only) — separate from inherited generated client, which stays untouched
