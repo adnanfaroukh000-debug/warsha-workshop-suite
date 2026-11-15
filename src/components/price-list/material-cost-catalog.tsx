@@ -52,6 +52,12 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
   const [deletePending, setDeletePending] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [deleteBlocked, setDeleteBlocked] = useState(false);
+  const identity = `${companyId}:${session.user?.id}:${session.effectiveRole}`;
+  useEffect(() => {
+    setDeleting(null);
+    setDeleteError("");
+    setDeleteBlocked(false);
+  }, [identity]);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -60,6 +66,13 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
     };
   }, []);
   const valid = draft ? parseListPrice(draft.price) : null;
+  const selectedMaterial = draft?.version ? query.data?.find(row => row.id === draft.id && row.version === draft.version) : undefined;
+  function confirmDelete(material: CostMaterial) {
+    if (!canDelete || material.referenced || pending || deletePending) return;
+    setDeleting({ ...material });
+    setDeleteError("");
+    setDeleteBlocked(false);
+  }
   async function remove() {
     if (!canDelete || !deleting || deleting.referenced || pending || deletePending || deleteBlocked) return;
     setDeletePending(true);
@@ -69,6 +82,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
       if (!mounted.current) return;
       client.setQueryData(costingKey(companyId, "materials"), (rows: CostMaterial[] | undefined) => rows?.filter(row => row.id !== deleting.id));
       setDeleting(null);
+      setDraft(existing => existing?.id === deleting.id ? null : existing);
       setSuccess("تم حذف الخامة");
       try {
         await Promise.all([
@@ -251,7 +265,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
                   />
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button
                   type="submit"
                   disabled={
@@ -260,6 +274,13 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
                 >
                   {pending ? "جارٍ الحفظ…" : "حفظ الخامة"}
                 </Button>
+                {draft.version > 0 && canDelete && <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={!selectedMaterial || selectedMaterial.referenced || pending || deletePending || !!deleting || conflict || query.isFetching}
+                  aria-describedby={draft.referenced ? `material-used-${draft.id}` : undefined}
+                  onClick={() => { if (selectedMaterial) confirmDelete(selectedMaterial); }}
+                >مسح الخامة</Button>}
                 <Button
                   type="button"
                   variant="ghost"
@@ -322,7 +343,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
                         {canDelete && <Button variant="ghost" size="sm" className="h-8 px-2"
                           aria-label={`حذف ${m.name}`} aria-describedby={m.referenced ? `material-used-${m.id}` : undefined}
                           disabled={m.referenced || pending || deletePending || !!deleting || draft?.id === m.id || query.isFetching}
-                          onClick={() => { setDeleting(m); setDeleteError(""); setDeleteBlocked(false); }}>
+                          onClick={() => confirmDelete(m)}>
                           حذف
                         </Button>}
                         {m.referenced && <span id={`material-used-${m.id}`} className="block text-[10px] text-muted-foreground">مرتبطة بتكاليف محفوظة؛ صحّحها أو أضف خامة جديدة</span>}

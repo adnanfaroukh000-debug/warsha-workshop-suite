@@ -1,13 +1,13 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MaterialCostCatalog } from "./material-cost-catalog";
 import { listCostMaterials, deleteCostMaterial } from "@/lib/piece-cost-api";
-const state = vi.hoisted(() => ({ role: "owner", status: "ready" }));
-vi.mock("@/lib/session", () => ({ useSession: () => ({ status: state.status, effectiveRole: state.role, current: { company_id: "c" }, user: { id: "u", email_confirmed_at: "2026-11-15" } }), permissions: (r: string) => ({ seeFinance: ["owner", "accountant"].includes(r) }) }));
+const state = vi.hoisted(() => ({ role: "owner", status: "ready", user: "u" }));
+vi.mock("@/lib/session", () => ({ useSession: () => ({ status: state.status, effectiveRole: state.role, current: { company_id: "c" }, user: { id: state.user, email_confirmed_at: "2026-11-15" } }), permissions: (r: string) => ({ seeFinance: ["owner", "accountant"].includes(r) }) }));
 vi.mock("@/lib/piece-cost-api", async original => ({ ...await original<object>(), listCostMaterials: vi.fn(), deleteCostMaterial: vi.fn() }));
 const material = { company_id: "c", id: "m", name: "خامة اختبار", unit: "kg" as const, price_piastres: 10000, version: 2, referenced: false, updated_at: "2026-11-15" };
-beforeEach(() => { vi.clearAllMocks(); state.role = "owner"; state.status = "ready"; vi.mocked(listCostMaterials).mockResolvedValue([material]); vi.mocked(deleteCostMaterial).mockResolvedValue(); });
+beforeEach(() => { vi.clearAllMocks(); state.role = "owner"; state.status = "ready"; state.user = "u"; vi.mocked(listCostMaterials).mockResolvedValue([material]); vi.mocked(deleteCostMaterial).mockResolvedValue(); });
 afterEach(cleanup);
 function view() { const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); render(<QueryClientProvider client={client}><MaterialCostCatalog companyId="c" /></QueryClientProvider>); return client; }
 async function open() { fireEvent.click(await screen.findByRole("button", { name: "حذف خامة اختبار" })); }
@@ -57,4 +57,36 @@ it("accountant is allowed; failed delete keeps the row and allows an explicit re
 it("unverified session cannot see deletion", async () => {
   state.status = "needs_verification"; view(); await screen.findByText("خامة اختبار");
   expect(screen.queryByRole("button", { name: "حذف خامة اختبار" })).not.toBeInTheDocument();
+});
+it("selected saved material deletes only its captured ID/version and original name, cancellation keeps edits", async () => {
+  const other = { ...material, id: "other", name: "خامة أخرى" };
+  vi.mocked(listCostMaterials).mockResolvedValue([material, other]); const client = view();
+  expect(screen.queryByRole("button", { name: "مسح الخامة" })).not.toBeInTheDocument();
+  fireEvent.click(await screen.findByRole("button", { name: "تعديل خامة اختبار" }));
+  fireEvent.change(screen.getByLabelText("اسم الخامة"), { target: { value: "اسم مسودة غير محفوظ" } });
+  fireEvent.click(screen.getByRole("button", { name: "مسح الخامة" }));
+  expect(screen.getByRole("alertdialog")).toHaveTextContent("خامة اختبار");
+  expect(screen.getByRole("alertdialog")).not.toHaveTextContent("اسم مسودة غير محفوظ");
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "إلغاء" }));
+  expect(deleteCostMaterial).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("اسم الخامة")).toHaveValue("اسم مسودة غير محفوظ");
+  fireEvent.click(screen.getByRole("button", { name: "مسح الخامة" }));
+  vi.spyOn(client, "invalidateQueries").mockResolvedValue();
+  fireEvent.click(screen.getByRole("button", { name: "حذف" }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  expect(deleteCostMaterial).toHaveBeenCalledExactlyOnceWith("c", "m", 2);
+  expect(client.getQueryData(["piece-costing", "c", "materials"])).toEqual([other]);
+  expect(screen.queryByLabelText("اسم الخامة")).not.toBeInTheDocument();
+});
+it("unsaved new draft has no saved-material deletion action", async () => {
+  view(); await screen.findByText("خامة اختبار"); fireEvent.click(screen.getByRole("button", { name: "خامة جديدة" }));
+  expect(screen.queryByRole("button", { name: "مسح الخامة" })).not.toBeInTheDocument();
+  expect(deleteCostMaterial).not.toHaveBeenCalled();
+});
+it("identity switch cancels captured confirmation", async () => {
+  const client = new QueryClient();
+  const ui = () => <QueryClientProvider client={client}><MaterialCostCatalog companyId="c" /></QueryClientProvider>;
+  const rendered = render(ui()); await open(); state.user = "different"; rendered.rerender(ui());
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  expect(deleteCostMaterial).not.toHaveBeenCalled();
 });
