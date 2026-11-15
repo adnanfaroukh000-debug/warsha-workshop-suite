@@ -68,8 +68,8 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
     setSuccess("");
   }
   async function reload() {
-    await query.refetch();
-    if (mounted.current) {
+    const result = await query.refetch();
+    if (mounted.current && !result.isError) {
       setDraft(null);
       setError("");
       setConflict(false);
@@ -89,7 +89,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
     setPending(true);
     setError("");
     try {
-      await saveCostMaterial(
+      const saved = await saveCostMaterial(
         companyId,
         draft.id,
         draft.name.trim(),
@@ -97,7 +97,16 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
         valid,
         draft.version,
       );
-      await client.invalidateQueries({ queryKey: ["piece-costing", companyId] });
+      if (!mounted.current) return;
+      client.setQueryData(costingKey(companyId, "materials"), (rows: CostMaterial[] | undefined) =>
+        [...(rows ?? []).filter((row) => row.id !== saved.id), saved]);
+      setDraft(null);
+      try {
+        await client.invalidateQueries({ queryKey: ["piece-costing", companyId] }, { throwOnError: true });
+      } catch {
+        if (mounted.current) setSuccess("تم حفظ الخامة، لكن تعذّر تحديث الحسابات؛ أعد التحميل دون تكرار الحفظ.");
+        return;
+      }
       if (mounted.current) {
         setDraft(null);
         setSuccess("تم حفظ الخامة وتحديث حسابات القطع");
@@ -137,7 +146,8 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
       {query.isError ? (
         <div role="alert">
           <p className="text-destructive">تعذّر تحميل دليل الخامات — {query.error.message}</p>
-          <Button variant="outline" onClick={() => void reload()}>
+          {success && <p role="status">{success}</p>}
+          <Button variant="outline" onClick={() => void reload()} disabled={pending || query.isFetching}>
             إعادة المحاولة
           </Button>
         </div>

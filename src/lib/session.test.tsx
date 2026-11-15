@@ -21,3 +21,9 @@ it('discards stale bootstrap after logout and clears sensitive cache',async()=>{
  expect(screen.getByText('signed_out:0')).toBeInTheDocument();
  expect(q.getQueryData(['finance','a'])).toBeUndefined();
 });
+it('does not mislabel failed membership lookup as an uninvited account',async()=>{
+ vi.mocked(bootstrapSession).mockRejectedValueOnce(new Error('private backend detail'));
+ render(<QueryClientProvider client={new QueryClient()}><SessionProvider><Probe/></SessionProvider></QueryClientProvider>);
+ expect(await screen.findByText('error:0')).toBeInTheDocument();
+ expect(screen.queryByText('no_membership:0')).not.toBeInTheDocument();
+});

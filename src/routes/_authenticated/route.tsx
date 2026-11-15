@@ -119,10 +119,11 @@ function AccessPendingScreen({ email }: { email: string | null }) {
 }
 
 function AuthenticatedGate() {
-  const { status, email } = useSession();
+  const { status, email, refresh } = useSession();
 
   if (status === "loading" || status === "signed_out") return <FullScreenLoader />;
   if (status === "needs_verification") return <VerifyEmailScreen email={email} />;
+  if (status === "error") return <CenteredCard><p role="alert">تعذّر التحقق من عضويتك؛ حاول مرة أخرى.</p><Button className="mt-4" onClick={() => void refresh().catch(() => {})}>إعادة المحاولة</Button></CenteredCard>;
   if (status === "no_membership") return <AccessPendingScreen email={email} />;
   return <Outlet />;
 }

@@ -46,6 +46,7 @@ export function PieceCostEditor({
   onSaved,
   onRefresh,
   readOnly = false,
+  dataUnavailable = false,
 }: {
   companyId: string;
   itemKey: number;
@@ -57,6 +58,7 @@ export function PieceCostEditor({
   onSaved: () => Promise<void>;
   onRefresh: () => Promise<void>;
   readOnly?: boolean;
+  dataUnavailable?: boolean;
 }) {
   const [lines, setLines] = useState(() =>
     (recipe?.lines ?? []).map((l) => ({
@@ -77,6 +79,7 @@ export function PieceCostEditor({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
+  const [committed, setCommitted] = useState(false);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -120,7 +123,7 @@ export function PieceCostEditor({
     total = null;
   }
   async function save() {
-    if (total === null || pending || conflict || readOnly) return;
+    if (total === null || pending || conflict || committed || readOnly || dataUnavailable) return;
     setPending(true);
     setError("");
     try {
@@ -131,9 +134,16 @@ export function PieceCostEditor({
         parsedLines,
         expenses,
       );
+      if (!mounted.current) return;
+      setCommitted(true);
       if (saved.snapshot_total_piastres !== total)
         throw new Error("تعذّر تأكيد الحساب؛ حدّث التفاصيل");
-      await onSaved();
+      try {
+        await onSaved();
+      } catch {
+        if (mounted.current) setError("تم حفظ التفاصيل، لكن تعذّر تحديث القائمة؛ حدّث التفاصيل دون تكرار الحفظ.");
+        return;
+      }
       if (mounted.current) onClose();
     } catch (e) {
       if (mounted.current) {
@@ -159,6 +169,7 @@ export function PieceCostEditor({
           </DialogDescription>
         </DialogHeader>
         <FictionalPriceNotice />
+        {dataUnavailable && <p role="alert" className="text-sm text-destructive">بيانات التفاصيل غير متاحة أو جارٍ تحديثها؛ الحفظ معطّل مؤقتًا والتعديلات محفوظة هنا.</p>}
         {readOnly && (
           <p role="status" className="banner-warm px-3 py-2 text-sm font-semibold">
             DEMO · أرقام خيالية للمعاينة، ليست قائمة أسعارك
@@ -307,11 +318,16 @@ export function PieceCostEditor({
           </p>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <Button disabled={pending || total === null || conflict} onClick={() => void save()}>
+            <Button disabled={pending || total === null || conflict || committed || dataUnavailable} onClick={() => void save()}>
               {pending ? "جارٍ الحفظ…" : "حفظ تفاصيل التكلفة"}
             </Button>
-            {conflict && (
-              <Button variant="outline" onClick={() => void onRefresh().then(onClose)}>
+            {(conflict || committed) && (
+              <Button variant="outline" disabled={pending} onClick={async () => {
+                setPending(true);
+                try { await onRefresh(); if (mounted.current) onClose(); }
+                catch { if (mounted.current) setError("تعذّر تحديث التفاصيل؛ احتفظنا بالتعديلات، حاول مرة أخرى."); }
+                finally { if (mounted.current) setPending(false); }
+              }}>
                 تحديث التفاصيل
               </Button>
             )}

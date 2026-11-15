@@ -124,6 +124,13 @@ function InviteDialog({ companyId }: { companyId: string }) {
 }
 
 function TeamPage() {
+  const { effectiveRole, status } = useSession();
+  if (status !== "ready" || effectiveRole !== "owner")
+    return <AppShell title="الفريق والصلاحيات"><p role="alert">إدارة الفريق متاحة للمالك فقط.</p></AppShell>;
+  return <OwnerTeamPage />;
+}
+
+function OwnerTeamPage() {
   const { companyId, isDemo, companyName } = useCompany();
   const { refresh, isRealOwner, current } = useSession();
   const qc = useQueryClient();

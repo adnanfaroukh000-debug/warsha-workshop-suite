@@ -1,5 +1,10 @@
 # ورشة — roadmap
 
+## Current review: internal costing QA (preview only)
+- [x] Reviewed current public/financial flows, metadata, errors, session/recovery and role isolation; fixed confirmed save/refetch/draft/query-gate/metadata/search/recovery issues
+- [x] 87/87 tests PASS; dependency audit clean (587 packages); harness build OK; desktop/390px public and mock-account create/recipe/save/reload/recompute/snapshot/company/logout/role/error QA PASS; exact evidence and limits in docs/architecture/internal-costing-review-2026-11-15.md
+- No hosted database operations, permanent fixtures, publishing or external screenshot uploads
+
 ## Current change: fictional selling baseline (no publish)
 - [x] User applied narrow fictional baseline follow-up externally on Cairo 2026-11-15; reference saved, DO NOT REAPPLY; historical standalone SQL body unchanged
 - [x] Demo uses all 26 fictional selling values; authenticated table/details/overview carry unapproved-trial warning; manufacturing costs and overrides untouched

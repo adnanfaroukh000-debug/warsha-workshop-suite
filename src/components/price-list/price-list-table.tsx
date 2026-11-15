@@ -47,14 +47,18 @@ export function PriceListTable({ companyId }: { companyId: string }) {
   const valid = edit ? parseListPrice(edit.value) : null;
 
   async function reload() {
-    await Promise.all([materials.refetch(), recipes.refetch()]);
-    const result = await query.refetch();
-    if (mounted.current && !result.isError) {
+    const results = await Promise.all([materials.refetch(), recipes.refetch(), query.refetch()]);
+    if (results.some((result) => result.isError)) {
+      if (mounted.current) setError("تعذّر تحديث القائمة؛ احتفظنا بالتعديلات، حاول مرة أخرى.");
+      return false;
+    }
+    if (mounted.current) {
       setEdit(null);
       setConflict(false);
       setError("");
       setSuccess("");
     }
+    return true;
   }
 
   async function save() {
@@ -63,9 +67,18 @@ export function PriceListTable({ companyId }: { companyId: string }) {
     setError("");
     setSuccess("");
     try {
-      await saveListPrice(companyId, edit.key, valid, edit.version);
+      const saved = await saveListPrice(companyId, edit.key, valid, edit.version);
+      if (!mounted.current) return;
+      client.setQueryData(priceListKey(companyId), (rows: typeof query.data) =>
+        rows?.map((row) => row.item_key === saved.item_key ? saved : row));
+      setEdit(null);
       // Invalidate the captured company, never the newly selected company.
-      await client.invalidateQueries({ queryKey: priceListKey(companyId) });
+      try {
+        await client.invalidateQueries({ queryKey: priceListKey(companyId) }, { throwOnError: true });
+      } catch {
+        if (mounted.current) setSuccess("تم حفظ السعر، لكن تعذّر تحديث القائمة؛ أعد التحميل دون تكرار الحفظ.");
+        return;
+      }
       if (mounted.current) {
         setEdit(null);
         setSuccess("تم حفظ السعر");
@@ -96,13 +109,15 @@ export function PriceListTable({ companyId }: { companyId: string }) {
           sellingPrice={query.data?.find((r) => r.item_key === detail)?.price_piastres ?? 0}
           materials={materials.data}
           recipe={recipes.data?.find((r) => r.item_key === detail)}
+          dataUnavailable={query.isError || materials.isError || recipes.isError || query.isFetching || materials.isFetching || recipes.isFetching}
           onClose={() => setDetail(null)}
           onSaved={async () => {
-            await client.invalidateQueries({ queryKey: costingKey(companyId, "recipes") });
-            setSuccess("تم حفظ تفاصيل التكلفة");
+            if (!mounted.current) return;
+            await client.invalidateQueries({ queryKey: costingKey(companyId, "recipes") }, { throwOnError: true });
+            if (mounted.current) setSuccess("تم حفظ تفاصيل التكلفة");
           }}
           onRefresh={async () => {
-            await reload();
+            if (!await reload()) throw new Error("تعذّر تحديث التفاصيل؛ احتفظنا بالتعديلات، حاول مرة أخرى.");
           }}
         />
       )}

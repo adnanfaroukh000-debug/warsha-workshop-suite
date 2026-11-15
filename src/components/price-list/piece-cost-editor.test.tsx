@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PieceCostEditor } from "./piece-cost-editor";
@@ -70,6 +70,46 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 describe("piece details and material prices", () => {
+  it("blocks saved recipe replay when post-commit refresh fails", async () => {
+    vi.mocked(savePieceRecipe).mockResolvedValue({ ...recipe, version: 3 });
+    render(<PieceCostEditor companyId="a" itemKey={1} name="piece" sellingPrice={76200} materials={[material]} recipe={recipe} onClose={vi.fn()} onSaved={async () => { throw new Error("read failed"); }} onRefresh={async () => { throw new Error("read failed"); }} />);
+    fireEvent.click(screen.getByRole("button", { name: "حفظ تفاصيل التكلفة" }));
+    await screen.findByText("تم حفظ التفاصيل، لكن تعذّر تحديث القائمة؛ حدّث التفاصيل دون تكرار الحفظ.");
+    expect(screen.getByRole("button", { name: "حفظ تفاصيل التكلفة" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "تحديث التفاصيل" }));
+    await screen.findByText("تعذّر تحديث التفاصيل؛ احتفظنا بالتعديلات، حاول مرة أخرى.");
+    expect(screen.getByRole("textbox", { name: "كمية الخامة 1" })).toHaveValue("1.25");
+    expect(savePieceRecipe).toHaveBeenCalledTimes(1);
+  });
+  it("blocks recipe saves on failed backing reads without losing draft", () => {
+    render(<PieceCostEditor companyId="a" itemKey={1} name="piece" sellingPrice={76200} materials={[material]} recipe={recipe} dataUnavailable onClose={vi.fn()} onSaved={async () => {}} onRefresh={async () => {}} />);
+    expect(screen.getByRole("button", { name: "حفظ تفاصيل التكلفة" })).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "كمية الخامة 1" })).toHaveValue("1.25");
+    expect(savePieceRecipe).not.toHaveBeenCalled();
+  });
+  it("reports committed material save separately from failed recalculation", async () => {
+    vi.mocked(saveCostMaterial).mockResolvedValue({ ...material, price_piastres: 0, version: 2 });
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MaterialCostCatalog companyId="a" /></QueryClientProvider>);
+    fireEvent.click(await screen.findByRole("button", { name: "تعديل wood" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "سعر الوحدة ج.م" }), { target: { value: "0" } });
+    vi.mocked(listCostMaterials).mockRejectedValue(new Error("read failed"));
+    fireEvent.click(screen.getByRole("button", { name: "حفظ الخامة" }));
+    await screen.findByText("تم حفظ الخامة، لكن تعذّر تحديث الحسابات؛ أعد التحميل دون تكرار الحفظ.");
+    expect(saveCostMaterial).toHaveBeenCalledTimes(1);
+  });
+  it("retains material draft after conflict and unsuccessful reload", async () => {
+    vi.mocked(saveCostMaterial).mockRejectedValue(Object.assign(new Error("conflict"), { code: "CONFLICT" }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><MaterialCostCatalog companyId="a" /></QueryClientProvider>);
+    fireEvent.click(await screen.findByRole("button", { name: "تعديل wood" }));
+    fireEvent.click(screen.getByRole("button", { name: "حفظ الخامة" })); await screen.findByRole("alert");
+    vi.mocked(listCostMaterials).mockRejectedValueOnce(new Error("read failed"));
+    fireEvent.click(screen.getByRole("button", { name: "تحديث" }));
+    await screen.findByText(/تعذّر تحميل دليل الخامات/);
+    act(() => client.setQueryData(["piece-costing", "a", "materials"], [material]));
+    expect(await screen.findByRole("button", { name: "حفظ الخامة" })).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "اسم الخامة" })).toHaveValue("wood");
+  });
   it("keeps missing details distinct from a saved explicit zero cost", () => {
     const props = { companyId: "a", itemKey: 1, name: "Concertina Wall", sellingPrice: 76200, materials: [], onClose: vi.fn(), onSaved: async () => {}, onRefresh: async () => {} };
     const view = render(<PieceCostEditor {...props} />);

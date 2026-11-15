@@ -27,6 +27,14 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 describe("inline price editing", () => {
+  it("distinguishes committed selling save from failed readback without a second write", async () => {
+    view(); fireEvent.change(await edit(), { target: { value: "88" } });
+    vi.mocked(listPriceOverrides).mockRejectedValue(new Error("تعذّر القراءة"));
+    fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
+    await screen.findByText("تم حفظ السعر، لكن تعذّر تحديث القائمة؛ أعد التحميل دون تكرار الحفظ.");
+    expect(saveListPrice).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "حفظ" })).not.toBeInTheDocument();
+  });
   it("saves decimals via version 0 and reads saved prices after revisit", async () => {
     const first = view(); fireEvent.change(await edit(), { target: { value: "125.50" } });
     fireEvent.click(screen.getByRole("button", { name: "حفظ" }));

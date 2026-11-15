@@ -11,7 +11,7 @@ import { externalSupabase } from "@/integrations/external/client";
 import { bootstrapSession } from "@/lib/warsha-api";
 import type { AppRole, Membership } from "@/lib/warsha-types";
 
-export type SessionStatus = "loading" | "signed_out" | "needs_verification" | "no_membership" | "ready";
+export type SessionStatus = "loading" | "signed_out" | "needs_verification" | "no_membership" | "error" | "ready";
 
 type SessionState = {
   status: SessionStatus;
@@ -73,7 +73,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } catch {
       if (generation.current !== ticket) return;
       setMemberships([]);
-      setStatus("no_membership");
+      setStatus("error");
     }
   }, [clear]);
 
@@ -83,6 +83,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const initialTicket = generation.current;
     externalSupabase.auth.getSession().then(({ data }) => {
       if (!cancelled && generation.current === initialTicket) void load(data.session?.user ?? null);
+    }).catch(() => {
+      if (!cancelled && generation.current === initialTicket) { clear(); setStatus("error"); }
     });
     const {
       data: { subscription },
@@ -120,9 +122,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     clear(); setMemberships([]); setStatus("loading");
     const ticket = generation.current;
-    const { data } = await externalSupabase.auth.getSession();
-    if (generation.current !== ticket) return;
-    await load(data.session?.user ?? null);
+    try {
+      const { data } = await externalSupabase.auth.getSession();
+      if (generation.current !== ticket) return;
+      await load(data.session?.user ?? null);
+    } catch {
+      if (generation.current === ticket) setStatus("error");
+    }
   }, [load, clear]);
 
   const signOut = useCallback(async () => {

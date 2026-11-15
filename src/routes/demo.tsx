@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Calculator, FlaskConical, Search } from "lucide-react";
+import { Calculator, FlaskConical, Search, X } from "lucide-react";
 import { BrandMark } from "@/components/app/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -78,7 +78,7 @@ function DemoPage() {
   const [detail, setDetail] = useState<number | null>(null);
   const selling = (key: number) => DEMO_SELLING_PIASTRES[key - 1] ?? 0;
   const rows = PRICE_LIST.map((r, i) => ({ ...r, key: i + 1 })).filter((r) =>
-    r.name.toLowerCase().includes(search.toLowerCase()),
+    r.name.toLowerCase().includes(search.trim().toLowerCase()),
   );
   return (
     <div className="flex min-h-screen bg-background">
@@ -127,12 +127,18 @@ function DemoPage() {
           <div className="relative mb-5 sm:max-w-sm">
             <Search className="absolute start-3 top-3 h-4 w-4 text-muted-foreground" />
             <Input
-              className="ps-9"
+              className="ps-9 pe-10"
               aria-label="بحث باسم المنتج"
               placeholder="بحث باسم المنتج"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
+            {search && (
+              <Button variant="ghost" size="icon" aria-label="مسح البحث"
+                className="absolute end-0 top-0" onClick={() => setSearch("")}>
+                <X className="h-4 w-4" />
+              </Button>
+            )}
           </div>
           <div className="border border-border bg-card">
             <table className="w-full table-fixed text-xs sm:text-sm">
@@ -201,6 +207,11 @@ function DemoPage() {
               </tbody>
             </table>
           </div>
+          {rows.length === 0 && (
+            <p role="status" className="py-6 text-center text-muted-foreground">
+              لا توجد منتجات مطابقة للبحث
+            </p>
+          )}
           <p className="mt-5 text-xs text-muted-foreground">
             التعديل والحفظ يتطلبان تسجيل الدخول وعضوية المالك أو المحاسب.
           </p>

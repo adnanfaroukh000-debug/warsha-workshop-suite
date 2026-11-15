@@ -8,7 +8,7 @@ import { EmptyState, ErrorBlock, LoadingBlock, Panel } from "@/components/app/ui
 import { Input } from "@/components/ui/input";
 import { formatDateTime } from "@/lib/format";
 import { pageHead } from "@/lib/seo";
-import { useCompany } from "@/lib/session";
+import { useCompany, useSession } from "@/lib/session";
 import { listAuditLogs } from "@/lib/warsha-api";
 
 export const Route = createFileRoute("/_authenticated/audit")({
@@ -39,6 +39,13 @@ const ACTION_LABELS: Record<string, string> = {
 };
 
 function AuditPage() {
+  const { effectiveRole, status } = useSession();
+  if (status !== "ready" || effectiveRole !== "owner")
+    return <AppShell title="سجل التدقيق"><p role="alert">سجل التدقيق متاح للمالك فقط.</p></AppShell>;
+  return <OwnerAuditPage />;
+}
+
+function OwnerAuditPage() {
   const { companyId } = useCompany();
   const [search, setSearch] = useState("");
 
