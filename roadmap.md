@@ -4,13 +4,16 @@
 - [x] Record user-reported external policy: minimum 12 saved/reopened, confirm email ON, anonymous OFF, secure email change ON; no agent configuration changes
 - [x] Signup/new-recovery password + confirmation UI/handlers share minimum 12; login imposes no new-password minimum
 - [x] 124 tests PASS (20 files), including mocked short/new/confirmation/login/recovery rules; audit clean (587 packages), harness build/typecheck OK; desktop/390px signup/login/no-session recovery + retained demo bell checked, no actual submissions or hosted writes
-- Notification SQL remains PENDING user inspection/application; indexed company/event ordering, same-company ID validation, monotonic independent cursors and safe wire range already included
+- [x] Auth UI completed in 567fe20; notification SQL subsequently applied by user, not agent; no password/settings changes in this documentation follow-up
 
 ## Current change: internal price notifications (preview only)
 - [x] Owner/accountant-only bell, synthetic read-only demo, per-user/company cursor RPC reference; no outbound delivery or duplicate events
 - [x] Fresh local PostgreSQL 17 core+price+standalone+fictional+notification and both rollback suites PASS; 115 app tests PASS (18 files); audit clean (587 packages), harness build/typecheck OK; desktop/390px two mock users/reload/late-event/errors/company/forbidden-role QA PASS; details in docs/architecture/price-notifications.md
-- [ ] price-notifications.sql PENDING user inspection/application externally; no agent hosted operations
-- [ ] Real authenticated cross-device/concurrent browser validation awaits applied SQL and user QA
+- [x] User applied EXACT c45aa403 SQL via MCP on Cairo 2026-11-15 as owner_accountant_price_notification_reads; ALREADY APPLIED / DO NOT REAPPLY; SQL body preserved, header only updated
+- [x] User ran exact notification rollback suite then existing standalone costing rollback suite on ACTUAL external DB: both PASS/all fixtures rolled back; 20 public tables, read-table RLS true, anon SELECT false, authenticated INSERT/UPDATE false, both RPC anon EXECUTE false
+- [x] User verified existing event sequence CACHE 1 NO CYCLE; cursor ordering relies on existing locked event contracts, no privileged production inserts/sequence manipulation outside them; no leftover fixture users/companies, actual reads/events/materials/recipes all zero, no permanent seeds
+- Security evidence supplied by user: 31 intended authenticated SECURITY DEFINER RPC warnings + leaked-password protection disabled/Pro-only, free plan verified via MCP; email confirmation ON, anonymous OFF, secure email change ON, minimum 12 verified; overview says No backups; no restore/MFA/rate/CSP enforcement claims
+- [ ] Real login/recovery/cross-device/concurrent browser validation remains untested; user SQL/ACL verification is not user E2E; no publication
 
 ## Current review: internal costing QA (preview only)
 - [x] Reviewed current public/financial flows, metadata, errors, session/recovery and role isolation; fixed confirmed save/refetch/draft/query-gate/metadata/search/recovery issues
@@ -33,7 +36,7 @@
 - [x] User independently verified 19 public tables, zero erp_* tables, cost-table RLS enabled, anon SELECT/authenticated INSERT denied, zero anon-executable public functions, no synthetic leftovers or real cost seeds; historical PDF source selling values/zeros verified then, now superseded by fictional follow-up; existing overrides preserved
 - [ ] Real-user login/cross-device/two simultaneous browser sessions remain untested; SQL verification does not establish user E2E
 - [ ] First real piece recipe/material prices/quantities/labor/expenses await user input; cost stays لم تُحسب بعد, never guessed from selling prices
-- Security limits: intended authenticated SECURITY DEFINER role guards reviewed by user; leaked-password protection reported disabled/dashboard setting unverified, no MFA/backups configuration or unhackability guarantee
+- Security limits: intended authenticated SECURITY DEFINER role guards reviewed by user; latest notification follow-up records actual dashboard/plan observations and advisor warnings; no restore/MFA/backups configuration or unhackability guarantee
 - [x] Recipient/channel resolved: owner and accountant inside the site only; no outbound messages
 
 ## Archived / superseded: broad ERP proposal (never applied externally)

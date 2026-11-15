@@ -1,4 +1,6 @@
--- PENDING USER REVIEW / NOT APPLIED. External follow-up only, 2026-11-15 Cairo.
+-- ALREADY APPLIED externally by user via MCP, 2026-11-15 Cairo. DO NOT REAPPLY.
+-- Migration: owner_accountant_price_notification_reads; exact c45aa403 SQL body.
+-- User verified actual notification and standalone rollback suites PASS; reference only.
 -- Dependencies: core + applied price-list + standalone costing + fictional baseline.
 -- No ERP, event copies, business seeds, existing-data changes or outbound delivery.
 create table public.price_notification_reads (
