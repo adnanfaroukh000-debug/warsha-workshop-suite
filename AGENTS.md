@@ -47,7 +47,7 @@ use the editor.
 - Team RPCs serialize company before membership/invitation and preserve protected ownership; presence is server-owned and owner reads are lazy identity-scoped, to prevent tenant/role leaks.
 - Foreground checks compare server revisions before refresh; unchanged checks preserve drafts, structured authorization/identity failures clear them, transient failures retain drafts with bounded visible retry, and stale generations never restore permissions.
 
-- PDF analysis uses request-owned bounded abort stages and same-origin routes with externally verified bearer/finance membership before bytes or spending; disconnects must never start paid work.
+- PDF analysis uses request-owned bounded abort stages (including PDF validation) and same-origin routes with externally verified bearer/finance membership before bytes or spending; disconnects must never start paid work. Timer races bound asynchronous waiting, not hard parser CPU/memory isolation.
 - Custom piece keys are company-allocated under the costing lock; declared PDF costs and atomic idempotent import receipts remain separate from immutable detailed recipes.
 
 - Import confirmations snapshot selected payload and prior versions before Save; background revisions invalidate unattempted review while ambiguous retries keep the identical attempted request.

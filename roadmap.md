@@ -1,4 +1,5 @@
 # Current PDF activation review (no hosted operations / no publication)
+- [x] Final focused fix: 30-second bounded PDF validation with stalled-parse test and plain financial-read retry message; 15 backend tests PASS, harness build OK; external SQL byte-identical to 9a1274, settings unchanged. Timer race is not hard CPU/memory isolation.
 - [x] Bounded server lifecycle, early abort and deep boundary tests
 - [x] Immutable confirmation, exact retry and row inclusion tests
 - [x] Honest catalog totals/images/default-price/privacy copy and quota indexes

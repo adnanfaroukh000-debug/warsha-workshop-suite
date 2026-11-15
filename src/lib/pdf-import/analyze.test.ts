@@ -21,6 +21,18 @@ it('already disconnected request starts no auth/body/model',async()=>{const cont
 it('disconnect during auth cannot start paid model',async()=>{let resolve:(v:unknown)=>void=()=>{};boundary.getUser.mockImplementation(()=>new Promise(r=>{resolve=r;}));const controller=new AbortController();const result=handlePdfAnalysis(request('%PDF-',controller.signal));await Promise.resolve();controller.abort();expect((await result).status).toBe(499);resolve({data:{user:{id:'qa'}}});expect(boundary.model).not.toHaveBeenCalled();});
 it('stalled external auth terminates at 30 seconds',async()=>{vi.useFakeTimers();boundary.getUser.mockReturnValue(new Promise(()=>{}));const result=handlePdfAnalysis(request('%PDF-'));await vi.advanceTimersByTimeAsync(PDF_DEADLINES.auth);expect((await result).status).toBe(504);expect(boundary.model).not.toHaveBeenCalled();});
 it('stalled upload terminates at 60 seconds and cancels reader',async()=>{vi.useFakeTimers();const cancel=vi.fn();const body=new ReadableStream({cancel});const result=handlePdfAnalysis(request(body));await vi.advanceTimersByTimeAsync(PDF_DEADLINES.body+1);expect((await result).status).toBe(408);expect(cancel).toHaveBeenCalledTimes(1);expect(boundary.model).not.toHaveBeenCalled();});
+it('stalled PDF parse terminates at 30 seconds before admission or model spending',async()=>{
+ vi.useFakeTimers();const parse=vi.spyOn(PDFDocument,'load').mockReturnValue(new Promise(()=>{}));
+ try{
+  const result=handlePdfAnalysis(request(new Blob([new Uint8Array(bytes)])));
+  await vi.waitFor(()=>expect(parse).toHaveBeenCalledTimes(1));
+  await vi.advanceTimersByTimeAsync(30_000);
+  const response=await result;expect(response.status).toBe(504);
+  expect(await response.json()).toEqual({message:'انتهت مهلة فحص PDF؛ لم يبدأ التحليل ولم تُحفظ أسعار. حاول لاحقاً.'});
+  expect(boundary.rpc.mock.calls.map(call=>call[0])).toEqual(['pdf_import_authorize']);
+  expect(boundary.model).not.toHaveBeenCalled();
+ }finally{parse.mockRestore();}
+});
 it('stalled gateway headers terminate and abort upstream without retry',async()=>{vi.useFakeTimers();boundary.model.mockReturnValue({headersReady:new Promise(()=>{}),result:{output:new Promise(()=>{})}});const result=handlePdfAnalysis(request(new Blob([new Uint8Array(bytes)])));await vi.waitFor(()=>expect(boundary.model).toHaveBeenCalled());await vi.advanceTimersByTimeAsync(PDF_DEADLINES.headers+100);expect((await result).status).toBe(504);expect(boundary.model).toHaveBeenCalledTimes(1);expect((boundary.model.mock.calls[0]?.[0] as Request).signal.aborted).toBe(true);});
 it('stalled model output emits safe 504 and closes stream',async()=>{vi.useFakeTimers();boundary.model.mockReturnValue({headersReady:Promise.resolve(),getUpstreamResponse:()=>undefined,getUpstreamError:()=>undefined,getRunId:()=>undefined,result:{output:new Promise(()=>{})}});const response=await handlePdfAnalysis(request(new Blob([new Uint8Array(bytes)])));const text=response.text();await vi.advanceTimersByTimeAsync(PDF_DEADLINES.output);expect(await text).toContain('"status":504');expect(boundary.model).toHaveBeenCalledTimes(1);expect((boundary.model.mock.calls[0]?.[0] as Request).signal.aborted).toBe(true);});
 it('post-AI revocation denies returned private extraction',async()=>{let gate=0;boundary.rpc.mockImplementation(async(name:string)=>name==='pdf_import_authorize'?++gate===1?{data:{company_id:company,user_id:'qa',role:'owner'},error:null}:{data:null,error:{hint:'FORBIDDEN'}}:{error:null});const response=await handlePdfAnalysis(request(new Blob([new Uint8Array(bytes)])));const text=await response.text();expect(text).toContain('"status":403');expect(text).not.toContain('QA Shelf');expect(text).not.toContain('"type":"result"');});

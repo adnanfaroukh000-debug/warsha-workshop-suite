@@ -1,4 +1,4 @@
-export const PDF_DEADLINES = { auth: 30_000, body: 60_000, headers: 120_000, output: 300_000 } as const;
+export const PDF_DEADLINES = { auth: 30_000, body: 60_000, parse: 30_000, headers: 120_000, output: 300_000 } as const;
 export class AnalysisFailure extends Error {
   constructor(public status: number, message: string) { super(message); }
 }

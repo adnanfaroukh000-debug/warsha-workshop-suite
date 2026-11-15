@@ -47,7 +47,8 @@ export async function handlePdfAnalysis(request:Request){
  },PDF_DEADLINES.body,408,"انتهت مهلة رفع PDF؛ لم يبدأ التحليل. اختر الملف وابدأ طلباً جديداً."); }
  finally {life.signal.removeEventListener("abort",cancelBody);void reader.cancel().catch(()=>{});}
  life.check();
- let pages:number;try{pages=await validatePdf(bytes);}catch(e){return fail(400,e instanceof Error?e.message:"تعذّر قراءة PDF");}
+ // Bounds asynchronous waiting; this timer cannot isolate synchronous parser CPU/memory work.
+ let pages:number;try{pages=await life.run(()=>validatePdf(bytes),PDF_DEADLINES.parse,504,"انتهت مهلة فحص PDF؛ لم يبدأ التحليل ولم تُحفظ أسعار. حاول لاحقاً.");}catch(e){if(e instanceof AnalysisFailure)throw e;return fail(400,e instanceof Error?e.message:"تعذّر قراءة PDF");}
  life.check();
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new Uint8Array(bytes).buffer))).map(x=>x.toString(16).padStart(2,"0")).join("");
  life.check();
