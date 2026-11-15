@@ -27,6 +27,7 @@ import {
 } from "@/lib/costing";
 import { parseListPrice } from "@/lib/price-list-prices";
 import { formatListPrice } from "@/lib/price-list";
+import { FictionalPriceNotice } from "./fictional-price-notice";
 import {
   savePieceRecipe,
   type CostMaterial,
@@ -157,6 +158,7 @@ export function PieceCostEditor({
             <bdi dir="ltr">{name}</bdi> — جميع الكميات والمصاريف لقطعة واحدة
           </DialogDescription>
         </DialogHeader>
+        <FictionalPriceNotice />
         {readOnly && (
           <p role="status" className="banner-warm px-3 py-2 text-sm font-semibold">
             DEMO · أرقام خيالية للمعاينة، ليست قائمة أسعارك
@@ -172,7 +174,9 @@ export function PieceCostEditor({
           <div>
             <p className="text-xs text-muted-foreground">تكلفة القطعة بدون الربح</p>
             <bdi className="mt-1 block font-bold text-primary" dir="ltr">
-              {total === null ? "—" : formatListPrice(total)}
+              {!recipe && lines.length === 0 && total === 0
+                ? "لم تُحسب بعد"
+                : total === null ? "—" : formatListPrice(total)}
             </bdi>
           </div>
         </div>

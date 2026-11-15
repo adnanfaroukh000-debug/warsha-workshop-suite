@@ -17,7 +17,7 @@ The generated inherited client under `src/integrations/supabase/` is intentional
 
 Schema changes are applied directly on the external project by its owner (the core schema is already applied and reviewed).
 
-**Current candidate, NOT externally applied:** `docs/db/costing-standalone.sql` + rollback-only `docs/db/costing-standalone.test.sql`. Requires only the original four-role core and already-applied canonical price-list schema. Never apply archived `erp-00..08`. Until the standalone extension is applied, unavailable RPCs show retry errors, never fabricated defaults or successful saves. Exact API/security/QA contract: `docs/architecture/costing-standalone.md`.
+**ALREADY APPLIED by the user, DO NOT RERUN:** `docs/db/costing-standalone.sql` (2026-11-14) and `docs/db/fictional-selling-prices.sql` (Cairo 2026-11-15). The follow-up supersedes only the historical PDF selling baseline with illustrative prices 762..1062 EGP, increasing by 12 in original source order. Tables/details/overview label «أسعار بيع خيالية للتجربة — غير معتمدة». Overrides are preserved; manufacturing cost remains «لم تُحسب بعد» until supplied details, never inferred from selling price. Local fresh test order: core + canonical price reference + standalone + fictional follow-up, then `costing-standalone.test.sql` (rollback only). Never apply archived `erp-00..08`. API/security/QA contract: `docs/architecture/costing-standalone.md`.
 
 ## Roles
 

@@ -8,6 +8,7 @@ import { listPriceOverrides, saveListPrice } from "@/lib/price-list-api";
 import { parseListPrice, priceListKey } from "@/lib/price-list-prices";
 import { costingKey, listCostMaterials, listPieceRecipes } from "@/lib/piece-cost-api";
 import { PieceCostEditor } from "./piece-cost-editor";
+import { FictionalPriceNotice } from "./fictional-price-notice";
 
 type Edit = { key: number; value: string; version: number };
 
@@ -85,6 +86,7 @@ export function PriceListTable({ companyId }: { companyId: string }) {
 
   return (
     <section aria-label="أسعار المنتجات" className="space-y-4">
+      <FictionalPriceNotice />
       {detail !== null && materials.data && (
         <PieceCostEditor
           key={`${companyId}:${detail}`}

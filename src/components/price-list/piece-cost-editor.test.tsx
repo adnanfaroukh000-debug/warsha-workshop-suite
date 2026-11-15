@@ -70,6 +70,15 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 describe("piece details and material prices", () => {
+  it("keeps missing details distinct from a saved explicit zero cost", () => {
+    const props = { companyId: "a", itemKey: 1, name: "Concertina Wall", sellingPrice: 76200, materials: [], onClose: vi.fn(), onSaved: async () => {}, onRefresh: async () => {} };
+    const view = render(<PieceCostEditor {...props} />);
+    expect(screen.getByText("لم تُحسب بعد")).toBeInTheDocument();
+    expect(screen.queryByText("0 ج.م")).not.toBeInTheDocument();
+    view.rerender(<PieceCostEditor {...props} recipe={{ ...recipe, lines: [], expenses: emptyCostExpenses(), snapshot_total_piastres: 0, current_total_piastres: 0 }} />);
+    expect(screen.queryByText("لم تُحسب بعد")).not.toBeInTheDocument();
+    expect(screen.getAllByText("0 ج.م").length).toBeGreaterThan(0);
+  });
   it("saves fixed point decimals with material and detail versions, not selling price", async () => {
     vi.mocked(savePieceRecipe).mockResolvedValue({
       ...recipe,

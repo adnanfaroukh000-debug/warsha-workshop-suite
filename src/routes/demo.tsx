@@ -9,6 +9,8 @@ import { emptyCostExpenses } from "@/lib/costing";
 import type { CostMaterial, PieceRecipe } from "@/lib/piece-cost-api";
 import { PieceCostEditor } from "@/components/price-list/piece-cost-editor";
 import { pageHead } from "@/lib/seo";
+import { DEMO_SELLING_PIASTRES } from "@/lib/fictional-selling-prices";
+import { FictionalPriceNotice } from "@/components/price-list/fictional-price-notice";
 export const Route = createFileRoute("/demo")({
   head: () =>
     pageHead(
@@ -74,7 +76,7 @@ function syntheticRecipe(key: number): PieceRecipe | undefined {
 function DemoPage() {
   const [search, setSearch] = useState("");
   const [detail, setDetail] = useState<number | null>(null);
-  const selling = (key: number) => (key === 21 || key === 22 ? 0 : 75000 + key * 1200);
+  const selling = (key: number) => DEMO_SELLING_PIASTRES[key - 1] ?? 0;
   const rows = PRICE_LIST.map((r, i) => ({ ...r, key: i + 1 })).filter((r) =>
     r.name.toLowerCase().includes(search.toLowerCase()),
   );
@@ -106,6 +108,7 @@ function DemoPage() {
         </div>
         <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
           <h1 className="text-2xl font-bold">القطع والأسعار والتكلفة</h1>
+          <div className="mt-4"><FictionalPriceNotice /></div>
           <p className="mt-2 text-sm text-muted-foreground">
             سعر البيع وتكلفة التصنيع — لكل قطعة، بشكل مستقل.
           </p>

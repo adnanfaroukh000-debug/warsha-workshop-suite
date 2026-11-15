@@ -35,8 +35,8 @@ use the editor.
 - Pages wrap their content in `AppShell` (`src/components/app/app-shell.tsx`) rather than a root layout, so auth pages can render without the sidebar.
 - Business writes go through role-checked database RPCs, never direct table writes from the client; monetary data stays in separate finance tables.
 - Price-list modules are lazy-loaded behind verified membership and effective financial-role gates; persist company-scoped overrides via a version-checked external RPC, separate from all inventory/business records.
-- Current SQL is standalone under docs/db/costing-standalone.sql and its rollback test, dependent only on core and applied price-list schema; archived ERP SQL is never a dependency or applied by the agent.
+- Current SQL tests use core + applied price-list reference + historical costing-standalone.sql + fictional-selling-prices.sql before the rollback suite; preserve already-applied bodies as history and use follow-ups for changes. Archived ERP SQL is never a dependency or applied by the agent.
 - Detailed recipes use millionth-unit integer quantities and half-up per-line piastre rounding; the catalog is separate input-price data so legacy stock/value/history are untouched.
 - Cost revisions are immutable; reads recalculate with current material prices without rewriting snapshots, and company locks serialize versioned writes with existing selling-price saves.
-- Baseline price amounts live only in external SQL-authorized reads; browser price catalog contains names/images, never financial defaults.
+- Baseline price amounts live only in external SQL-authorized reads; browser price catalog contains names/images, never financial defaults; public illustrative demo values live separately and are never authenticated read fallbacks.
 - Session identity transitions centrally cancel/clear caches and remount drafts; async auth responses must carry a generation guard to prevent stale identity restoration.

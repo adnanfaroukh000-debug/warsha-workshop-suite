@@ -1,4 +1,5 @@
--- Run AFTER core + canonical applied price schema + costing-standalone ONLY.
+-- Local fresh test order: core + canonical price schema + costing-standalone
+-- + fictional-selling-prices.sql BEFORE this rollback-only suite. No ERP.
 -- Rollback-only synthetic confirmed auth.users fixtures; no email or permanent data.
 begin;
 create function pg_temp.assert_true(ok boolean,label text) returns void language plpgsql as $$ begin if ok is distinct from true then raise exception 'FAIL: %',label; end if; end $$;
@@ -16,8 +17,9 @@ declare c uuid:=gen_random_uuid(); c2 uuid:=gen_random_uuid(); u uuid:=gen_rando
  insert into public.company_members(company_id,user_id,email,role,active) values(c,u,'owner@fixture.invalid','owner',true),(c,a,'accountant@fixture.invalid','accountant',true),(c,w,'warehouse@fixture.invalid','warehouse',true),(c,f,'factory@fixture.invalid','factory',true),(c,unconfirmed,'unconfirmed@fixture.invalid','accountant',true),(c,banned,'banned@fixture.invalid','accountant',true),(c,anonymous,'anonymous@fixture.invalid','accountant',true),(c,deleted,'deleted@fixture.invalid','accountant',true),(c,inactive,'inactive@fixture.invalid','accountant',false),(c2,outsider,'other@fixture.invalid','owner',true);
  perform set_config('request.jwt.claim.sub',u::text,true); execute 'set local role authenticated';
  perform pg_temp.assert_true((select count(*)=26 from public.list_price_list_prices(c)),'26 protected prices');
- perform pg_temp.assert_true((select price_piastres=2200000 from public.list_price_list_prices(c) where item_key=1),'PDF selling price unchanged');
- perform pg_temp.assert_true((select count(*)=2 from public.list_price_list_prices(c) where price_piastres=0),'both original zeros');
+ perform pg_temp.assert_true((select price_piastres=76200 from public.list_price_list_prices(c) where item_key=1),'fictional first selling price');
+ perform pg_temp.assert_true((select array_agg(price_piastres order by item_key)=array[76200,77400,78600,79800,81000,82200,83400,84600,85800,87000,88200,89400,90600,91800,93000,94200,95400,96600,97800,99000,100200,101400,102600,103800,105000,106200]::bigint[] from public.list_price_list_prices(c)),'all 26 fictional selling prices');
+ perform pg_temp.assert_true((select count(*)=0 from public.list_price_list_prices(c) where price_piastres=0),'no baseline zeros');
  price:=public.set_price_list_price(c,1,12550,0);
  perform pg_temp.assert_true(price.version=1 and price.price_piastres=12550,'existing override RPC preserved');
  price:=public.set_price_list_price(c,1,12550,1);

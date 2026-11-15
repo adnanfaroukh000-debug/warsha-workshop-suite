@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Calculator, ClipboardList, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { costingKey, listPieceRecipes } from "@/lib/piece-cost-api";
+import { FictionalPriceNotice } from "./fictional-price-notice";
 export function CostingOverview({ companyId }: { companyId: string }) {
   const q = useQuery({
     queryKey: costingKey(companyId, "recipes"),
@@ -30,6 +31,7 @@ export function CostingOverview({ companyId }: { companyId: string }) {
   ];
   return (
     <>
+      <div className="mb-5"><FictionalPriceNotice /></div>
       <div className="grid gap-4 sm:grid-cols-3">
         {stats.map((s) => (
           <div key={s.label} className="border-t-2 border-brass bg-card p-5">
