@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { externalSupabase } from "@/integrations/external/client";
 import { useSession } from "@/lib/session";
 import { pageHead } from "@/lib/seo";
+import { NEW_PASSWORD_HINT, NEW_PASSWORD_MIN_LENGTH, newPasswordError } from "@/lib/password-policy";
 
 export const Route = createFileRoute("/auth")({
   head: () => pageHead("تسجيل الدخول", "ادخل إلى ورشتك أو أنشئ حساباً جديداً."),
@@ -24,6 +25,8 @@ function AuthPage() {
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [validation, setValidation] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
 
@@ -33,6 +36,12 @@ function AuthPage() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy) return;
+    if (mode === "signup") {
+      const error = newPasswordError(password, confirm);
+      if (error) { setValidation(error); return; }
+    }
+    setValidation(null);
     setBusy(true);
     try {
       if (mode === "login") {
@@ -105,19 +114,21 @@ function AuthPage() {
                     ["forgot", "نسيت كلمة المرور"],
                   ] as [Mode, string][]
                 ).map(([m, label]) => (
-                  <button
+                  <Button
                     key={m}
                     type="button"
-                    onClick={() => setMode(m)}
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => { setMode(m); setPassword(""); setConfirm(""); setValidation(null); }}
                     aria-pressed={mode === m}
                     className={
                       mode === m
-                        ? "rounded-md bg-card py-2 text-foreground shadow-sm"
-                        : "rounded-md py-2 text-muted-foreground transition-colors hover:text-foreground"
+                        ? "h-auto min-h-9 whitespace-normal rounded-md bg-card px-1 py-2 text-xs text-foreground shadow-sm sm:text-sm"
+                        : "h-auto min-h-9 whitespace-normal rounded-md px-1 py-2 text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
                     }
                   >
                     {label}
-                  </button>
+                  </Button>
                 ))}
               </div>
 
@@ -132,28 +143,39 @@ function AuthPage() {
                     placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="text-left"
+                    className="text-start"
                   />
                 </Field>
                 {mode !== "forgot" && (
                   <Field
                     label="كلمة المرور"
                     htmlFor="auth-password"
-                    hint={mode === "signup" ? "٦ أحرف على الأقل" : undefined}
+                    hint={mode === "signup" ? NEW_PASSWORD_HINT : undefined}
                   >
                     <Input
                       id="auth-password"
                       type="password"
                       dir="ltr"
                       required
-                      minLength={6}
+                      minLength={mode === "signup" ? NEW_PASSWORD_MIN_LENGTH : undefined}
                       autoComplete={mode === "login" ? "current-password" : "new-password"}
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="text-left"
+                      disabled={busy}
+                      onChange={(e) => { setPassword(e.target.value); setValidation(null); }}
+                      className="text-start"
                     />
                   </Field>
                 )}
+                {mode === "signup" && (
+                  <Field label="تأكيد كلمة المرور" htmlFor="auth-confirm" hint={NEW_PASSWORD_HINT}>
+                    <Input id="auth-confirm" type="password" dir="ltr" required
+                      minLength={NEW_PASSWORD_MIN_LENGTH} autoComplete="new-password"
+                      value={confirm} disabled={busy}
+                      onChange={(e) => { setConfirm(e.target.value); setValidation(null); }}
+                      className="text-start" />
+                  </Field>
+                )}
+                {validation && <p role="alert" className="text-sm text-destructive">{validation}</p>}
                 <Button type="submit" className="w-full" disabled={busy}>
                   {busy
                     ? "لحظات…"

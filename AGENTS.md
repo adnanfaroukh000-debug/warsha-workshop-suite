@@ -41,3 +41,4 @@ use the editor.
 - Baseline price amounts live only in external SQL-authorized reads; browser price catalog contains names/images, never financial defaults; public illustrative demo values live separately and are never authenticated read fallbacks.
 - Session identity transitions centrally cancel/clear caches and remount drafts; async auth responses must carry a generation guard to prevent stale identity restoration.
 - Notification reads use per-company/user/effective-role query identities behind a lazy verified finance gate; only existing immutable events are notifications, with server-owned per-user cursors and snapshot-ID acknowledgements.
+- New-password UI shares a validation helper for signup/recovery confirmations; login has no new-password minimum, because existing credentials must remain usable and provider policy is enforced separately.

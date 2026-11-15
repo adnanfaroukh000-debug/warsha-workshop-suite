@@ -1,5 +1,11 @@
 # ورشة — roadmap
 
+## Current follow-up: password UI aligned with user-verified provider
+- [x] Record user-reported external policy: minimum 12 saved/reopened, confirm email ON, anonymous OFF, secure email change ON; no agent configuration changes
+- [x] Signup/new-recovery password + confirmation UI/handlers share minimum 12; login imposes no new-password minimum
+- [x] 124 tests PASS (20 files), including mocked short/new/confirmation/login/recovery rules; audit clean (587 packages), harness build/typecheck OK; desktop/390px signup/login/no-session recovery + retained demo bell checked, no actual submissions or hosted writes
+- Notification SQL remains PENDING user inspection/application; indexed company/event ordering, same-company ID validation, monotonic independent cursors and safe wire range already included
+
 ## Current change: internal price notifications (preview only)
 - [x] Owner/accountant-only bell, synthetic read-only demo, per-user/company cursor RPC reference; no outbound delivery or duplicate events
 - [x] Fresh local PostgreSQL 17 core+price+standalone+fictional+notification and both rollback suites PASS; 115 app tests PASS (18 files); audit clean (587 packages), harness build/typecheck OK; desktop/390px two mock users/reload/late-event/errors/company/forbidden-role QA PASS; details in docs/architecture/price-notifications.md

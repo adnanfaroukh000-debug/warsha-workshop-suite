@@ -10,6 +10,7 @@ import { externalSupabase } from "@/integrations/external/client";
 import { pageHead } from "@/lib/seo";
 import { verifyRecoverySession } from "@/lib/recovery";
 import { safeError } from "@/lib/safe-errors";
+import { NEW_PASSWORD_HINT, NEW_PASSWORD_MIN_LENGTH, newPasswordError } from "@/lib/password-policy";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => pageHead("تعيين كلمة مرور جديدة", "عيّن كلمة مرور جديدة لحسابك في ورشة."),
@@ -22,6 +23,7 @@ function ResetPassword() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
+  const [validation, setValidation] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -40,10 +42,10 @@ function ResetPassword() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (password !== confirm) {
-      toast.error("كلمتا المرور غير متطابقتين");
-      return;
-    }
+    if (!ready || busy) return;
+    const error = newPasswordError(password, confirm);
+    if (error) { setValidation(error); return; }
+    setValidation(null);
     setBusy(true);
     try {
       const { error } = await externalSupabase.auth.updateUser({ password });
@@ -69,32 +71,35 @@ function ResetPassword() {
         <div className="surface p-6 sm:p-8">
           {ready ? (
             <form onSubmit={submit} className="space-y-4">
-              <Field label="كلمة المرور الجديدة" htmlFor="new-password" hint="٦ أحرف على الأقل">
+              <Field label="كلمة المرور الجديدة" htmlFor="new-password" hint={NEW_PASSWORD_HINT}>
                 <Input
                   id="new-password"
                   type="password"
                   dir="ltr"
                   required
-                  minLength={6}
+                  minLength={NEW_PASSWORD_MIN_LENGTH}
                   autoComplete="new-password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="text-left"
+                  disabled={busy}
+                  onChange={(e) => { setPassword(e.target.value); setValidation(null); }}
+                  className="text-start"
                 />
               </Field>
-              <Field label="تأكيد كلمة المرور" htmlFor="confirm-password">
+              <Field label="تأكيد كلمة المرور" htmlFor="confirm-password" hint={NEW_PASSWORD_HINT}>
                 <Input
                   id="confirm-password"
                   type="password"
                   dir="ltr"
                   required
-                  minLength={6}
+                  minLength={NEW_PASSWORD_MIN_LENGTH}
                   autoComplete="new-password"
                   value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                  className="text-left"
+                  disabled={busy}
+                  onChange={(e) => { setConfirm(e.target.value); setValidation(null); }}
+                  className="text-start"
                 />
               </Field>
+              {validation && <p role="alert" className="text-sm text-destructive">{validation}</p>}
               <Button type="submit" className="w-full" disabled={busy}>
                 {busy ? "لحظات…" : "تعيين كلمة المرور"}
               </Button>
