@@ -1,4 +1,6 @@
--- PENDING USER REVIEW / NOT APPLIED. External follow-up only; agent must not apply.
+-- ALREADY APPLIED externally by user via MCP, Cairo 2026-11-15. DO NOT REAPPLY.
+-- Migration: version_checked_unreferenced_cost_material_deletion; exact 691918ee body.
+-- User reports exact rollback suite PASS and ACL verified; reference only, no agent application.
 -- Requires core + price-list + costing + fictional + notifications; no ERP.
 -- Unreferenced mistaken inputs only. Historical revisions, events and cursors untouched.
 create function public.delete_cost_material(_company uuid,_id uuid,_expected_version integer) returns jsonb

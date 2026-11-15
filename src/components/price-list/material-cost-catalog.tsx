@@ -281,6 +281,20 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
                   aria-describedby={draft.referenced ? `material-used-${draft.id}` : undefined}
                   onClick={() => { if (selectedMaterial) confirmDelete(selectedMaterial); }}
                 >مسح الخامة</Button>}
+                {draft.version === 0 && <Button
+                  type="button"
+                  variant="outline"
+                  disabled={pending || deletePending || !!deleting}
+                  onClick={() => {
+                    if (pending || deletePending || deleting) return;
+                    setDraft(existing => existing?.version === 0 ? { ...existing, name: "", price: "", unit: "piece" } : existing);
+                    setError("");
+                    setConflict(false);
+                    setSuccess("");
+                    setDeleteError("");
+                    setDeleteBlocked(false);
+                  }}
+                >مسح الخانات</Button>}
                 <Button
                   type="button"
                   variant="ghost"

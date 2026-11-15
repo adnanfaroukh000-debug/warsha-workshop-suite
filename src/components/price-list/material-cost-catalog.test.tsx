@@ -2,13 +2,13 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MaterialCostCatalog } from "./material-cost-catalog";
-import { listCostMaterials, deleteCostMaterial } from "@/lib/piece-cost-api";
+import { listCostMaterials, deleteCostMaterial, saveCostMaterial } from "@/lib/piece-cost-api";
 const state = vi.hoisted(() => ({ role: "owner", status: "ready", user: "u" }));
 vi.mock("@/lib/session", () => ({ useSession: () => ({ status: state.status, effectiveRole: state.role, current: { company_id: "c" }, user: { id: state.user, email_confirmed_at: "2026-11-15" } }), permissions: (r: string) => ({ seeFinance: ["owner", "accountant"].includes(r) }) }));
-vi.mock("@/lib/piece-cost-api", async original => ({ ...await original<object>(), listCostMaterials: vi.fn(), deleteCostMaterial: vi.fn() }));
+vi.mock("@/lib/piece-cost-api", async original => ({ ...await original<object>(), listCostMaterials: vi.fn(), deleteCostMaterial: vi.fn(), saveCostMaterial: vi.fn() }));
 const material = { company_id: "c", id: "m", name: "خامة اختبار", unit: "kg" as const, price_piastres: 10000, version: 2, referenced: false, updated_at: "2026-11-15" };
 beforeEach(() => { vi.clearAllMocks(); state.role = "owner"; state.status = "ready"; state.user = "u"; vi.mocked(listCostMaterials).mockResolvedValue([material]); vi.mocked(deleteCostMaterial).mockResolvedValue(); });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 function view() { const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); render(<QueryClientProvider client={client}><MaterialCostCatalog companyId="c" /></QueryClientProvider>); return client; }
 async function open() { fireEvent.click(await screen.findByRole("button", { name: "حذف خامة اختبار" })); }
 it("cancel names exact row and preserves open new-material draft", async () => {
@@ -89,4 +89,29 @@ it("identity switch cancels captured confirmation", async () => {
   const rendered = render(ui()); await open(); state.user = "different"; rendered.rerender(ui());
   await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
   expect(deleteCostMaterial).not.toHaveBeenCalled();
+});
+it("clears only a new draft locally, preserving UUID, saved rows and search with no write RPC", async () => {
+  const originalScroll = HTMLElement.prototype.scrollIntoView;
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  const uuid = vi.spyOn(crypto, "randomUUID");
+  const client = view(); await screen.findByText("خامة اختبار");
+  fireEvent.change(screen.getByLabelText("بحث بالخامات"), { target: { value: "اختبار" } });
+  fireEvent.click(screen.getByRole("button", { name: "خامة جديدة" }));
+  fireEvent.change(screen.getByLabelText("اسم الخامة"), { target: { value: "مسودة" } });
+  fireEvent.change(screen.getByLabelText("سعر الوحدة ج.م"), { target: { value: "125.50" } });
+  fireEvent.click(screen.getByRole("combobox", { name: "وحدة الخامة" }));
+  fireEvent.click(await screen.findByRole("option", { name: "كجم" }));
+  const reads = vi.mocked(listCostMaterials).mock.calls.length;
+  const button = screen.getByRole("button", { name: "مسح الخانات" });
+  expect(button).toHaveAttribute("type", "button"); fireEvent.click(button);
+  expect(screen.getByLabelText("اسم الخامة")).toHaveValue("");
+  expect(screen.getByLabelText("سعر الوحدة ج.م")).toHaveValue("");
+  expect(screen.getByRole("combobox", { name: "وحدة الخامة" })).toHaveTextContent("قطعة");
+  expect(screen.getByLabelText("بحث بالخامات")).toHaveValue("اختبار");
+  expect(client.getQueryData(["piece-costing", "c", "materials"])).toEqual([material]);
+  expect(uuid).toHaveBeenCalledTimes(1);
+  expect(listCostMaterials).toHaveBeenCalledTimes(reads);
+  expect(saveCostMaterial).not.toHaveBeenCalled(); expect(deleteCostMaterial).not.toHaveBeenCalled();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  HTMLElement.prototype.scrollIntoView = originalScroll;
 });

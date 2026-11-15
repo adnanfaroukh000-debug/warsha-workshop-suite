@@ -1,9 +1,11 @@
 # Current request: material deletion + password visibility (preview only)
+- [x] Finish local-only «مسح الخانات» for version-zero draft; preserve UUID/search/saved rows; 35 affected tests PASS across 4 files, including one focused no-request local-clear test; harness build/typecheck OK; SQL body byte-identical to 691918ee
 - [x] Clarification: selected saved material has «مسح الخامة» alongside Save; exact captured ID/version/name, cancel retains edits, identity switch cancels target, no global clear; 146 tests PASS, desktop/390px mocked QA and harness OK
 - [x] Version-checked unreferenced deletion UI/RPC reference + historical guards and local rollback tests
 - [x] Independent accessible password visibility controls + mocked tests; login policy unchanged
 - [x] 143 tests/23 files PASS; local PostgreSQL deletion+notifications+costing rollback suites PASS; desktop/390px intercepted deletion/auth/recovery/role QA PASS; audit clean (587 packages); harness build/typecheck OK; normal commit, no hosted operations
-- [ ] External deletion SQL PENDING user review/application; no hosted operations or publication
+- [x] User applied exact 691918ee deletion SQL externally on Cairo 2026-11-15 as version_checked_unreferenced_cost_material_deletion; exact actual rollback suite PASS, anon EXECUTE false/authenticated EXECUTE true/direct DELETE false; original actual material remains 1, recipes/events/read rows 0, synthetic users/companies 0
+- User-reported real owner login/pages succeeded previously, not a deletion test; deletion browser E2E remains intercepted/local-only, no actual two-session concurrency checks; 32 intended authenticated SECURITY DEFINER warnings and leaked-password protection disabled/Pro-only remain
 
 # ورشة — roadmap
 
