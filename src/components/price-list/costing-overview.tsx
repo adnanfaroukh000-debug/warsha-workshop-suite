@@ -12,19 +12,19 @@ export function CostingOverview({ companyId }: { companyId: string }) {
     queryFn: ({ signal }) => listPieceRecipes(companyId, signal),
     retry: false,
   });
-  if (q.isError)
+  if (q.isError || catalog.isError)
     return (
       <div role="alert" className="space-y-3">
-        <p>تعذّر تحميل تكاليف القطع. لا توجد أرقام بديلة عن بياناتك.</p>
-        <Button variant="outline" onClick={() => void q.refetch()}>
+        <p>تعذّر تحميل تكاليف القطع أو دليلها. لا توجد أرقام بديلة عن بياناتك.</p>
+        <Button variant="outline" onClick={() => {void q.refetch();void catalog.refetch();}}>
           إعادة المحاولة
         </Button>
       </div>
     );
-  if (q.isPending) return <p role="status">جارٍ تحميل ملخص التكلفة…</p>;
+  if (q.isPending || catalog.isPending) return <p role="status">جارٍ تحميل ملخص التكلفة…</p>;
   const stats = [
     { label: "قطع حُسبت تكلفتها", value: q.data.length, icon: Calculator },
-    { label: "قطع لم تُحسب بعد", value: Math.max(0,(catalog.data?.pieces.length ?? 26) - q.data.length), icon: ClipboardList },
+    { label: "قطع لم تُحسب بعد", value: Math.max(0,catalog.data.pieces.length - q.data.length), icon: ClipboardList },
     {
       label: "قطع تغيّرت خاماتها منذ الحفظ",
       value: q.data.filter((r) => r.materials_changed).length,

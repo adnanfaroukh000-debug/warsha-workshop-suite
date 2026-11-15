@@ -1,5 +1,8 @@
 -- Rollback-only isolated fixtures. Full applied core/price/costing/fictional/notification/deletion/team chain + pending PDF SQL.
 begin;
+do $$ begin
+ if not exists(select 1 from pg_indexes where schemaname='public' and indexname='pdf_ai_user_window' and indexdef like '%(company_id, user_id, started_at)%') or not exists(select 1 from pg_indexes where schemaname='public' and indexname='pdf_ai_company_window' and indexdef like '%(company_id, started_at)%') or not exists(select 1 from pg_indexes where schemaname='public' and indexname='pdf_import_recent_receipts' and indexdef like '%(company_id, created_at DESC)%') then raise exception 'FAIL durable quota/receipt indexes'; end if;
+end $$;
 create function pg_temp.assert_true(ok boolean,label text) returns void language plpgsql as $$ begin if ok is distinct from true then raise exception 'FAIL: %',label; end if; end $$;
 create function pg_temp.expect_error(statement text,expected text) returns void language plpgsql as $$ declare h text; begin
  begin execute statement; exception when sqlstate 'P0001' then get stacked diagnostics h=PG_EXCEPTION_HINT; if h=expected then return; end if; raise; when insufficient_privilege then if expected='ACL' then return; end if; raise; end;

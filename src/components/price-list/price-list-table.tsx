@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Loader2, Pencil, RefreshCw, Search, X } from "lucide-react";
+import { Check, Loader2, Pencil, RefreshCw, Search, X, ImageOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PRICE_LIST, formatListPrice } from "@/lib/price-list";
@@ -232,13 +232,13 @@ export function PriceListTable({ companyId }: { companyId: string }) {
                     <td className="p-3 text-muted-foreground num">{row.key}</td>
                     <th scope="row" className="p-3 text-start font-medium">
                       <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
-                        <img
+                        {row.imageUrl ? <img
                           src={row.imageUrl}
                           alt={row.name}
                           width="56"
                           height="56"
                           className="h-10 w-10 shrink-0 object-contain sm:h-14 sm:w-14"
-                        />
+                        /> : <span role="img" aria-label={`لا توجد صورة لـ ${row.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center border border-border text-muted-foreground sm:h-14 sm:w-14"><ImageOff className="h-5 w-5"/></span>}
                         <bdi dir="ltr" className="min-w-0 max-w-full break-words">
                           {row.name}
                         </bdi>

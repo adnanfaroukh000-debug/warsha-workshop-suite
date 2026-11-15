@@ -1,3 +1,9 @@
+# Current PDF activation review (no hosted operations / no publication)
+- [x] Bounded server lifecycle, early abort and deep boundary tests
+- [x] Immutable confirmation, exact retry and row inclusion tests
+- [x] Honest catalog totals/images/default-price/privacy copy and quota indexes
+- [x] 217 tests PASS; harness OK; full local SQL chain + five rollback suites PASS; desktop/mobile both entrypoints four-row review/cancel PASS; root-reported privacy OFF documented, no builder settings changes. External activation still pending root.
+
 # Current PDF + AI import (preview only)
 - [x] Shared finance-only PDF analysis/review/explicit atomic confirmation
 - [x] Tenant custom catalog, declared costs, immutable receipts/idempotency/admission SQL and rollback tests

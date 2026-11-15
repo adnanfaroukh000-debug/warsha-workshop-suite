@@ -43,6 +43,9 @@ create table public.pdf_ai_admissions (
 revoke all on public.pdf_ai_admissions from public,anon,authenticated;
 grant all on public.pdf_ai_admissions to service_role;
 alter table public.pdf_ai_admissions enable row level security;
+create index pdf_ai_user_window on public.pdf_ai_admissions(company_id,user_id,started_at);
+create index pdf_ai_company_window on public.pdf_ai_admissions(company_id,started_at);
+create index pdf_import_recent_receipts on public.pdf_import_batches(company_id,created_at desc);
 create table public.pdf_ai_blocks (
  company_id uuid primary key references public.companies(id), reason text not null, blocked_at timestamptz not null default clock_timestamp()
 );
