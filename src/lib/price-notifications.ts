@@ -1,7 +1,7 @@
 import { externalSupabase } from "@/integrations/external/client";
 import { safeError } from "./safe-errors";
 import type { PriceEvent } from "./piece-cost-api";
-export type NotificationEvent = PriceEvent & { material_name: string | null };
+export type NotificationEvent = PriceEvent & { material_name: string | null; piece_name?: string | null };
 export type NotificationFeed = { company_id: string; user_id: string; cursor: number; latest_observed_id: number; unread_count: number; items: NotificationEvent[] };
 export function wireInteger(v: unknown, max = Number.MAX_SAFE_INTEGER): number {
   const n = typeof v === "string" && /^\d+$/.test(v) ? Number(v) : v;
@@ -18,8 +18,8 @@ export function parseNotificationFeed(v: unknown, company: string, user: string)
   const cursor = wireInteger(r["cursor"]), latest = wireInteger(r["latest_observed_id"]), count = wireInteger(r["unread_count"]);
   const items = r["items"].map((v) => {
     const e = record(v), id = wireInteger(e["id"]), previous = wireInteger(e["previous_piastres"], 10_000_000_000), next = wireInteger(e["new_piastres"], 10_000_000_000);
-    if (e["company_id"] !== company || !id || id > latest || !["selling", "material"].includes(String(e["kind"])) || previous === next || e["direction"] !== (next > previous ? "increase" : "decrease") || typeof e["entity_key"] !== "string" || typeof e["created_at"] !== "string" || !Number.isFinite(Date.parse(e["created_at"])) || (e["material_name"] !== null && typeof e["material_name"] !== "string")) throw new Error("تعذّر تأكيد إشعار السعر");
-    if (e["kind"] === "selling" && (!/^\d+$/.test(e["entity_key"]) || Number(e["entity_key"]) < 1 || Number(e["entity_key"]) > 26)) throw new Error("رقم قطعة غير صالح");
+    if (e["company_id"] !== company || !id || id > latest || !["selling", "material", "reported_cost"].includes(String(e["kind"])) || previous === next || e["direction"] !== (next > previous ? "increase" : "decrease") || typeof e["entity_key"] !== "string" || typeof e["created_at"] !== "string" || !Number.isFinite(Date.parse(e["created_at"])) || (e["material_name"] !== null && typeof e["material_name"] !== "string")) throw new Error("تعذّر تأكيد إشعار السعر");
+    if (e["kind"] !== "material" && (!/^\d+$/.test(e["entity_key"]) || Number(e["entity_key"]) < 1 || Number(e["entity_key"]) > 2147483647)) throw new Error("رقم قطعة غير صالح");
     return { ...e, id, previous_piastres: previous, new_piastres: next } as NotificationEvent;
   });
   if (cursor > latest || items.some((e, i) => i > 0 && e["id"] >= (items[i - 1]?.id ?? 0)) || count < items.filter(e => e["id"] > cursor).length || (latest <= cursor && count !== 0)) throw new Error("تعذّر تأكيد ترتيب الإشعارات");

@@ -15,7 +15,7 @@ export async function listPriceOverrides(companyId: string, signal?: AbortSignal
   if (!Array.isArray(data)) throw new Error("تعذّر قراءة قائمة الأسعار");
   const rows = data.map((row: unknown) => parsePriceOverride(row, companyId));
   if (new Set(rows.map((r) => r.item_key)).size !== rows.length) throw new Error("استجابة أسعار مكررة");
-  if (rows.length !== 26) throw new Error("تعذّر قراءة جميع الأسعار؛ أعد المحاولة");
+  if (Array.from({length:26},(_,i)=>i+1).some(k=>!rows.some(r=>r.item_key===k))) throw new Error("تعذّر قراءة جميع الأسعار؛ أعد المحاولة");
   return rows;
 }
 

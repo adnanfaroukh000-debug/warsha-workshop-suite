@@ -11,6 +11,9 @@ import { PieceCostEditor } from "./piece-cost-editor";
 import { FictionalPriceNotice } from "./fictional-price-notice";
 import { notificationKey } from "@/lib/price-notification-key";
 
+import { PdfImporter } from "./pdf-importer";
+import { readPdfCatalog, pdfCatalogKey } from "@/lib/pdf-import/catalog";
+
 type Edit = { key: number; value: string; version: number };
 
 export function PriceListTable({ companyId }: { companyId: string }) {
@@ -21,6 +24,7 @@ export function PriceListTable({ companyId }: { companyId: string }) {
     retry: false,
     staleTime: 0,
   });
+  const catalog = useQuery({queryKey:pdfCatalogKey(companyId),queryFn:({signal})=>readPdfCatalog(companyId,signal),retry:false});
   const materials = useQuery({
     queryKey: costingKey(companyId, "materials"),
     queryFn: ({ signal }) => listCostMaterials(companyId, signal),
@@ -48,7 +52,7 @@ export function PriceListTable({ companyId }: { companyId: string }) {
   const valid = edit ? parseListPrice(edit.value) : null;
 
   async function reload() {
-    const results = await Promise.all([materials.refetch(), recipes.refetch(), query.refetch()]);
+    const results = await Promise.all([materials.refetch(), recipes.refetch(), query.refetch(), catalog.refetch()]);
     if (results.some((result) => result.isError)) {
       if (mounted.current) setError("تعذّر تحديث القائمة؛ احتفظنا بالتعديلات، حاول مرة أخرى.");
       return false;
@@ -96,19 +100,21 @@ export function PriceListTable({ companyId }: { companyId: string }) {
     }
   }
 
-  const rows = PRICE_LIST.map((row, index) => ({ ...row, key: index + 1 })).filter((row) =>
+  const rows = (catalog.data?.pieces ?? PRICE_LIST.map((row,index)=>({...row,key:index+1}))).filter((row) =>
     row.name.toLowerCase().includes(search.trim().toLowerCase()),
   );
 
   return (
     <section aria-label="أسعار المنتجات" className="space-y-4">
       <FictionalPriceNotice />
+      <PdfImporter companyId={companyId}/>
+      {catalog.isError && <p role="alert" className="text-sm">تعذّر تحميل القطع المضافة والتكاليف المستوردة؛ لا توجد قيم بديلة. أعد التحديث بعد تفعيل الاستيراد.</p>}
       {detail !== null && materials.data && (
         <PieceCostEditor
           key={`${companyId}:${detail}`}
           companyId={companyId}
           itemKey={detail}
-          name={PRICE_LIST[detail - 1]?.name ?? ""}
+          name={catalog.data?.pieces.find(p=>p.key===detail)?.name ?? PRICE_LIST[detail - 1]?.name ?? ""}
           sellingPrice={query.data?.find((r) => r.item_key === detail)?.price_piastres ?? 0}
           materials={materials.data}
           recipe={recipes.data?.find((r) => r.item_key === detail)}
@@ -158,7 +164,7 @@ export function PriceListTable({ companyId }: { companyId: string }) {
           <RefreshCw className={query.isFetching ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
           تحديث
         </Button>
-        <span className="text-xs text-muted-foreground">{rows.length} / 26 منتج</span>
+        <span className="text-xs text-muted-foreground">{rows.length} / {catalog.data?.pieces.length ?? 26} منتج</span>
       </div>
       {success && (
         <p role="status" className="text-sm font-semibold text-gain">
@@ -216,7 +222,8 @@ export function PriceListTable({ companyId }: { companyId: string }) {
             <tbody>
               {rows.map((row) => {
                 const override = query.data.find((r) => r.item_key === row.key);
-                const price = override?.price_piastres ?? 0;
+                const price = override?.price_piastres;
+                const declared = catalog.data?.declared.find(d=>d.item_key===row.key);
                 const editing = edit?.key === row.key;
                 const recipe = recipes.data?.find((r) => r.item_key === row.key);
                 const id = `price-${companyId}-${row.key}`;
@@ -295,18 +302,18 @@ export function PriceListTable({ companyId }: { companyId: string }) {
                         ) : (
                           <>
                             <bdi dir="ltr" className="block break-words font-semibold">
-                              {formatListPrice(price)}
+                              {price === undefined ? "لم يُحدد سعر بيع" : formatListPrice(price)}
                             </bdi>
                             <Button
                               size="sm"
                               variant="ghost"
                               className="gap-1 px-1 text-xs"
-                              disabled={pending || edit !== null || conflict || query.isFetching}
+                              disabled={pending || edit !== null || conflict || query.isFetching || (row.key>26 && !catalog.isSuccess)}
                               aria-label={`تعديل سعر ${row.name}`}
                               onClick={() => {
                                 setEdit({
                                   key: row.key,
-                                  value: String(price / 100),
+                                  value: price === undefined ? "" : String(price / 100),
                                   version: override?.version ?? 0,
                                 });
                                 setError("");
@@ -322,6 +329,8 @@ export function PriceListTable({ companyId }: { companyId: string }) {
                     </td>
                     <td className="p-3">
                       <div className="space-y-2">
+                        {declared && <div className="text-xs"><span>تكلفة مستوردة من PDF</span><bdi className="block">{formatListPrice(declared.cost_piastres)}</bdi><span className="block break-words">{declared.filename} · صفحة {declared.source_page}</span>{recipe && <span className="block">فرق المصدرين: {formatListPrice(Math.abs(recipe.current_total_piastres-declared.cost_piastres))}</span>}</div>}
+                        <span className="block text-[10px] text-muted-foreground">محسوبة من تفاصيل التصنيع</span>
                         {recipes.isPending ? (
                           <span className="text-muted-foreground">جارٍ التحميل…</span>
                         ) : recipes.isError ? (

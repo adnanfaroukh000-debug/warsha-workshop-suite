@@ -1,3 +1,9 @@
+# Current PDF + AI import (preview only)
+- [x] Shared finance-only PDF analysis/review/explicit atomic confirmation
+- [x] Tenant custom catalog, declared costs, immutable receipts/idempotency/admission SQL and rollback tests
+- [x] External-token server authorization, strict PDF/model validation, actual synthetic gateway check
+- [x] 200 tests PASS; full local SQL chain + five rollback suites PASS; mocked four-role desktop/mobile both entrypoints PASS; actual synthetic Astra Responses PDF extraction PASS; dependency audit clean. External SQL activation and real-user E2E remain pending; no hosted business writes/publication
+
 # Current documentation finish (no agent hosted operations or publication)
 - [x] Record root's exact d7b400adc75b4f9677ae094ec692b5c61896ad09 external SQL application via MCP, Cairo 2026-11-15, migration owner_team_management_presence_and_activity; SQL HEADER ONLY marked ALREADY APPLIED / DO NOT REAPPLY, executable body preserved byte-for-byte
 - [x] Record actual external team + costing + notifications + deletion suites: all assertions PASS, rolled back; unchanged companies1/memberships1/invitations0/materials0/recipes0/events0/read_cursors0/audit3, no synthetic team users/companies; prior user material deletion remains historical, not restored

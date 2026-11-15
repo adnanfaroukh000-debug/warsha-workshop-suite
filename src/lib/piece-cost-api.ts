@@ -34,7 +34,7 @@ export type PieceRecipe = {
 export type PriceEvent = {
   id: number;
   company_id: string;
-  kind: "selling" | "material";
+  kind: "selling" | "material" | "reported_cost";
   entity_key: string;
   previous_piastres: number;
   new_piastres: number;
@@ -102,7 +102,7 @@ export function parsePieceRecipe(value: unknown, company: string): PieceRecipe {
   });
   return {
     company_id: company,
-    item_key: integer(r["item_key"], 26, 1),
+    item_key: integer(r["item_key"], 2147483647, 1),
     version: integer(r["version"], 2147483647, 1),
     lines,
     expenses,
@@ -206,7 +206,7 @@ export async function listCostPriceEvents(
     const r = object(value);
     if (
       r["company_id"] !== company ||
-      !["selling", "material"].includes(String(r["kind"])) ||
+      !["selling", "material", "reported_cost"].includes(String(r["kind"])) ||
       !["increase", "decrease"].includes(String(r["direction"]))
     )
       throw new Error("سجل سعر غير صالح");

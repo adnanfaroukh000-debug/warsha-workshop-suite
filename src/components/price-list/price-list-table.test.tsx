@@ -4,8 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PriceListTable } from "./price-list-table";
 import { listPriceOverrides, saveListPrice } from "@/lib/price-list-api";
 import type { PriceOverride } from "@/lib/price-list-prices";
+import { PRICE_LIST } from "@/lib/price-list";
+import { readPdfCatalog } from "@/lib/pdf-import/catalog";
 import { DEMO_SELLING_PIASTRES } from "@/lib/fictional-selling-prices";
 
+vi.mock("./pdf-importer",()=>({PdfImporter:()=>null}));
+vi.mock("@/lib/pdf-import/catalog",()=>({pdfCatalogKey:(c:string)=>["pdf-piece-catalog",c],readPdfCatalog:vi.fn(async()=>({pieces:[],declared:[],batches:[]}))}));
 vi.mock("@/lib/price-list-api", () => ({ listPriceOverrides: vi.fn(), saveListPrice: vi.fn() }));
 vi.mock("@/lib/piece-cost-api", () => ({ costingKey: (company: string, section: string) => ["piece-costing", company, section], listCostMaterials: vi.fn(async () => []), listPieceRecipes: vi.fn(async () => []), savePieceRecipe: vi.fn() }));
 const stores: Record<string, PriceOverride[]> = {};
@@ -18,7 +22,7 @@ async function edit(name = "Concertina Wall") {
   return screen.getByRole("textbox", { name: `سعر ${name} بالجنيه` });
 }
 beforeEach(() => {
-  vi.resetAllMocks(); stores["a"] = []; stores["b"] = [];
+  vi.clearAllMocks(); vi.mocked(readPdfCatalog).mockResolvedValue({pieces:PRICE_LIST.map((p,i)=>({...p,key:i+1})),declared:[],batches:[]}); stores["a"] = []; stores["b"] = [];
   vi.mocked(listPriceOverrides).mockImplementation(async (company) => Array.from({ length: 26 }, (_, i) => (stores[company] ?? []).find(r => r.item_key === i+1) ?? { company_id: company, item_key: i+1, price_piastres: DEMO_SELLING_PIASTRES[i] ?? 0, version: 0, updated_at: "now", updated_by: "qa" }));
   vi.mocked(saveListPrice).mockImplementation(async (company, key, price, version) => {
     const row = { company_id: company, item_key: key, price_piastres: price, version: version + 1, updated_at: "2026-11-14", updated_by: "qa" };

@@ -4,7 +4,9 @@ import { Calculator, ClipboardList, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { costingKey, listPieceRecipes } from "@/lib/piece-cost-api";
 import { FictionalPriceNotice } from "./fictional-price-notice";
+import { readPdfCatalog, pdfCatalogKey } from "@/lib/pdf-import/catalog";
 export function CostingOverview({ companyId }: { companyId: string }) {
+  const catalog=useQuery({queryKey:pdfCatalogKey(companyId),queryFn:({signal})=>readPdfCatalog(companyId,signal),retry:false});
   const q = useQuery({
     queryKey: costingKey(companyId, "recipes"),
     queryFn: ({ signal }) => listPieceRecipes(companyId, signal),
@@ -22,7 +24,7 @@ export function CostingOverview({ companyId }: { companyId: string }) {
   if (q.isPending) return <p role="status">جارٍ تحميل ملخص التكلفة…</p>;
   const stats = [
     { label: "قطع حُسبت تكلفتها", value: q.data.length, icon: Calculator },
-    { label: "قطع لم تُحسب بعد", value: 26 - q.data.length, icon: ClipboardList },
+    { label: "قطع لم تُحسب بعد", value: Math.max(0,(catalog.data?.pieces.length ?? 26) - q.data.length), icon: ClipboardList },
     {
       label: "قطع تغيّرت خاماتها منذ الحفظ",
       value: q.data.filter((r) => r.materials_changed).length,

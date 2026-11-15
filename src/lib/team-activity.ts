@@ -7,6 +7,7 @@ export type TeamFeed = { observed_at: string; members: TeamMember[] };
 export type Heartbeat = { company_id: string; user_id: string; role: AppRole; effective_role: AppRole; membership_revision: string; server_time: string };
 export const teamKey = (company: string, user: string, role: string) => ["owner-team", company, user, role] as const;
 export const ACTION_LABELS: Record<string, string> = {
+  "pdf_import.committed": "استيراد أسعار وتكاليف من PDF",
   "cost_material.saved": "حفظ خامة في دليل التكلفة", "cost_material.deleted": "مسح خامة من دليل التكلفة",
   "piece_cost.saved": "حفظ تفاصيل تكلفة قطعة", "price_list.price_updated": "حفظ سعر بيع قطعة",
   "invitation.created": "دعوة موظف", "invitation.accepted": "قبول دعوة", "invitation.revoked": "إلغاء دعوة",

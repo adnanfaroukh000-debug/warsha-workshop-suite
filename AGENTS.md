@@ -46,3 +46,6 @@ use the editor.
 - Material deletion uses a follow-up versioned RPC under the existing company lock and checks every historical revision; immutable events/cursors survive unreferenced deletion with nullable-name display fallbacks.
 - Team RPCs serialize company before membership/invitation and preserve protected ownership; presence is server-owned and owner reads are lazy identity-scoped, to prevent tenant/role leaks.
 - Foreground checks compare server revisions before refresh; unchanged checks preserve drafts, structured authorization/identity failures clear them, transient failures retain drafts with bounded visible retry, and stale generations never restore permissions.
+
+- PDF analysis uses same-origin server routes with externally verified bearer/finance membership before reading bytes or gateway spending; never inherit the managed business authority.
+- Custom piece keys are company-allocated under the costing lock; declared PDF costs and atomic idempotent import receipts remain separate from immutable detailed recipes.
