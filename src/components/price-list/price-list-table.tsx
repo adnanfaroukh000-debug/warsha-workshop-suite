@@ -9,6 +9,7 @@ import { parseListPrice, priceListKey } from "@/lib/price-list-prices";
 import { costingKey, listCostMaterials, listPieceRecipes } from "@/lib/piece-cost-api";
 import { PieceCostEditor } from "./piece-cost-editor";
 import { FictionalPriceNotice } from "./fictional-price-notice";
+import { notificationKey } from "@/lib/price-notification-key";
 
 type Edit = { key: number; value: string; version: number };
 
@@ -72,6 +73,8 @@ export function PriceListTable({ companyId }: { companyId: string }) {
       client.setQueryData(priceListKey(companyId), (rows: typeof query.data) =>
         rows?.map((row) => row.item_key === saved.item_key ? saved : row));
       setEdit(null);
+      void client.invalidateQueries({ queryKey: notificationKey(companyId) });
+      void client.invalidateQueries({ queryKey: costingKey(companyId, "events") });
       // Invalidate the captured company, never the newly selected company.
       try {
         await client.invalidateQueries({ queryKey: priceListKey(companyId) }, { throwOnError: true });

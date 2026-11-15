@@ -36,10 +36,12 @@ describe("inline price editing", () => {
     expect(screen.queryByRole("button", { name: "حفظ" })).not.toBeInTheDocument();
   });
   it("saves decimals via version 0 and reads saved prices after revisit", async () => {
-    const first = view(); fireEvent.change(await edit(), { target: { value: "125.50" } });
+    const first = view(); const invalidate = vi.spyOn(first.client, "invalidateQueries"); fireEvent.change(await edit(), { target: { value: "125.50" } });
     fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
     await screen.findByText("تم حفظ السعر");
     expect(saveListPrice).toHaveBeenCalledWith("a", 1, 12550, 0);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["price-notifications", "a"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["piece-costing", "a", "events"] });
     first.unmount(); view(); expect(await screen.findByText("125.50 ج.م")).toBeInTheDocument();
   });
   it("keeps the stable source key under search and saves numeric zero", async () => {

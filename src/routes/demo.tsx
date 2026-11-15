@@ -11,6 +11,7 @@ import { PieceCostEditor } from "@/components/price-list/piece-cost-editor";
 import { pageHead } from "@/lib/seo";
 import { DEMO_SELLING_PIASTRES } from "@/lib/fictional-selling-prices";
 import { FictionalPriceNotice } from "@/components/price-list/fictional-price-notice";
+import { DemoNotifications } from "@/components/notifications/demo-notifications";
 export const Route = createFileRoute("/demo")({
   head: () =>
     pageHead(
@@ -98,6 +99,7 @@ function DemoPage() {
       <div className="min-w-0 flex-1">
         <header className="flex items-center justify-between border-b border-border px-4 py-4 sm:px-8">
           <span className="font-bold">ورشة — عرض توضيحي</span>
+          <DemoNotifications />
           <Button asChild variant="outline" size="sm">
             <Link to="/auth">تسجيل الدخول</Link>
           </Button>

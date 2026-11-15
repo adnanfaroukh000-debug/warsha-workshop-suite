@@ -40,3 +40,4 @@ use the editor.
 - Cost revisions are immutable; reads recalculate with current material prices without rewriting snapshots, and company locks serialize versioned writes with existing selling-price saves.
 - Baseline price amounts live only in external SQL-authorized reads; browser price catalog contains names/images, never financial defaults; public illustrative demo values live separately and are never authenticated read fallbacks.
 - Session identity transitions centrally cancel/clear caches and remount drafts; async auth responses must carry a generation guard to prevent stale identity restoration.
+- Notification reads use per-company/user/effective-role query identities behind a lazy verified finance gate; only existing immutable events are notifications, with server-owned per-user cursors and snapshot-ID acknowledgements.

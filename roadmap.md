@@ -1,5 +1,11 @@
 # ورشة — roadmap
 
+## Current change: internal price notifications (preview only)
+- [x] Owner/accountant-only bell, synthetic read-only demo, per-user/company cursor RPC reference; no outbound delivery or duplicate events
+- [x] Fresh local PostgreSQL 17 core+price+standalone+fictional+notification and both rollback suites PASS; 115 app tests PASS (18 files); audit clean (587 packages), harness build/typecheck OK; desktop/390px two mock users/reload/late-event/errors/company/forbidden-role QA PASS; details in docs/architecture/price-notifications.md
+- [ ] price-notifications.sql PENDING user inspection/application externally; no agent hosted operations
+- [ ] Real authenticated cross-device/concurrent browser validation awaits applied SQL and user QA
+
 ## Current review: internal costing QA (preview only)
 - [x] Reviewed current public/financial flows, metadata, errors, session/recovery and role isolation; fixed confirmed save/refetch/draft/query-gate/metadata/search/recovery issues
 - [x] 87/87 tests PASS; dependency audit clean (587 packages); harness build OK; desktop/390px public and mock-account create/recipe/save/reload/recompute/snapshot/company/logout/role/error QA PASS; exact evidence and limits in docs/architecture/internal-costing-review-2026-11-15.md
@@ -22,7 +28,7 @@
 - [ ] Real-user login/cross-device/two simultaneous browser sessions remain untested; SQL verification does not establish user E2E
 - [ ] First real piece recipe/material prices/quantities/labor/expenses await user input; cost stays لم تُحسب بعد, never guessed from selling prices
 - Security limits: intended authenticated SECURITY DEFINER role guards reviewed by user; leaked-password protection reported disabled/dashboard setting unverified, no MFA/backups configuration or unhackability guarantee
-- [ ] Outbound price notifications await recipient/channel clarification; internal finance-only events only
+- [x] Recipient/channel resolved: owner and accountant inside the site only; no outbound messages
 
 ## Archived / superseded: broad ERP proposal (never applied externally)
 - [x] Implement lot cycles/returned cost ledger/offcuts/counts/picking/liabilities/close/monetary changes; local full-package rollback suites with actual synthetic auth users pass

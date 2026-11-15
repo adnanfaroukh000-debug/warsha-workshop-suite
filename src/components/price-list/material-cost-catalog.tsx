@@ -20,6 +20,7 @@ import {
 } from "@/lib/piece-cost-api";
 import { formatListPrice } from "@/lib/price-list";
 import { parseListPrice } from "@/lib/price-list-prices";
+import { notificationKey } from "@/lib/price-notification-key";
 
 type Draft = {
   id: string;
@@ -102,6 +103,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
         [...(rows ?? []).filter((row) => row.id !== saved.id), saved]);
       setDraft(null);
       try {
+        void client.invalidateQueries({ queryKey: notificationKey(companyId) });
         await client.invalidateQueries({ queryKey: ["piece-costing", companyId] }, { throwOnError: true });
       } catch {
         if (mounted.current) setSuccess("تم حفظ الخامة، لكن تعذّر تحديث الحسابات؛ أعد التحميل دون تكرار الحفظ.");

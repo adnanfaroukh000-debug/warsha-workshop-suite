@@ -19,6 +19,7 @@ import { permissions, useSession } from "@/lib/session";
 import { setRolePreview } from "@/lib/warsha-api";
 import { ROLE_LABELS } from "@/lib/warsha-types";
 import { cn } from "@/lib/utils";
+import { NotificationGate } from "@/components/notifications/notification-gate";
 
 function SidebarNav({ onNavigate }: { onNavigate?: (() => void) | undefined }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -205,6 +206,7 @@ export function AppShell({
             </Button>
             <span className="text-base font-bold lg:hidden">{current?.company_name ?? "ورشة"}</span>
             <span className="ms-auto inline-flex items-center gap-2">
+              <NotificationGate />
               {current?.is_demo && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-brass/30 bg-brass-soft px-3 py-1 text-xs font-semibold text-brass">
                   <span className="h-1.5 w-1.5 rounded-full bg-brass" aria-hidden="true" />
