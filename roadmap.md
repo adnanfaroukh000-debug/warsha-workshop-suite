@@ -1,14 +1,22 @@
-# Current review follow-up (preview only; no hosted operations)
+# Current documentation finish (no agent hosted operations or publication)
+- [x] Record root's exact d7b400adc75b4f9677ae094ec692b5c61896ad09 external SQL application via MCP, Cairo 2026-11-15, migration owner_team_management_presence_and_activity; SQL HEADER ONLY marked ALREADY APPLIED / DO NOT REAPPLY, executable body preserved byte-for-byte
+- [x] Record actual external team + costing + notifications + deletion suites: all assertions PASS, rolled back; unchanged companies1/memberships1/invitations0/materials0/recipes0/events0/read_cursors0/audit3, no synthetic team users/companies; prior user material deletion remains historical, not restored
+- [x] Record actual ACL: anon owner activity/heartbeat EXECUTE false, authenticated private _team_lock EXECUTE false, direct presence INSERT false, presence RLS true; owner preview created intended presence row1 only
+- [x] Record live signed-in owner /team read: protected owner roster, approximate recent online, genuine cost_material.deleted Cairo15Nov05:53PM, no pending invitations, accountant/factory(worker)/warehouse selector and company rename control present; no submissions or role/name/credential/business mutations
+- Security advisor remains 36 intended authenticated SECURITY DEFINER endpoints (+4) and existing leaked-password warning; root found no new unprotected RLS/anon exposure, not zero warnings or unhackable
+- Actual employee signup/invitation acceptance/revocation, multi-device and true two-session browser concurrency remain unverified; local/intercepted QA and synthetic external rollback evidence are distinct. No full test rerun, app changes, hosted operations, uploads or publication in this docs-only finish
+
+# Previous review follow-up (preview only; no agent hosted operations)
 - [x] Fix changed-email/old-alias invitation reactivation, transient heartbeat recovery, stale revocation confirmation, owner rename and worker label
 - [x] 20 focused tests PASS; full 170 tests/25 files PASS; fresh isolated PostgreSQL team + costing + notifications + deletion rollback suites PASS; intercepted desktop/390px conflict/rename/transient draft QA PASS; automatic harness build OK
-- External team SQL remains PENDING root review/application; no hosted operations, real employees/credentials/material changes, uploads or publication; true two-session contention remains unverified
+- External team SQL subsequently applied by root as recorded above; no agent hosted operations, real employees/credentials/material changes, uploads or publication; true two-session contention remains unverified
 
 # Previous request: owner team management + approximate presence + business activity (preview only)
 - [x] Harden team/bootstrap/preview contracts, server-owned presence and owner activity reads in additive review-only SQL + rollback tests; no hosted operations
 - [x] Owner-only lazy team UI, named revocation, deliberate re-invitation, role conflicts and honest readback states
 - [x] Visible-page membership revalidation without resetting unchanged drafts; worker account landing; human costing activity labels
 - [x] 165 tests/25 files PASS; fresh local PostgreSQL 17 team+costing+notification+deletion rollback suites PASS; intercepted owner/accountant/factory/warehouse desktop/390px QA PASS, no overflow/page errors; dependency audit clean 587 packages; automatic harness OK
-- External migration PENDING root review/application; no real employee invitations, member changes, credentials, material deletion, outbound messages or publication
+- External migration subsequently applied by root as recorded above; no real employee invitations, member changes, credentials, material deletion, outbound messages or publication during this task
 
 # Previous request: material deletion + password visibility (preview only)
 - [x] Finish local-only «مسح الخانات» for version-zero draft; preserve UUID/search/saved rows; 35 affected tests PASS across 4 files, including one focused no-request local-clear test; harness build/typecheck OK; SQL body byte-identical to 691918ee

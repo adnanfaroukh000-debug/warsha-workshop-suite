@@ -1,4 +1,5 @@
--- PENDING USER REVIEW / NOT APPLIED. External database only; DO NOT execute via inherited backend.
+-- ALREADY APPLIED / DO NOT REAPPLY. Root applied this exact body externally via MCP on Cairo 2026-11-15.
+-- Migration: owner_team_management_presence_and_activity. External database only; never execute via inherited backend.
 -- Additive follow-up to applied core/costing/notifications/deletion. No ERP dependencies or backfill.
 -- All serialized team/heartbeat operations acquire company first, then membership/invitation.
 create function public._team_lock(_company uuid, _owner boolean default true) returns void

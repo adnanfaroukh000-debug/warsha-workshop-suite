@@ -1,9 +1,9 @@
 # Owner team management and approximate activity
 
-## Status — PENDING external review/application
-- Preview implementation only. `docs/db/team-management-activity.sql` is an additive reviewable follow-up, NOT APPLIED by the agent. Root applies it after review. No inherited backend operations or changes to historical SQL/migrations.
+## Status — ALREADY APPLIED / DO NOT REAPPLY
+- Root reports independently reviewing final `d7b400adc75b4f9677ae094ec692b5c61896ad09` and applying the EXACT `docs/db/team-management-activity.sql` body externally via MCP on Cairo 2026-11-15 as `owner_team_management_presence_and_activity`, successfully. The agent performed no hosted operations; this documentation finish changes only the SQL header, preserving the entire executable body byte-for-byte. No inherited backend operations or historical SQL/migration body changes.
 - `docs/db/team-management-activity.test.sql` is transactional, synthetic and rollback-only. Chain: original core, applied price-list, costing, fictional prices, notifications, deletion, then this follow-up. Archived ERP is never a dependency.
-- Existing user-reported owner login is not a team/presence/revocation test. No real invitation, employee/member change, credentials, outbound message, deletion of `jrhj`, deployment or screenshot upload.
+- Root's live already-signed-in owner `/team` read is recorded below; it is not an invitation acceptance or revocation test. No actual invitations, roles/revokes, company rename, auth credentials or business material mutations by root during this application/verification. No agent hosted operations, outbound messages, deployment or screenshot upload.
 
 ## Contract
 - Effective, confirmed active owner only manages team; `companies.owner_user_id` and owner role are protected. Employees cannot become owner. Legacy RPC signatures are replaced securely, not left as bypasses; UI wrappers additionally compare exact `updated_at` server revisions.
@@ -18,7 +18,7 @@
 - Confirmed write and failed readback are reported separately; old erroneous list is not shown as confirmed. Conflict closes the captured stale confirmation and reloads the roster; a fresh named confirmation is required, with no automatic mutation replay. On unmount, late responses cannot refetch/update the new tenant.
 - Owner company rename uses existing `updateCompany`, then identity-guarded name-only readback without remounting unrelated drafts. Readback failure explicitly reports the committed rename, not a failed save. The old ERP seed panel stays removed. Factory is labeled «عامل مصنع» with the current limited account/activity description; permissions are unchanged.
 - Heartbeat compares real role, effective role and exact membership revision before session refresh. Unchanged heartbeats preserve drafts/cache. Real permission changes refresh through the existing generation-safe clearing boundary. Structured FORBIDDEN/NOT_AUTHENTICATED/identity mismatch closes private state. Transient failures keep drafts/cache and display unable-to-verify/retrying status, without claiming verified membership or online presence; the next visible check retries at the bounded 45-second cadence. Missing-RPC fallback also distinguishes transient identity/read errors from explicit denial. Hidden tabs do not heartbeat; focus within the throttle interval does not duplicate requests. This is bounded foreground revalidation, not instantaneous/background/offline revocation; server authorization still applies to each write.
-- Before SQL application, missing heartbeat RPC (`PGRST202` only) uses existing verified self membership SELECT as a read-only revalidation fallback, never synthetic presence or invitation-accepting bootstrap. Team RPC missing/error is shown with retry and cannot enable invite mutation. No claim presence works externally before application.
+- Historical pre-application behavior: missing heartbeat RPC (`PGRST202` only) uses existing verified self membership SELECT as a read-only revalidation fallback, never synthetic presence or invitation-accepting bootstrap. Team RPC missing/error is shown with retry and cannot enable invite mutation. Application and the limited live owner read are now reported below, not inferred from that fallback.
 - Warehouse/factory have a narrow account landing without finance queries, team reads or reactivated ERP transactions. Verified actual owner can exit role preview.
 
 ## Local evidence — 2026-11-15
@@ -29,8 +29,15 @@
 - Playwright intercepted synthetic owner/accountant/factory/warehouse, 1280×1800 and 390×844: named cancel then revoke, deliberate re-invite, employee landing and denied owner reads PASS; no page errors or horizontal overflow. Screenshots remain local. No real-auth/live-company or multi-device/concurrent browser evidence.
 - Dependency audit clean (587 packages); automatic project harness build/typecheck OK. No manual build/typecheck commands, new dependencies or publication.
 
-## External limits
-Migration is pending. Actual RLS/ACL/catalog compatibility and real invitation acceptance/presence/role-transition synchronization require root review/application and subsequent authorized QA. Existing security-advisor warnings, free-plan/no-backup and leaked-password limits are unchanged; this feature does not claim to resolve them.
+## Root-reported actual external evidence — Cairo 2026-11-15
+- After successful exact-body application, root executed exact committed `team-management-activity.test.sql` on the ACTUAL external database: every assertion PASS, rollback complete. Existing exact `costing-standalone.test.sql`, `price-notifications.test.sql` and `material-deletion.test.sql` also all PASS externally and rolled back. This is root-supplied evidence, not a new agent execution or a substitute for employee browser E2E.
+- Before application/tests: companies 1, memberships 1, invitations 0, materials 0, recipes 0, events 0, read cursors 0, audit entries 3. After rollback the same counts remained, with no synthetic team auth users or companies. The prior user material deletion was already in the audit; it was not restored or performed by root. Actual owner preview produced only the intended `member_presence` row (1).
+- Live ACL checks: anon EXECUTE on `owner_team_activity` false; anon EXECUTE on `membership_heartbeat` false; authenticated EXECUTE on private `_team_lock` false; direct authenticated presence INSERT false; presence RLS true.
+- Root's visible, already-signed-in owner `/team` read loaded the owner roster, «متصل مؤخرًا (تقريبي)», latest genuine `cost_material.deleted` action at Cairo 15 November 05:53 PM, protected owner and no pending invitations. Role selector exposed accountant, factory («عامل مصنع») and warehouse; company rename control was present. Root submitted no invitations/name changes/credentials/preview-role changes. Screenshot was saved locally and shown in chat, with no remote upload.
+- Security advisor: 36 intended authenticated SECURITY DEFINER endpoints (4 more than the previous 32), plus the existing leaked-password-protection warning. Root found no new unprotected RLS or anon exposure; this is not zero warnings, a full security guarantee or an unhackability claim. Existing free-plan/Pro-only leaked-password and no-backup limits remain unchanged.
+
+## Remaining external limits
+Actual employee signup/invite acceptance/revocation, role-transition synchronization, multi-device use and true two-session concurrency were NOT browser-tested. Only synthetic transactional SQL and intercepted browser QA cover those flows; the live owner read does not establish them. This docs-only finish reruns no tests and changes no application behavior, dependencies, schema or hosted records; no publishing or screenshot uploads.
 
 ## Changed files
 - `AGENTS.md`, `roadmap.md`, this architecture document
