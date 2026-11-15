@@ -191,6 +191,11 @@ export async function savePieceRecipe(
     throw new Error("تعذّر تأكيد التكلفة المحفوظة");
   return row;
 }
+export async function deleteCostMaterial(company: string, id: string, version: number): Promise<void> {
+  const result = object(await rpc("delete_cost_material", { _company: company, _id: id, _expected_version: version }));
+  if (result["company_id"] !== company || result["id"] !== id || result["deleted"] !== true)
+    throw new Error("تعذّر تأكيد حذف الخامة؛ حدّث القائمة قبل المحاولة مجددًا");
+}
 export async function listCostPriceEvents(
   company: string,
   signal?: AbortSignal,

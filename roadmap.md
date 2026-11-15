@@ -1,3 +1,9 @@
+# Current request: material deletion + password visibility (preview only)
+- [x] Version-checked unreferenced deletion UI/RPC reference + historical guards and local rollback tests
+- [x] Independent accessible password visibility controls + mocked tests; login policy unchanged
+- [x] 143 tests/23 files PASS; local PostgreSQL deletion+notifications+costing rollback suites PASS; desktop/390px intercepted deletion/auth/recovery/role QA PASS; audit clean (587 packages); harness build/typecheck OK; normal commit, no hosted operations
+- [ ] External deletion SQL PENDING user review/application; no hosted operations or publication
+
 # ورشة — roadmap
 
 ## Current follow-up: password UI aligned with user-verified provider

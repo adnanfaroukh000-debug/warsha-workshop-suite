@@ -21,6 +21,9 @@ import {
 import { formatListPrice } from "@/lib/price-list";
 import { parseListPrice } from "@/lib/price-list-prices";
 import { notificationKey } from "@/lib/price-notification-key";
+import { deleteCostMaterial } from "@/lib/piece-cost-api";
+import { permissions, useSession } from "@/lib/session";
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel } from "@/components/ui/alert-dialog";
 
 type Draft = {
   id: string;
@@ -31,6 +34,8 @@ type Draft = {
   referenced: boolean;
 };
 export function MaterialCostCatalog({ companyId }: { companyId: string }) {
+  const session = useSession();
+  const canDelete = session.status === "ready" && session.current?.company_id === companyId && !!session.user?.email_confirmed_at && permissions(session.effectiveRole).seeFinance;
   const client = useQueryClient();
   const query = useQuery({
     queryKey: costingKey(companyId, "materials"),
@@ -43,6 +48,10 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
   const [conflict, setConflict] = useState(false);
   const [success, setSuccess] = useState("");
   const [search, setSearch] = useState("");
+  const [deleting, setDeleting] = useState<CostMaterial | null>(null);
+  const [deletePending, setDeletePending] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleteBlocked, setDeleteBlocked] = useState(false);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -51,6 +60,33 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
     };
   }, []);
   const valid = draft ? parseListPrice(draft.price) : null;
+  async function remove() {
+    if (!canDelete || !deleting || deleting.referenced || pending || deletePending || deleteBlocked) return;
+    setDeletePending(true);
+    setDeleteError("");
+    try {
+      await deleteCostMaterial(companyId, deleting.id, deleting.version);
+      if (!mounted.current) return;
+      client.setQueryData(costingKey(companyId, "materials"), (rows: CostMaterial[] | undefined) => rows?.filter(row => row.id !== deleting.id));
+      setDeleting(null);
+      setSuccess("تم حذف الخامة");
+      try {
+        await Promise.all([
+          client.invalidateQueries({ queryKey: ["piece-costing", companyId] }, { throwOnError: true }),
+          client.invalidateQueries({ queryKey: notificationKey(companyId) }, { throwOnError: true }),
+        ]);
+      } catch {
+        if (mounted.current) setSuccess("تم حذف الخامة، لكن تعذّر تحديث القائمة؛ أعد التحديث دون تكرار الحذف.");
+      }
+    } catch (e) {
+      if (!mounted.current) return;
+      setDeleteError(e instanceof Error ? e.message : "تعذّر حذف الخامة");
+      // Never retry uncertain/stale acknowledgements blindly. Closing + refreshing is required.
+      setDeleteBlocked(!(e instanceof Error && "code" in e && !["CONFLICT", "NOT_FOUND", "MATERIAL_REFERENCED"].includes(String(e.code))));
+    } finally {
+      if (mounted.current) setDeletePending(false);
+    }
+  }
   function edit(m?: CostMaterial) {
     setDraft(
       m
@@ -71,7 +107,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
   async function reload() {
     const result = await query.refetch();
     if (mounted.current && !result.isError) {
-      setDraft(null);
+      setDraft(existing => existing?.version === 0 ? existing : null);
       setError("");
       setConflict(false);
     }
@@ -81,6 +117,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
       !draft ||
       valid === null ||
       pending ||
+      deletePending ||
       conflict ||
       query.isError ||
       query.isFetching ||
@@ -132,13 +169,13 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <Button onClick={() => edit()} disabled={!!draft || query.isError || query.isPending}>
+        <Button onClick={() => edit()} disabled={!!draft || deletePending || !!deleting || query.isError || query.isPending}>
           <Plus className="h-4 w-4" />
           خامة جديدة
         </Button>
         <Button
           variant="outline"
-          disabled={pending || query.isFetching}
+          disabled={pending || deletePending || !!deleting || query.isFetching}
           onClick={() => void reload()}
         >
           <RefreshCw className="h-4 w-4" />
@@ -255,7 +292,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
                   <th className="p-3 text-start">الخامة</th>
                   <th className="w-20 p-3 text-start">الوحدة</th>
                   <th className="w-28 p-3 text-start">سعر الوحدة</th>
-                  <th className="w-12 p-3">
+                  <th className="w-20 p-2">
                     <span className="sr-only">تعديل</span>
                   </th>
                 </tr>
@@ -272,16 +309,23 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
                       <td className="p-3">
                         <bdi dir="ltr">{formatListPrice(m.price_piastres)}</bdi>
                       </td>
-                      <td>
+                      <td className="p-1">
                         <Button
                           size="icon"
                           variant="ghost"
                           aria-label={`تعديل ${m.name}`}
-                          disabled={!!draft || pending}
+                          disabled={!!draft || pending || deletePending || !!deleting}
                           onClick={() => edit(m)}
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>
+                        {canDelete && <Button variant="ghost" size="sm" className="h-8 px-2"
+                          aria-label={`حذف ${m.name}`} aria-describedby={m.referenced ? `material-used-${m.id}` : undefined}
+                          disabled={m.referenced || pending || deletePending || !!deleting || draft?.id === m.id || query.isFetching}
+                          onClick={() => { setDeleting(m); setDeleteError(""); setDeleteBlocked(false); }}>
+                          حذف
+                        </Button>}
+                        {m.referenced && <span id={`material-used-${m.id}`} className="block text-[10px] text-muted-foreground">مرتبطة بتكاليف محفوظة؛ صحّحها أو أضف خامة جديدة</span>}
                       </td>
                     </tr>
                   ))}
@@ -293,6 +337,17 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
           </div>
         </>
       )}
+      <AlertDialog open={!!deleting} onOpenChange={open => { if (!open && !deletePending) setDeleting(null); }}>
+        <AlertDialogContent dir="rtl" className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
+          <AlertDialogTitle className="break-words">حذف الخامة «{deleting?.name}»؟</AlertDialogTitle>
+          <AlertDialogDescription>سيُحذف هذا الإدخال فقط. لا يمكن حذف خامة مرتبطة بأي تكلفة محفوظة؛ يمكنك تصحيح الاسم أو السعر أو إضافة خامة جديدة.</AlertDialogDescription>
+          {deleteError && <p role="alert" className="text-sm text-destructive">{deleteError}{deleteBlocked && " — أغلق التأكيد وحدّث القائمة قبل المحاولة مجددًا."}</p>}
+          <div className="flex justify-end gap-2">
+            <AlertDialogCancel disabled={deletePending}>إلغاء</AlertDialogCancel>
+            <Button variant="destructive" disabled={deletePending || deleteBlocked} onClick={() => void remove()}>{deletePending ? "جارٍ الحذف…" : "حذف"}</Button>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }

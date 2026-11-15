@@ -11,6 +11,11 @@ const feed: NotificationFeed = { company_id: "c", user_id: "u", cursor: 0, lates
 afterEach(cleanup);
 function open() { fireEvent.click(screen.getByRole("button", { name: /إشعارات تغيّر الأسعار/ })); }
 describe("accessible notification interaction", () => {
+  it("retains immutable events with deleted-material name fallback", () => {
+    render(<NotificationPanel feed={{ ...feed, items: feed.items.map(e => ({ ...e, material_name: null })) }} />); open();
+    expect(screen.getByText("خامة محذوفة")).toBeInTheDocument();
+    expect(screen.getByText("Concertina Wall")).toBeInTheDocument();
+  });
   it("acknowledges the displayed snapshot ID only on explicit action", () => {
     const mark = vi.fn(); render(<NotificationPanel feed={feed} mark={mark} />); open(); expect(mark).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "تحديد الكل كمقروء" })); expect(mark).toHaveBeenCalledWith(2);

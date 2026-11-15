@@ -12,6 +12,7 @@ import {
   type PieceRecipe,
 } from "@/lib/piece-cost-api";
 import { emptyCostExpenses } from "@/lib/costing";
+vi.mock("@/lib/session", () => ({ useSession: () => ({ status: "ready", current: { company_id: "a" }, user: { id: "fixture", email_confirmed_at: "2026-11-15" }, effectiveRole: "owner" }), permissions: () => ({ seeFinance: true }) }));
 vi.mock("@/lib/piece-cost-api", async (original) => ({
   ...(await original<typeof import("@/lib/piece-cost-api")>()),
   listCostMaterials: vi.fn(),

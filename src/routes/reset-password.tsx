@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { BrandMarkLight } from "@/components/app/brand";
 import { Field } from "@/components/app/fields";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { externalSupabase } from "@/integrations/external/client";
 import { pageHead } from "@/lib/seo";
 import { verifyRecoverySession } from "@/lib/recovery";
@@ -72,9 +72,9 @@ function ResetPassword() {
           {ready ? (
             <form onSubmit={submit} className="space-y-4">
               <Field label="كلمة المرور الجديدة" htmlFor="new-password" hint={NEW_PASSWORD_HINT}>
-                <Input
+                <PasswordInput
+                  visibilityLabel="كلمة المرور الجديدة"
                   id="new-password"
-                  type="password"
                   dir="ltr"
                   required
                   minLength={NEW_PASSWORD_MIN_LENGTH}
@@ -86,9 +86,9 @@ function ResetPassword() {
                 />
               </Field>
               <Field label="تأكيد كلمة المرور" htmlFor="confirm-password" hint={NEW_PASSWORD_HINT}>
-                <Input
+                <PasswordInput
+                  visibilityLabel="تأكيد كلمة المرور"
                   id="confirm-password"
-                  type="password"
                   dir="ltr"
                   required
                   minLength={NEW_PASSWORD_MIN_LENGTH}

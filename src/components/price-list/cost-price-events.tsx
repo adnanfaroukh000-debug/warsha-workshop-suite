@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { costingKey, listCostPriceEvents } from "@/lib/piece-cost-api";
+import { costingKey, listCostPriceEvents, listCostMaterials } from "@/lib/piece-cost-api";
 import { PRICE_LIST, formatListPrice } from "@/lib/price-list";
 import { formatDate } from "@/lib/format";
 export function CostPriceEvents({ companyId }: { companyId: string }) {
+  const materials = useQuery({ queryKey: costingKey(companyId, "materials"), queryFn: ({ signal }) => listCostMaterials(companyId, signal), retry: false });
   const q = useQuery({
     queryKey: costingKey(companyId, "events"),
     queryFn: ({ signal }) => listCostPriceEvents(companyId, signal),
@@ -31,7 +32,7 @@ export function CostPriceEvents({ companyId }: { companyId: string }) {
               <p className="font-medium">
                 {e.kind === "selling"
                   ? (PRICE_LIST[Number(e.entity_key) - 1]?.name ?? "سعر بيع")
-                  : "تكلفة خامة"}
+                  : materials.data?.find(m => m.id === e.entity_key)?.name ?? (materials.isSuccess ? "خامة محذوفة" : "اسم الخامة غير متاح" )}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {e.direction === "increase" ? "زيادة" : "انخفاض"} · {formatDate(e.created_at)}

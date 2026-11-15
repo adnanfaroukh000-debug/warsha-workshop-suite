@@ -14,6 +14,27 @@ function fill(name: string, value: string) { fireEvent.change(screen.getByLabelT
 function submit() { const form = screen.getByLabelText("كلمة المرور", { exact: true }).closest("form"); if (!form) throw new Error("Missing form"); fireEvent.submit(form); }
 beforeEach(() => { vi.clearAllMocks(); vi.mocked(verifyRecoverySession).mockResolvedValue(true); vi.mocked(externalSupabase.auth.signUp).mockResolvedValue({ error: null } as never); vi.mocked(externalSupabase.auth.signInWithPassword).mockResolvedValue({ error: null } as never); vi.mocked(externalSupabase.auth.updateUser).mockResolvedValue({ error: null } as never); });
 afterEach(cleanup);
+it("mode changes reset visibility and eyes never authenticate", () => {
+  view(authRoute); fill("كلمة المرور", "fictional-only");
+  fireEvent.click(screen.getByRole("button", { name: "إظهار كلمة المرور" }));
+  expect(screen.getByLabelText("كلمة المرور", { exact: true })).toHaveAttribute("type", "text");
+  expect(externalSupabase.auth.signInWithPassword).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "حساب جديد" }));
+  expect(screen.getByLabelText("كلمة المرور", { exact: true })).toHaveAttribute("type", "password");
+  fill("تأكيد كلمة المرور", "fictional-only");
+  fireEvent.click(screen.getByRole("button", { name: "إظهار تأكيد كلمة المرور" }));
+  expect(screen.getByLabelText("تأكيد كلمة المرور")).toHaveAttribute("type", "text");
+  expect(screen.getByLabelText("كلمة المرور", { exact: true })).toHaveAttribute("type", "password");
+  expect(externalSupabase.auth.signUp).not.toHaveBeenCalled();
+});
+it("recovery eyes independently preserve values without updating user", async () => {
+  view(resetRoute); await screen.findByLabelText("كلمة المرور الجديدة");
+  fill("كلمة المرور الجديدة", "fictional-only");
+  fireEvent.click(screen.getByRole("button", { name: "إظهار كلمة المرور الجديدة" }));
+  expect(screen.getByLabelText("كلمة المرور الجديدة")).toHaveValue("fictional-only");
+  expect(screen.getByLabelText("تأكيد كلمة المرور")).toHaveAttribute("type", "password");
+  expect(externalSupabase.auth.updateUser).not.toHaveBeenCalled();
+});
 describe("password handlers with mock APIs only", () => {
   it("allows existing short login passwords without new-password restriction", async () => { view(authRoute); fill("البريد الإلكتروني", "fixture@example.invalid"); fill("كلمة المرور", "short"); submit(); await waitFor(() => expect(externalSupabase.auth.signInWithPassword).toHaveBeenCalledWith({ email: "fixture@example.invalid", password: "short" })); expect(externalSupabase.auth.signUp).not.toHaveBeenCalled(); });
   it.each(["short", "x".repeat(11)])("signup handler rejects %s without a request", async value => { view(authRoute); fireEvent.click(screen.getByRole("button", { name: "حساب جديد" })); fill("كلمة المرور", value); fill("تأكيد كلمة المرور", value); submit(); await screen.findByRole("alert"); expect(externalSupabase.auth.signUp).not.toHaveBeenCalled(); });

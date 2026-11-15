@@ -42,3 +42,5 @@ use the editor.
 - Session identity transitions centrally cancel/clear caches and remount drafts; async auth responses must carry a generation guard to prevent stale identity restoration.
 - Notification reads use per-company/user/effective-role query identities behind a lazy verified finance gate; only existing immutable events are notifications, with server-owned per-user cursors and snapshot-ID acknowledgements.
 - New-password UI shares a validation helper for signup/recovery confirmations; login has no new-password minimum, because existing credentials must remain usable and provider policy is enforced separately.
+- Password fields share a ref-forwarding visibility input with per-field remount state; toggles are non-submit buttons so visibility never triggers authentication.
+- Material deletion uses a follow-up versioned RPC under the existing company lock and checks every historical revision; immutable events/cursors survive unreferenced deletion with nullable-name display fallbacks.

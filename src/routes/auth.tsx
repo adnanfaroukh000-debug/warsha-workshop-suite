@@ -7,6 +7,7 @@ import { BrandMarkLight } from "@/components/app/brand";
 import { Field } from "@/components/app/fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { externalSupabase } from "@/integrations/external/client";
 import { useSession } from "@/lib/session";
 import { pageHead } from "@/lib/seo";
@@ -152,9 +153,10 @@ function AuthPage() {
                     htmlFor="auth-password"
                     hint={mode === "signup" ? NEW_PASSWORD_HINT : undefined}
                   >
-                    <Input
+                    <PasswordInput
+                      key={mode}
+                      visibilityLabel="كلمة المرور"
                       id="auth-password"
-                      type="password"
                       dir="ltr"
                       required
                       minLength={mode === "signup" ? NEW_PASSWORD_MIN_LENGTH : undefined}
@@ -168,7 +170,7 @@ function AuthPage() {
                 )}
                 {mode === "signup" && (
                   <Field label="تأكيد كلمة المرور" htmlFor="auth-confirm" hint={NEW_PASSWORD_HINT}>
-                    <Input id="auth-confirm" type="password" dir="ltr" required
+                    <PasswordInput visibilityLabel="تأكيد كلمة المرور" id="auth-confirm" dir="ltr" required
                       minLength={NEW_PASSWORD_MIN_LENGTH} autoComplete="new-password"
                       value={confirm} disabled={busy}
                       onChange={(e) => { setConfirm(e.target.value); setValidation(null); }}
