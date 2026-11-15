@@ -16,6 +16,7 @@ export type SessionStatus = "loading" | "signed_out" | "needs_verification" | "n
 
 type SessionState = {
   status: SessionStatus;
+  verificationStatus?: "checking" | "verified" | "retrying";
   user: User | null;
   email: string | null;
   memberships: Membership[];
@@ -24,6 +25,7 @@ type SessionState = {
   isRealOwner: boolean;
   selectCompany: (companyId: string) => void;
   refresh: () => Promise<void>;
+  refreshCompanyName: () => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -34,6 +36,7 @@ const COMPANY_KEY = "warsha-current-company";
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [status, setStatus] = useState<SessionStatus>("loading");
+  const [verificationStatus, setVerificationStatus] = useState<"checking" | "verified" | "retrying">("checking");
   const [email, setEmail] = useState<string | null>(null);
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [companyId, setCompanyId] = useState<string | null>(null);
@@ -43,6 +46,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const clear = useCallback(() => {
     generation.current += 1;
     void client.cancelQueries(); client.clear();
+    setVerificationStatus("checking");
     setEpoch((n) => n + 1);
   }, [client]);
 
@@ -138,6 +142,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (error) throw new Error("تعذّر تسجيل الخروج؛ حاول مجددًا");
   }, [clear]);
 
+  const refreshCompanyName = useCallback(async () => {
+    if (!current || !user) return;
+    const ticket = generation.current, company = current.company_id;
+    const { data, error } = await externalSupabase.from("companies").select("name").eq("id", company).single();
+    if (generation.current !== ticket) return;
+    if (error || !data || typeof data.name !== "string") throw new Error("تعذّر تحديث اسم الشركة");
+    setMemberships(rows => rows.map(row => row.company_id === company ? { ...row, company_name: data.name } : row));
+  }, [current, user]);
+
   useEffect(() => {
     if (status !== "ready" || !current || !user) return;
     const ticket = generation.current, company = current.company_id, uid = user.id;
@@ -149,12 +162,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       try {
         const result = await heartbeat(company);
         if (stopped || generation.current !== ticket) return;
-        if (result.user_id !== uid || result.company_id !== company) throw new Error("Identity mismatch");
+        if (result.user_id !== uid || result.company_id !== company) throw Object.assign(new Error("Identity mismatch"), { code: "IDENTITY_MISMATCH" });
         if (result.role !== current?.role || result.effective_role !== current?.effective_role || (revision !== undefined && result.membership_revision !== revision)) {
           await refresh(); // Only a real permission/revision transition clears drafts.
-        } else revision = result.membership_revision;
-      } catch {
-        if (!stopped && generation.current === ticket) { clear(); setMemberships([]); setStatus("error"); }
+        } else { revision = result.membership_revision; setVerificationStatus("verified"); }
+      } catch (error) {
+        if (!stopped && generation.current === ticket) {
+          const code = error && typeof error === "object" && "code" in error ? error.code : null;
+          if (["FORBIDDEN", "NOT_AUTHENTICATED", "IDENTITY_MISMATCH"].includes(String(code))) {
+            clear(); setMemberships([]); setStatus("error");
+          } else setVerificationStatus("retrying"); // Preserve drafts; next visible 45s check retries.
+        }
       } finally { inFlight = false; }
     }
     const timer = window.setInterval(() => void check(), 45_000);
@@ -167,6 +185,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const value: SessionState = {
     status,
+    verificationStatus,
     user,
     email,
     memberships,
@@ -175,6 +194,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     isRealOwner: current?.role === "owner",
     selectCompany,
     refresh,
+    refreshCompanyName,
     signOut,
   };
 

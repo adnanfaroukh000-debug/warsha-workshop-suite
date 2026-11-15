@@ -171,7 +171,7 @@ export function AppShell({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const { current, effectiveRole } = useSession();
+  const { current, effectiveRole, verificationStatus } = useSession();
   const perms = permissions(effectiveRole);
 
   return (
@@ -221,6 +221,7 @@ export function AppShell({
             </span>
           </div>
           <PreviewBanner />
+          {verificationStatus === "retrying" && <p role="status" className="border-t border-border px-4 py-2 text-sm text-muted-foreground sm:px-6">تعذّر التحقق من العضوية الآن؛ سنعيد المحاولة أثناء فتح الموقع. بياناتك غير المحفوظة باقية، وحالة الاتصال غير مؤكدة.</p>}
         </header>
 
         <main className="flex-1 px-4 py-8 sm:px-6 lg:px-10">

@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Field } from "@/components/app/fields";
 import { LoadingBlock, ErrorBlock } from "@/components/app/ui-bits";
 import { useSession } from "@/lib/session";
-import { inviteMember, listInvitations, revokeInvitation, setRolePreview } from "@/lib/warsha-api";
+import { inviteMember, listInvitations, revokeInvitation, setRolePreview, updateCompany } from "@/lib/warsha-api";
 import { ACTION_LABELS, approximatelyOnline, changeTeamMember, readTeam, teamKey, type TeamMember } from "@/lib/team-activity";
 import { ROLE_LABELS, type AppRole } from "@/lib/warsha-types";
 import { formatDateTime } from "@/lib/format";
@@ -21,6 +21,7 @@ export function OwnerTeam({ company, user, role }: { company: string; user: stri
   const members = useQuery({ queryKey: key, queryFn: ({ signal }) => readTeam(company, signal), retry: false, refetchInterval: 45_000, refetchIntervalInBackground: false, refetchOnWindowFocus: "always" });
   const invitations = useQuery({ queryKey: invitationsKey, queryFn: () => listInvitations(company), retry: false, refetchOnWindowFocus: "always" });
   const [email, setEmail] = useState(""), [inviteRole, setInviteRole] = useState<AppRole>("accountant");
+  const [companyName, setCompanyName] = useState(session.current?.company_name ?? "");
   const [target, setTarget] = useState<TeamMember | null>(null), [busy, setBusy] = useState(false), [message, setMessage] = useState("");
   const mounted = useRef(true), pending = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -41,7 +42,13 @@ export function OwnerTeam({ company, user, role }: { company: string; user: stri
       const failed = await reload();
       if (mounted.current) setMessage(failed ? `${success}؛ لكن تعذّر تحديث القائمة. أعد تحميلها دون تكرار العملية.` : success);
     } catch (error) {
-      if (mounted.current) setMessage(saved ? `${success}؛ تعذّر تحديث القائمة فقط.` : error instanceof Error ? error.message : "تعذّر إتمام الطلب");
+      if (mounted.current) {
+        if (!saved && error && typeof error === "object" && "code" in error && error.code === "CONFLICT") {
+          setTarget(null);
+          await reload();
+          if (mounted.current) setMessage("تغير السجل؛ حدّثنا القائمة. اختر الموظف وأكد اسمه مجددًا، دون تكرار تلقائي للعملية.");
+        } else setMessage(saved ? `${success}؛ تعذّر تحديث القائمة فقط.` : error instanceof Error ? error.message : "تعذّر إتمام الطلب");
+      }
     } finally { pending.current = false; if (mounted.current) setBusy(false); }
   }
   function invite(event: FormEvent) { event.preventDefault(); void write(() => inviteMember(company, email.trim(), inviteRole), "سُجّلت الدعوة، ولم تُرسل رسالة تلقائية", () => setEmail("")); }
@@ -51,6 +58,21 @@ export function OwnerTeam({ company, user, role }: { company: string; user: stri
   }
   const error = members.error ?? invitations.error;
   return <AppShell title="الفريق والصلاحيات" description="الوصول للشركة فقط؛ إلغاء الموظف لا يمس حسابه أو سجل الأعمال.">
+    <section className="mb-8 border-b border-border pb-6">
+      <h2 className="mb-3 font-bold">اسم الشركة</h2>
+      <form className="flex flex-wrap items-end gap-3" onSubmit={event => {
+        event.preventDefault();
+        void write(async () => {
+          await updateCompany(company, companyName.trim());
+          if (!mounted.current) return;
+          try { await session.refreshCompanyName(); }
+          catch { throw Object.assign(new Error("حُفظ اسم الشركة؛ تعذّر تحديث الاسم المعروض فقط. لا تكرر الحفظ."), { committed: true }); }
+        }, "حُفظ اسم الشركة");
+      }}>
+        <Field label="اسم الشركة" htmlFor="company-name"><Input id="company-name" required value={companyName} disabled={busy} onChange={event => setCompanyName(event.target.value)} /></Field>
+        <Button type="submit" disabled={busy || !companyName.trim()}>حفظ اسم الشركة</Button>
+      </form>
+    </section>
     <section className="mb-8 border-b border-border pb-6">
       <h2 className="mb-3 font-bold">دعوة موظف</h2>
       <p className="mb-4 text-sm text-muted-foreground">لا تُرسل رسالة دعوة تلقائيًا. شارك رابط التسجيل؛ الموظف ينشئ كلمة مروره ويؤكد بريده بنفسه. للاستبدال: ألغِ وصول الموظف القديم ثم ادعُ البديل بالدور المطلوب.</p>

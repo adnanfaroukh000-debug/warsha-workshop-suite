@@ -45,4 +45,4 @@ use the editor.
 - Password fields share a ref-forwarding visibility input with per-field remount state; toggles are non-submit buttons so visibility never triggers authentication.
 - Material deletion uses a follow-up versioned RPC under the existing company lock and checks every historical revision; immutable events/cursors survive unreferenced deletion with nullable-name display fallbacks.
 - Team RPCs serialize company before membership/invitation and preserve protected ownership; presence is server-owned and owner reads are lazy identity-scoped, to prevent tenant/role leaks.
-- Foreground session checks compare server membership revisions before refreshing; unchanged heartbeats must not remount drafts, and stale generations never restore permissions.
+- Foreground checks compare server revisions before refresh; unchanged checks preserve drafts, structured authorization/identity failures clear them, transient failures retain drafts with bounded visible retry, and stale generations never restore permissions.

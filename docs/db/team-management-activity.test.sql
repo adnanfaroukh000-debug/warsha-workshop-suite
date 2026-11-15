@@ -38,8 +38,42 @@ begin
  perform pg_temp.expect_error(format('select public.set_cost_material(%L,%L,''Blocked'',''piece'',1,0)',c,material),'FORBIDDEN');
  perform set_config('request.jwt.claim.sub',o::text,true);
  inv:=public.invite_member(c,'accountant@team.invalid','accountant');
+ execute 'reset role';
+ perform pg_temp.assert_true((select created_at>(select updated_at from public.company_members where company_id=c and user_id=a) from public.invitations where id=inv),'fresh invite uses clock timestamp after revocation within same transaction');
+ execute 'set local role authenticated';
  perform set_config('request.jwt.claim.sub',a::text,true); r:=public.bootstrap_session();
  perform pg_temp.assert_true(exists(select 1 from jsonb_array_elements(r->'memberships') m where m->>'company_id'=c::text and m->>'effective_role'='accountant'),'fresh deliberate invitation reactivates');
+ -- Stored address and current confirmed Auth address differ. Both pending invites
+ -- must be cancelled; a third old alias must fail the membership time guard later.
+ execute 'reset role';
+ update auth.users set email='new-address@team.invalid',email_confirmed_at=clock_timestamp() where id=a;
+ insert into public.invitations(company_id,email,role,invited_by,created_at) values
+ (c,'accountant@team.invalid','accountant',o,clock_timestamp()),
+ (c,'new-address@team.invalid','accountant',o,clock_timestamp()),
+ (c,'older-alias@team.invalid','accountant',o,clock_timestamp());
+ execute 'set local role authenticated'; perform set_config('request.jwt.claim.sub',o::text,true);
+ perform public.revoke_member(c,a);
+ execute 'reset role';
+ perform pg_temp.assert_true(not exists(select 1 from public.invitations where company_id=c and email in ('accountant@team.invalid','new-address@team.invalid') and status='pending'),'revocation cancels stored and current confirmed Auth email');
+ execute 'set local role authenticated'; perform set_config('request.jwt.claim.sub',a::text,true);
+ r:=public.bootstrap_session();
+ perform pg_temp.assert_true(not exists(select 1 from jsonb_array_elements(r->'memberships') m where m->>'company_id'=c::text),'changed confirmed email old invitation cannot reactivate');
+ execute 'reset role'; update auth.users set email='older-alias@team.invalid' where id=a;
+ execute 'set local role authenticated'; r:=public.bootstrap_session();
+ perform pg_temp.assert_true(not exists(select 1 from jsonb_array_elements(r->'memberships') m where m->>'company_id'=c::text),'old alias invitation before revocation rejected by time guard');
+ execute 'reset role';
+ update public.invitations set created_at=(select updated_at from public.company_members where company_id=c and user_id=a) where company_id=c and email='older-alias@team.invalid' and status='pending';
+ execute 'set local role authenticated'; r:=public.bootstrap_session();
+ perform pg_temp.assert_true(not exists(select 1 from jsonb_array_elements(r->'memberships') m where m->>'company_id'=c::text),'invitation exactly at inactive revision rejected');
+ execute 'reset role'; update auth.users set email='new-address@team.invalid' where id=a;
+ execute 'set local role authenticated'; perform set_config('request.jwt.claim.sub',o::text,true);
+ inv:=public.invite_member(c,'new-address@team.invalid','accountant');
+ perform set_config('request.jwt.claim.sub',a::text,true); r:=public.bootstrap_session();
+ perform pg_temp.assert_true(exists(select 1 from jsonb_array_elements(r->'memberships') m where m->>'company_id'=c::text and m->>'effective_role'='accountant'),'fresh post-revoke changed-address invitation accepted');
+ perform set_config('request.jwt.claim.sub',o::text,true);
+ inv:=public.invite_member(c,'susan@team.invalid','factory');
+ perform pg_temp.expect_error(format('select public.invite_member(%L,''bad space@team.invalid'',''factory'')',c),'INVALID_INPUT');
+ perform set_config('request.jwt.claim.sub',a::text,true);
  -- Server clock / no business heartbeat log / throttle.
  execute 'reset role'; select count(*) into n from public.audit_logs where company_id=c; execute 'set local role authenticated';
  r:=public.membership_heartbeat(c);
@@ -97,6 +131,8 @@ begin
  perform pg_temp.assert_true(r->'memberships'='[]'::jsonb,'stale inviter authority rejected after company lock');
  execute 'reset role'; update auth.users set banned_until=null where id=o; update auth.users set email_confirmed_at=null where id=newcomer; execute 'set local role authenticated';
  r:=public.bootstrap_session(); perform pg_temp.assert_true(r->>'email_verified'='false','unconfirmed cannot accept invitation');
+ execute 'reset role'; update auth.users set email_confirmed_at=clock_timestamp(),deleted_at=clock_timestamp() where id=newcomer; execute 'set local role authenticated';
+ r:=public.bootstrap_session(); perform pg_temp.assert_true(r->>'email_verified'='false' and r->'memberships'='[]'::jsonb,'deleted actor cannot accept invitation');
  execute 'reset role';
  perform pg_temp.assert_true(not has_function_privilege('anon','public.membership_heartbeat(uuid)','EXECUTE'),'anon heartbeat denied');
  perform pg_temp.assert_true(not has_function_privilege('anon','public.bootstrap_session()','EXECUTE'),'anon bootstrap denied');

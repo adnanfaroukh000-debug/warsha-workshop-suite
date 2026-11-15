@@ -65,7 +65,7 @@ it('hidden tab does not heartbeat and foreground failure closes private state',a
  const visibility=vi.spyOn(document,'visibilityState','get').mockReturnValue('hidden');
  render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
  await screen.findByText('ready:owner'); expect(heartbeat).not.toHaveBeenCalled();
- q.setQueryData(['finance'],42); vi.mocked(heartbeat).mockRejectedValue(new Error('Forbidden')); visibility.mockReturnValue('visible');
+ q.setQueryData(['finance'],42); vi.mocked(heartbeat).mockRejectedValue(Object.assign(new Error('Forbidden'),{code:'FORBIDDEN'})); visibility.mockReturnValue('visible');
  await act(async()=>{document.dispatchEvent(new Event('visibilitychange'));});
  expect(screen.getByText('error:')).toBeInTheDocument(); expect(q.getQueryData(['finance'])).toBeUndefined();
 });
@@ -76,4 +76,22 @@ it('late heartbeat after sign-out cannot restore identity',async()=>{
  await screen.findByText('ready:owner'); act(()=>auth.callback?.('SIGNED_OUT',null)); await screen.findByText('signed_out:');
  await act(async()=>{resolve?.({company_id:'c',user_id:'u',role:'owner',effective_role:'owner',membership_revision:'v2',server_time:''});});
  expect(screen.getByText('signed_out:')).toBeInTheDocument();
+});
+function VerificationDraft(){const s=useSession();return <><Draft/><span>{s.verificationStatus}</span></>;}
+it('transient failure preserves drafts/cache and retries visibly without bootstrap on unchanged recovery',async()=>{
+ const q=setupHeartbeat(); vi.mocked(heartbeat).mockRejectedValueOnce(new Error('network unavailable'));
+ const before=vi.mocked(bootstrapSession).mock.calls.length;
+ render(<QueryClientProvider client={q}><SessionProvider><VerificationDraft/></SessionProvider></QueryClientProvider>);
+ await screen.findByText('retrying');
+ const input=screen.getByLabelText('draft') as HTMLInputElement; input.value='unsaved'; q.setQueryData(['finance'],42);
+ await act(async()=>{window.dispatchEvent(new Event('focus'));}); expect(heartbeat).toHaveBeenCalledTimes(1);
+ vi.spyOn(Date,'now').mockReturnValue(Date.now()+45_001);
+ await act(async()=>{window.dispatchEvent(new Event('focus'));});
+ expect(screen.getByText('verified')).toBeInTheDocument(); expect(input.value).toBe('unsaved');
+ expect(q.getQueryData(['finance'])).toBe(42); expect(vi.mocked(bootstrapSession).mock.calls.length-before).toBe(1);
+});
+it.each(['NOT_AUTHENTICATED','IDENTITY_MISMATCH'])('structured %s clears private state',async(code)=>{
+ const q=setupHeartbeat(); vi.mocked(heartbeat).mockRejectedValue(Object.assign(new Error('denied'),{code}));
+ render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
+ await screen.findByText('error:'); expect(screen.getByLabelText('draft')).toHaveValue('');
 });

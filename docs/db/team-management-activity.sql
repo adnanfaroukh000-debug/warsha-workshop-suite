@@ -21,7 +21,7 @@ returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_email text := lower(btrim(coalesce(_email, ''))); v_id uuid;
 begin
   perform public._team_lock(_company);
-  if v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
+  if v_email !~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$' then
     perform public._fail('INVALID_INPUT', 'البريد الإلكتروني غير صالح');
   end if;
   if _role is null or _role = 'owner' then
@@ -33,7 +33,7 @@ begin
   if exists (select 1 from public.invitations where company_id = _company and email = v_email and status = 'pending') then
     perform public._fail('ALREADY_INVITED', 'توجد دعوة معلّقة لهذا البريد بالفعل');
   end if;
-  insert into public.invitations(company_id, email, role, invited_by) values (_company, v_email, _role, auth.uid()) returning id into v_id;
+  insert into public.invitations(company_id, email, role, invited_by, created_at) values (_company, v_email, _role, auth.uid(), clock_timestamp()) returning id into v_id;
   perform public._audit(_company, 'invitation.created', 'invitation', v_id::text, jsonb_build_object('email', v_email, 'role', _role));
   return v_id;
 end $$;
@@ -79,7 +79,8 @@ begin
   select * into v_member from public.company_members where company_id = _company and user_id = _user for update;
   if not found then perform public._fail('NOT_FOUND', 'العضو غير موجود'); end if;
   if v_member.role = 'owner' or _user=(select owner_user_id from public.companies where id=_company) then perform public._fail('OWNER_PROTECTED', 'لا يمكن إلغاء عضوية المالك'); end if;
-  update public.invitations set status='revoked' where company_id=_company and email=lower(v_member.email) and status='pending';
+  update public.invitations set status='revoked' where company_id=_company and status='pending'
+    and (lower(email)=lower(v_member.email) or lower(email)=(select lower(u.email) from auth.users u where u.id=_user));
   update public.company_members set active = false, updated_at = clock_timestamp() where id = v_member.id;
   perform public._audit(_company, 'member.revoked', 'member', _user::text, jsonb_build_object('email', v_member.email, 'role', v_member.role));
 end $$;
@@ -149,6 +150,9 @@ begin
        and u.email_confirmed_at is not null and u.deleted_at is null and not coalesce(u.is_anonymous,false) and (u.banned_until is null or u.banned_until<=clock_timestamp())) then continue; end if;
     perform 1 from public.company_members where company_id=inv.company_id and user_id=v_uid for update;
     if exists(select 1 from public.company_members where company_id=inv.company_id and user_id=v_uid and (role='owner' or active)) then continue; end if;
+    -- An old email alias may become the confirmed address later. Only a deliberate
+    -- invitation strictly newer than the inactive membership revision can reactivate it.
+    if exists(select 1 from public.company_members where company_id=inv.company_id and user_id=v_uid and not active and inv.created_at<=updated_at) then continue; end if;
     if v_uid=(select owner_user_id from public.companies where id=inv.company_id) then continue; end if;
     insert into public.company_members(company_id,user_id,email,role) values(inv.company_id,v_uid,v_email,inv.role)
     on conflict(company_id,user_id) do update set role=excluded.role,active=true,email=excluded.email,preview_role=null,updated_at=clock_timestamp();

@@ -30,13 +30,19 @@ export async function heartbeat(company: string): Promise<Heartbeat> {
   // Do not manufacture presence or call bootstrap (which may accept an invitation).
   if (error?.code === "PGRST202") {
     const { data: identity, error: identityError } = await externalSupabase.auth.getUser();
-    if (identityError || !identity.user) throw safeError({ hint: "FORBIDDEN" });
+    if (identityError) {
+      if ([401, 403].includes(identityError.status ?? 0)) throw safeError({ hint: "NOT_AUTHENTICATED" });
+      throw safeError(identityError);
+    }
+    if (!identity.user) throw safeError({ hint: "NOT_AUTHENTICATED" });
     const { data: m, error: readError } = await externalSupabase.from("company_members").select("company_id,user_id,role,preview_role,updated_at,active").eq("company_id", company).eq("user_id", identity.user.id).maybeSingle();
-    if (readError || !m?.active) throw safeError({ hint: "FORBIDDEN" });
+    if (readError) throw safeError(readError);
+    if (!m?.active) throw safeError({ hint: "FORBIDDEN" });
     return { company_id: company, user_id: m.user_id, role: m.role, effective_role: m.role === "owner" ? m.preview_role ?? m.role : m.role, membership_revision: m.updated_at, server_time: "" };
   }
   if (error) throw safeError(error);
-  if (!data || data.company_id !== company || typeof data.user_id !== "string" || typeof data.membership_revision !== "string" || !["owner", "accountant", "warehouse", "factory"].includes(data.effective_role)) throw new Error("تعذّر التحقق من العضوية");
+  if (data && data.company_id !== company) throw Object.assign(new Error("تعذّر التحقق من الهوية"), { code: "IDENTITY_MISMATCH" });
+  if (!data || typeof data.user_id !== "string" || typeof data.membership_revision !== "string" || !["owner", "accountant", "warehouse", "factory"].includes(data.effective_role)) throw new Error("تعذّر التحقق من العضوية");
   return data as Heartbeat;
 }
 export async function changeTeamMember(company: string, member: TeamMember, role: AppRole | null) {

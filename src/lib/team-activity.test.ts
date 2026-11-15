@@ -27,3 +27,8 @@ it("missing pending heartbeat uses verified self read only and ignores employee 
   expect(eq).toHaveBeenCalledWith("company_id", "c");
   expect(eq).toHaveBeenCalledWith("user_id", "u");
 });
+it('missing RPC fallback does not classify transient identity lookup as revocation',async()=>{
+ vi.mocked(externalSupabase.rpc).mockResolvedValue({data:null,error:{code:'PGRST202'}} as never);
+ vi.mocked(externalSupabase.auth.getUser).mockResolvedValue({data:{user:null},error:{status:503,message:'unavailable'}} as never);
+ await expect(heartbeat('c')).rejects.not.toHaveProperty('code','FORBIDDEN');
+});

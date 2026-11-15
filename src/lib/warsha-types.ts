@@ -177,14 +177,14 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   owner: "المالك",
   accountant: "محاسب",
   warehouse: "أمين مخزن",
-  factory: "مدير إنتاج",
+  factory: "عامل مصنع",
 };
 
 export const ROLE_DESCRIPTIONS: Record<AppRole, string> = {
   owner: "كل الصلاحيات: المالية والمخزون والإنتاج والفريق والتدقيق",
   accountant: "المالية والتكاليف والتوريد والمبيعات والتقارير",
   warehouse: "الكميات وتعريف الخامات والصرف وحركات المخزون — بلا أي بيانات مالية",
-  factory: "أوامر التشغيل فقط — بلا أي بيانات مالية",
+  factory: "حساب العامل وحالة نشاطه فقط حاليًا — بلا أسعار أو تكاليف أو إدارة فريق",
 };
 
 export const MOVEMENT_LABELS: Record<MovementKind, string> = {

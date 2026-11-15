@@ -1,4 +1,9 @@
-# Current request: owner team management + approximate presence + business activity (preview only)
+# Current review follow-up (preview only; no hosted operations)
+- [x] Fix changed-email/old-alias invitation reactivation, transient heartbeat recovery, stale revocation confirmation, owner rename and worker label
+- [x] 20 focused tests PASS; full 170 tests/25 files PASS; fresh isolated PostgreSQL team + costing + notifications + deletion rollback suites PASS; intercepted desktop/390px conflict/rename/transient draft QA PASS; automatic harness build OK
+- External team SQL remains PENDING root review/application; no hosted operations, real employees/credentials/material changes, uploads or publication; true two-session contention remains unverified
+
+# Previous request: owner team management + approximate presence + business activity (preview only)
 - [x] Harden team/bootstrap/preview contracts, server-owned presence and owner activity reads in additive review-only SQL + rollback tests; no hosted operations
 - [x] Owner-only lazy team UI, named revocation, deliberate re-invitation, role conflicts and honest readback states
 - [x] Visible-page membership revalidation without resetting unchanged drafts; worker account landing; human costing activity labels
