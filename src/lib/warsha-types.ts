@@ -16,6 +16,7 @@ export type Membership = {
   role: AppRole;
   preview_role: AppRole | null;
   effective_role: AppRole;
+  membership_revision?: string;
 };
 
 export type BootstrapResult = {

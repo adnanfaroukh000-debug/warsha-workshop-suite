@@ -23,4 +23,12 @@ describe("owner-only protected pages", () => {
     expect(listInvitations).not.toHaveBeenCalled();
     expect(listAuditLogs).not.toHaveBeenCalled();
   });
+  it.each(["loading", "needs_verification", "signed_out", "no_membership", "error"])("denies %s before any owner query", status => {
+    vi.mocked(useSession).mockReturnValue({ status, effectiveRole: "owner", current: { company_id: "c" }, user: { id: "u" } } as ReturnType<typeof useSession>);
+    const Component = team.options.component;
+    if (!Component) throw new Error("Missing page");
+    render(<Component />);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(listMembers).not.toHaveBeenCalled();
+  });
 });

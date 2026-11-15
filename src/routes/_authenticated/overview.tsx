@@ -29,9 +29,11 @@ function Overview() {
           />
         </Suspense>
       ) : (
-        <p role="alert">
-          أداة التسعير والتكلفة متاحة للمالك والمحاسب فقط. عضويتك محفوظة دون إتاحة البيانات المالية.
-        </p>
+        <section className="space-y-3">
+          <h2 className="font-bold">حساب الموظف</h2>
+          <p>أهلًا {current?.company_name ? `بك في ${current.company_name}` : "بك"}. عضويتك نشطة بدور {effectiveRole === "factory" ? "عامل مصنع" : "أمين مخزن"}.</p>
+          <p className="text-sm text-muted-foreground">الأسعار والتكاليف وإدارة الفريق غير متاحة لهذا الدور. لا توجد عمليات عمل مفعّلة لهذا الحساب في أداة التكلفة الحالية.</p>
+        </section>
       )}
     </AppShell>
   );

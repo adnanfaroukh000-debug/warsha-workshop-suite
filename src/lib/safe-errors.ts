@@ -7,7 +7,11 @@ const messages: Record<string, string> = {
   INSUFFICIENT_STOCK: "الكمية المتاحة لا تكفي",
   IMMUTABLE: "هذا السجل محفوظ ولا يقبل التعديل",
   MATERIAL_REFERENCED: "الخامة مرتبطة بتكاليف محفوظة؛ يمكنك تصحيح الاسم أو السعر أو إضافة خامة جديدة",
-  NOT_FOUND: "الخامة غير موجودة؛ حدّث القائمة",
+  NOT_FOUND: "السجل غير موجود؛ حدّث القائمة",
+  OWNER_PROTECTED: "لا يمكن إلغاء وصول المالك أو تغيير دوره",
+  INVALID_ROLE: "لا يمكن منح دور المالك للموظفين",
+  ALREADY_MEMBER: "هذا البريد عضو نشط بالفعل",
+  ALREADY_INVITED: "توجد دعوة معلّقة لهذا البريد بالفعل",
 };
 export function safeError(error: unknown): Error & { code?: string } {
   const hint = error && typeof error === "object" && "hint" in error ? error.hint : undefined;

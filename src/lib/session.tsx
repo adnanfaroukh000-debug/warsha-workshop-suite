@@ -10,6 +10,7 @@ import type { User } from "@supabase/supabase-js";
 import { externalSupabase } from "@/integrations/external/client";
 import { bootstrapSession } from "@/lib/warsha-api";
 import type { AppRole, Membership } from "@/lib/warsha-types";
+import { heartbeat } from "@/lib/team-activity";
 
 export type SessionStatus = "loading" | "signed_out" | "needs_verification" | "no_membership" | "error" | "ready";
 
@@ -136,6 +137,33 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const { error } = await externalSupabase.auth.signOut();
     if (error) throw new Error("تعذّر تسجيل الخروج؛ حاول مجددًا");
   }, [clear]);
+
+  useEffect(() => {
+    if (status !== "ready" || !current || !user) return;
+    const ticket = generation.current, company = current.company_id, uid = user.id;
+    let stopped = false, inFlight = false, lastStarted = -Infinity;
+    let revision = current.membership_revision;
+    async function check() {
+      if (document.visibilityState !== "visible" || stopped || inFlight || Date.now() - lastStarted < 45_000) return;
+      lastStarted = Date.now(); inFlight = true;
+      try {
+        const result = await heartbeat(company);
+        if (stopped || generation.current !== ticket) return;
+        if (result.user_id !== uid || result.company_id !== company) throw new Error("Identity mismatch");
+        if (result.role !== current?.role || result.effective_role !== current?.effective_role || (revision !== undefined && result.membership_revision !== revision)) {
+          await refresh(); // Only a real permission/revision transition clears drafts.
+        } else revision = result.membership_revision;
+      } catch {
+        if (!stopped && generation.current === ticket) { clear(); setMemberships([]); setStatus("error"); }
+      } finally { inFlight = false; }
+    }
+    const timer = window.setInterval(() => void check(), 45_000);
+    const foreground = () => void check();
+    document.addEventListener("visibilitychange", foreground);
+    window.addEventListener("focus", foreground);
+    void check();
+    return () => { stopped = true; window.clearInterval(timer); document.removeEventListener("visibilitychange", foreground); window.removeEventListener("focus", foreground); };
+  }, [status, current, user, refresh, clear]);
 
   const value: SessionState = {
     status,

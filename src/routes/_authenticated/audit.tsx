@@ -10,6 +10,7 @@ import { formatDateTime } from "@/lib/format";
 import { pageHead } from "@/lib/seo";
 import { useCompany, useSession } from "@/lib/session";
 import { listAuditLogs } from "@/lib/warsha-api";
+import { ACTION_LABELS as COSTING_ACTION_LABELS } from "@/lib/team-activity";
 
 export const Route = createFileRoute("/_authenticated/audit")({
   head: () => pageHead("سجل التدقيق", "كل إجراء مسجل باسم من قام به — سجل لا يُعدّل ولا يُحذف."),
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/_authenticated/audit")({
 });
 
 const ACTION_LABELS: Record<string, string> = {
+  ...COSTING_ACTION_LABELS,
   "owner.initialized": "تهيئة حساب المالك",
   "company.renamed": "إعادة تسمية الشركة",
   "invitation.created": "إنشاء دعوة",
@@ -47,9 +49,10 @@ function AuditPage() {
 
 function OwnerAuditPage() {
   const { companyId } = useCompany();
+  const { user, effectiveRole } = useSession();
   const [search, setSearch] = useState("");
 
-  const logs = useQuery({ queryKey: ["audit", companyId], queryFn: () => listAuditLogs(companyId) });
+  const logs = useQuery({ queryKey: ["audit", companyId, user?.id, effectiveRole], queryFn: () => listAuditLogs(companyId) });
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

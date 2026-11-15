@@ -4,11 +4,13 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { SessionProvider, useSession } from './session';
 import { bootstrapSession } from './warsha-api';
 import type { BootstrapResult } from './warsha-types';
+import { heartbeat } from './team-activity';
 const auth=vi.hoisted(()=>({ callback: undefined as undefined | ((event:string,session:unknown)=>void) }));
 vi.mock('@/integrations/external/client',()=>({externalSupabase:{auth:{getSession:vi.fn(async()=>({data:{session:{user:{id:'u'}}}})),onAuthStateChange:vi.fn((cb)=>{auth.callback=cb;return {data:{subscription:{unsubscribe:vi.fn()}}};}),signOut:vi.fn(async()=>({error:null}))}}}));
 vi.mock('./warsha-api',()=>({bootstrapSession:vi.fn()}));
+vi.mock('./team-activity',()=>({heartbeat:vi.fn()}));
 function Probe(){const s=useSession();return <div>{s.status}:{s.memberships.length}</div>;}
-afterEach(cleanup);
+afterEach(()=>{ cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 it('discards stale bootstrap after logout and clears sensitive cache',async()=>{
  let resolve: ((v:BootstrapResult)=>void)|undefined;
  vi.mocked(bootstrapSession).mockImplementation(()=>new Promise(r=>{resolve=r;}));
@@ -26,4 +28,52 @@ it('does not mislabel failed membership lookup as an uninvited account',async()=
  render(<QueryClientProvider client={new QueryClient()}><SessionProvider><Probe/></SessionProvider></QueryClientProvider>);
  expect(await screen.findByText('error:0')).toBeInTheDocument();
  expect(screen.queryByText('no_membership:0')).not.toBeInTheDocument();
+});
+const boot: BootstrapResult = {email_verified:true,email:'synthetic@fixture.invalid',memberships:[{company_id:'c',company_name:'C',is_demo:false,role:'owner',preview_role:null,effective_role:'owner',membership_revision:'v1'}]};
+function Draft(){const s=useSession();return <div>{s.status}:{s.effectiveRole}<input aria-label="draft" defaultValue="" /></div>;}
+function setupHeartbeat(){
+ vi.mocked(heartbeat).mockClear();
+ vi.mocked(bootstrapSession).mockResolvedValue(boot);
+ vi.mocked(heartbeat).mockResolvedValue({company_id:'c',user_id:'u',role:'owner',effective_role:'owner',membership_revision:'v1',server_time:'2026-11-15T18:00:00Z'});
+ vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
+ return new QueryClient();
+}
+it('unchanged successful foreground heartbeat retains drafts and cache without bootstrap refresh',async()=>{
+ const q=setupHeartbeat(); const before=vi.mocked(bootstrapSession).mock.calls.length;
+ render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
+ await screen.findByText('ready:owner'); await waitFor(()=>expect(heartbeat).toHaveBeenCalled());
+ const input=screen.getByLabelText('draft') as HTMLInputElement; input.value='keep me'; q.setQueryData(['private'],42);
+ const later=Date.now()+45_001; vi.spyOn(Date,'now').mockReturnValue(later);
+ await act(async()=>{window.dispatchEvent(new Event('focus'));});
+ expect(heartbeat).toHaveBeenCalledTimes(2);
+ expect(input.value).toBe('keep me'); expect(q.getQueryData(['private'])).toBe(42);
+ expect(vi.mocked(bootstrapSession).mock.calls.length-before).toBe(1);
+});
+it('real role transition refreshes membership and clears old finance/drafts',async()=>{
+ const q=setupHeartbeat();
+ render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
+ await screen.findByText('ready:owner'); await waitFor(()=>expect(heartbeat).toHaveBeenCalled());
+ (screen.getByLabelText('draft') as HTMLInputElement).value='private draft'; q.setQueryData(['finance'],42);
+ vi.mocked(heartbeat).mockResolvedValue({company_id:'c',user_id:'u',role:'factory',effective_role:'factory',membership_revision:'v2',server_time:''});
+ vi.mocked(bootstrapSession).mockResolvedValue({...boot,memberships:[{company_id:'c',company_name:'C',is_demo:false,preview_role:null,role:'factory',effective_role:'factory',membership_revision:'v2'}]});
+ const later=Date.now()+45_001; vi.spyOn(Date,'now').mockReturnValue(later);
+ await act(async()=>{window.dispatchEvent(new Event('focus'));});
+ expect(screen.getByText('ready:factory')).toBeInTheDocument(); expect(q.getQueryData(['finance'])).toBeUndefined(); expect(screen.getByLabelText('draft')).toHaveValue('');
+});
+it('hidden tab does not heartbeat and foreground failure closes private state',async()=>{
+ const q=setupHeartbeat(); vi.mocked(heartbeat).mockClear();
+ const visibility=vi.spyOn(document,'visibilityState','get').mockReturnValue('hidden');
+ render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
+ await screen.findByText('ready:owner'); expect(heartbeat).not.toHaveBeenCalled();
+ q.setQueryData(['finance'],42); vi.mocked(heartbeat).mockRejectedValue(new Error('Forbidden')); visibility.mockReturnValue('visible');
+ await act(async()=>{document.dispatchEvent(new Event('visibilitychange'));});
+ expect(screen.getByText('error:')).toBeInTheDocument(); expect(q.getQueryData(['finance'])).toBeUndefined();
+});
+it('late heartbeat after sign-out cannot restore identity',async()=>{
+ const q=setupHeartbeat(); let resolve: ((value:Awaited<ReturnType<typeof heartbeat>>)=>void)|undefined;
+ vi.mocked(heartbeat).mockImplementation(()=>new Promise(r=>{resolve=r;}));
+ render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
+ await screen.findByText('ready:owner'); act(()=>auth.callback?.('SIGNED_OUT',null)); await screen.findByText('signed_out:');
+ await act(async()=>{resolve?.({company_id:'c',user_id:'u',role:'owner',effective_role:'owner',membership_revision:'v2',server_time:''});});
+ expect(screen.getByText('signed_out:')).toBeInTheDocument();
 });

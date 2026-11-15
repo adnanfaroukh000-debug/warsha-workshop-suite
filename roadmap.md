@@ -1,4 +1,11 @@
-# Current request: material deletion + password visibility (preview only)
+# Current request: owner team management + approximate presence + business activity (preview only)
+- [x] Harden team/bootstrap/preview contracts, server-owned presence and owner activity reads in additive review-only SQL + rollback tests; no hosted operations
+- [x] Owner-only lazy team UI, named revocation, deliberate re-invitation, role conflicts and honest readback states
+- [x] Visible-page membership revalidation without resetting unchanged drafts; worker account landing; human costing activity labels
+- [x] 165 tests/25 files PASS; fresh local PostgreSQL 17 team+costing+notification+deletion rollback suites PASS; intercepted owner/accountant/factory/warehouse desktop/390px QA PASS, no overflow/page errors; dependency audit clean 587 packages; automatic harness OK
+- External migration PENDING root review/application; no real employee invitations, member changes, credentials, material deletion, outbound messages or publication
+
+# Previous request: material deletion + password visibility (preview only)
 - [x] Finish local-only «مسح الخانات» for version-zero draft; preserve UUID/search/saved rows; 35 affected tests PASS across 4 files, including one focused no-request local-clear test; harness build/typecheck OK; SQL body byte-identical to 691918ee
 - [x] Clarification: selected saved material has «مسح الخامة» alongside Save; exact captured ID/version/name, cancel retains edits, identity switch cancels target, no global clear; 146 tests PASS, desktop/390px mocked QA and harness OK
 - [x] Version-checked unreferenced deletion UI/RPC reference + historical guards and local rollback tests
