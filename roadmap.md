@@ -1,15 +1,20 @@
-# Current PDF activation review (no hosted operations / no publication)
+# Current PDF documentation finalization (root activated; no agent hosted operations / no publication)
+- [x] Record root's actual external MCP application on Cairo2026-11-15 as reviewed_pdf_price_and_declared_cost_import: exact 9a1274 executable body unchanged in b4ce28d; SQL HEADER ONLY ALREADY APPLIED / DO NOT REAPPLY.
+- [x] Record root's actual PDF + costing/notifications/deletion/team rollback suites PASS, fixtures rolled back; business counts unchanged companies1/memberships1/invitations0/sellingoverrides0/materials0/recipes0/events0/readcursors0/audit3; custompieces0/declaredcostrevisions0/pdfbatches0/no fixture companies; AIadmissions1 only, blocks0, fictional fixture hash in architecture evidence.
+- [x] Record live external-owner same-origin fictional two-page AI extraction all4 rows correct, zero/unknown/reversed columns preserved; review3 rows with Chair17 previous954→145.50 and unknown cost→101.25, missing row excluded; final Save NOT clicked, closed without save. Original26 prices unchanged; history entrypoint present/events empty. Root's local proof only, no uploads.
+- [x] Record root's persisted AI context OFF and actual RLS/ACL/advisor42 warnings +2 INFO +existing leaked-password warning; no new anon exposure found, no zero-warning claim. No tests repeated, hosted operations, app changes, settings changes, AI calls or publication in this docs-only finish.
+- Actual business-save browser E2E, employee flows, cross-device/two-session concurrency and live quota-denial remain unverified; root supplied live authorization/quota/AI review/cancel evidence only.
 - [x] Final focused fix: 30-second bounded PDF validation with stalled-parse test and plain financial-read retry message; 15 backend tests PASS, harness build OK; external SQL byte-identical to 9a1274, settings unchanged. Timer race is not hard CPU/memory isolation.
 - [x] Bounded server lifecycle, early abort and deep boundary tests
 - [x] Immutable confirmation, exact retry and row inclusion tests
 - [x] Honest catalog totals/images/default-price/privacy copy and quota indexes
-- [x] 217 tests PASS; harness OK; full local SQL chain + five rollback suites PASS; desktop/mobile both entrypoints four-row review/cancel PASS; root-reported privacy OFF documented, no builder settings changes. External activation still pending root.
+- [x] Prior 217 tests PASS; harness OK; full local SQL chain + five rollback suites PASS; desktop/mobile both entrypoints four-row review/cancel PASS; root-reported privacy OFF documented, no builder settings changes. External activation subsequently completed by root above; later15 affected backend tests are not a full218 run.
 
 # Current PDF + AI import (preview only)
 - [x] Shared finance-only PDF analysis/review/explicit atomic confirmation
 - [x] Tenant custom catalog, declared costs, immutable receipts/idempotency/admission SQL and rollback tests
 - [x] External-token server authorization, strict PDF/model validation, actual synthetic gateway check
-- [x] 200 tests PASS; full local SQL chain + five rollback suites PASS; mocked four-role desktop/mobile both entrypoints PASS; actual synthetic Astra Responses PDF extraction PASS; dependency audit clean. External SQL activation and real-user E2E remain pending; no hosted business writes/publication
+- [x] Prior200 tests PASS; full local SQL chain + five rollback suites PASS; mocked four-role desktop/mobile both entrypoints PASS; actual synthetic Astra Responses PDF extraction PASS; dependency audit clean. External SQL and live-owner analyze/review/cancel subsequently verified by root above; actual business-save E2E remains unverified, no agent hosted business writes/publication.
 
 # Current documentation finish (no agent hosted operations or publication)
 - [x] Record root's exact d7b400adc75b4f9677ae094ec692b5c61896ad09 external SQL application via MCP, Cairo 2026-11-15, migration owner_team_management_presence_and_activity; SQL HEADER ONLY marked ALREADY APPLIED / DO NOT REAPPLY, executable body preserved byte-for-byte

@@ -1,4 +1,9 @@
--- PENDING USER REVIEW / NOT APPLIED. External backend only; DO NOT run on inherited DB.
+-- ALREADY APPLIED / DO NOT REAPPLY. External backend only; DO NOT run on inherited DB.
+-- Root reports successful actual external MCP application on Cairo 2026-11-15:
+-- migration reviewed_pdf_price_and_declared_cost_import, exact reviewed 9a12743607f7b08f981709580a5319de2078c6a1 body,
+-- verified unchanged in b4ce28d89b1fde9a2713c492984c53df5b1545a8; executable body preserved below.
+-- Root reports exact PDF rollback suite plus costing/notifications/deletion/team suites PASS; all fixtures rolled back.
+-- Live owner fictional PDF analysis/review/cancel verified by root; no business import/save. See architecture evidence/limits.
 -- Requires all already-applied core, costing, fictional prices, notifications, deletion, team references.
 -- No PDF storage, no ERP seeds; original 26 metadata and baseline remain immutable.
 create table public.custom_pieces (
