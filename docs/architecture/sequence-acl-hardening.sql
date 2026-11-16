@@ -1,9 +1,11 @@
--- REVIEW ONLY / PENDING ROOT APPLICATION to the dedicated external backend.
--- Audit date: 2026-11-16 (Cairo). Never apply to the inherited Lovable database.
--- Follow-up only: do not reapply historical migrations.
+-- ALREADY APPLIED / DO NOT REAPPLY. Root applied to the actual dedicated external backend.
+-- Audit/application date: 2026-11-17 (Cairo); recorded version 20261116225949 (UTC).
+-- Root used apply_migration: restrict_public_identity_sequence_privileges.
+-- Exact reviewed executable body from 7ba749c8c88a27dcbbc207733052472cf12835c3 preserved.
+-- Never apply to the inherited Lovable database or reapply historical migrations.
 -- Only four named identity-sequence ACLs change; no default privileges change.
 -- No nextval/setval, identity restart, table/function grants or data writes.
--- Run as postgres (the audited owner), with transaction support.
+-- Applied as the audited owner; retained below for history, not execution.
 begin;
 
 do $preflight$

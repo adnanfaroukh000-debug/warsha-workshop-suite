@@ -1,0 +1,32 @@
+# Narrow identity-sequence least-privilege audit — Cairo 2026-11-17
+
+## Supplied pre-application live evidence (root, not re-queried by builder)
+- Exactly four public postgres-owned identity sequences: `audit_logs_id_seq`, `cost_price_events_id_seq`, `sales_sale_no_seq`, `work_orders_order_no_seq`.
+- Each grants postgres, anon, authenticated and service_role `rwU` (SELECT, UPDATE, USAGE); no PUBLIC grant. anon/authenticated/service_role have no role memberships. Client table ACLs already forbid direct writes.
+- Direct consumers `_audit`, `_costing_price_event`, `commit_pdf_price_import`, `create_work_order`, `record_sale` are postgres-owned SECURITY DEFINER. Seven invoker helpers do not consume these sequences.
+- Finding: excessive sequence ACL, **not proof of an exposed REST exploit**. No exploit, data compromise, zero-warning or complete-security claim.
+
+## Applied follow-up — root application, no builder hosted operations
+- Root application reference: `docs/architecture/sequence-acl-hardening.sql`. It validates the four named postgres-owned identity objects, then revokes ALL sequence privileges from PUBLIC, anon and authenticated in one transaction. PUBLIC revocation is explicit defense in depth despite no current grant.
+- No grant to postgres/service_role is removed or replaced. No sequence allocation/reset, ownership/default-ACL/table/function changes, historical migration edits, history edits or business data writes. Definer writers retain owner privileges; existing authorization guards remain authoritative.
+- No broad `ALTER DEFAULT PRIVILEGES` is included. Future-sequence hardening is reasonable only after a separate review of object-creator roles and legitimate consumers; defaults affect future objects, not these four existing ACLs. That is outside this patch.
+- **ALREADY APPLIED / DO NOT REAPPLY:** root applied the exact reviewed reference from `7ba749c8c88a27dcbbc207733052472cf12835c3` to the actual dedicated external backend via `apply_migration`, name `restrict_public_identity_sequence_privileges`, recorded version `20261116225949` (UTC), Cairo date **2026-11-17**. This corrects the earlier report's incorrect Cairo Nov16 date. Builder changes only SQL header comments here; the entire executable body remains byte-identical. No earlier historical SQL is changed.
+
+## Focused verification and limits
+- `docs/architecture/sequence-acl-hardening.test.sql`: post-patch effective USAGE/SELECT/UPDATE false for anon/authenticated on all four exact objects; all three true for postgres/service_role; no PUBLIC ACL. Catalog inspection also verifies the exact four audited identity objects.
+- Within a rollback transaction, a new collision-protected disposable schema contains identity tables, a guarded postgres-owned SECURITY DEFINER writer and definer audit trigger. Anonymous and missing-identity calls fail with SQLSTATE42501; direct anon/authenticated nextval/currval/setval/sequence SELECT and table INSERT fail. A synthetic authorized authenticated call creates exactly one row and one audit row as postgres despite caller sequence denial. service_role can still advance only the disposable sequences. Rollback removes all disposable objects.
+- **Never nextval/setval on real sequences:** these changes do not roll back. The external-safe verification advances only newly created disposable sequences; existing sequence state is inspected only through catalogs.
+- `docs/architecture/sequence-acl-hardening.local.test.sql`: LOCAL ONLY setup in an empty disposable PostgreSQL17 database, reproducing the supplied ACLs without production data. Applies this new reference twice to check idempotency, runs the verification, and compares exact retained ACL entries plus unrelated sequence/table/function/default ACLs and sequence attributes/state. Checks disposable rollback cleanup. This setup must never run on either hosted backend.
+- Prior focused local SQL checks PASS; retained as earlier evidence, not repeated in this documentation completion. Actual application RPCs were not invoked: disposable definer behavior is mechanism-level evidence, not actual business-save browser E2E.
+
+## Root-reported external post-application verification
+All evidence below was supplied by root; builder did not re-run hosted queries or suites.
+- Exact committed `sequence-acl-hardening.test.sql` PASS in one rollback transaction, without exception. Protected synthetic postgres-owned SECURITY DEFINER writer and audit trigger succeeded for the synthetic authenticated identity; unauthorized/missing-identity calls and direct client sequence operations rejected. service_role retained access on disposable sequences only. This is mechanism-level testing, not actual business-save browser E2E.
+- Follow-up confirmed `sequence_acl_disposable` schema absent after rollback.
+- Direct `has_sequence_privilege` checks: SELECT/USAGE/UPDATE all false for anon and authenticated on each of the four production sequences, all true for postgres and service_role.
+- Before/after real sequence states, public function-definition+ACL fingerprint, public table ACL+RLS fingerprint and default ACL fingerprint all unchanged. Only the intended four sequence ACLs differ. No business data writes or real sequence advancement/reset.
+- Post security advisors retain the known baseline:42 guarded authenticated-definer WARN,2 intentional RLS/no-policy INFO on private AI quota tables with no client ACL,1 existing leaked-password-protection warning. Health lints empty. No zero-warning, exploit or unhackable claim.
+
+## Source sync and publication
+- Root independently fetched the GitHub files at exact `7ba749c8c88a27dcbbc207733052472cf12835c3`, confirming source delivery of the narrow patch. This documentation completion starts from that checkout and is saved as a normal commit; final SHA is returned in chat. Root will independently verify final branch-head sync after this commit; no premature final-sync claim or builder fetch/push/history rewriting.
+- This completion changes only the new audit report (renamed to `docs/architecture/sequence-acl-audit-2026-11-17.md`), SQL header comments and roadmap. `git diff --check` only; no repeated tests, hosted queries/SQL, inherited backend operations, user data/sequence mutations, source/UI/package/functional changes, AI calls, uploads, privacy-setting changes or publication. Earlier PDF/test evidence and all executable SQL bodies are unchanged.

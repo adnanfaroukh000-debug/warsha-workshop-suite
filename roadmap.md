@@ -1,7 +1,9 @@
-# Current narrow sequence ACL hardening — 2026-11-16
+# Completed narrow sequence ACL hardening — Cairo 2026-11-17
 - [x] Prepare only four explicitly named sequence revocations and rollback-only disposable verification in docs/architecture; preserve historical SQL and app behavior.
 - [x] Isolated PostgreSQL17 reference + rollback verification PASS; exact ACL delta/idempotency, protected disposable writer/trigger, denial, retained grants and unrelated object/state preservation checked. Dated report records supplied evidence and source-sync limits; no app/test-suite repeats or publication.
-- [ ] Root applies reviewed follow-up to the dedicated external backend and runs verification; blocked on root review/application, no agent hosted operations.
+- [x] Root applied exact 7ba749c reference externally via apply_migration as restrict_public_identity_sequence_privileges, version20261116225949 UTC (Cairo2026-11-17); ALREADY APPLIED / DO NOT REAPPLY, SQL header only updated with executable body byte-identical.
+- [x] Root reports exact rollback suite PASS/no exception, disposable schema absent, all production anon/authenticated SELECT/USAGE/UPDATE false and postgres/service_role true; real sequence states/function+ACL/tableACL+RLS/defaultACL fingerprints unchanged, only4 intended sequence ACLs differ, no business writes or real sequence advancement/reset. Mechanism-level evidence only, not business-save browser E2E.
+- [x] Correct report date/name to docs/architecture/sequence-acl-audit-2026-11-17.md; record baseline42 WARN/2 INFO/1 existing leaked-password warning and empty health lints, no zero-warning claim. Root confirmed GitHub delivery at exact7ba SHA; final head sync awaits root verification after normal documentation commit. Diff check only, no repeated suites, hosted operations, app changes or publication.
 
 # Current PDF documentation finalization (root activated; no agent hosted operations / no publication)
 - [x] Record root's actual external MCP application on Cairo2026-11-15 as reviewed_pdf_price_and_declared_cost_import: exact 9a1274 executable body unchanged in b4ce28d; SQL HEADER ONLY ALREADY APPLIED / DO NOT REAPPLY.
