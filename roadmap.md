@@ -1,3 +1,8 @@
+# Current narrow sequence ACL hardening — 2026-11-16
+- [x] Prepare only four explicitly named sequence revocations and rollback-only disposable verification in docs/architecture; preserve historical SQL and app behavior.
+- [x] Isolated PostgreSQL17 reference + rollback verification PASS; exact ACL delta/idempotency, protected disposable writer/trigger, denial, retained grants and unrelated object/state preservation checked. Dated report records supplied evidence and source-sync limits; no app/test-suite repeats or publication.
+- [ ] Root applies reviewed follow-up to the dedicated external backend and runs verification; blocked on root review/application, no agent hosted operations.
+
 # Current PDF documentation finalization (root activated; no agent hosted operations / no publication)
 - [x] Record root's actual external MCP application on Cairo2026-11-15 as reviewed_pdf_price_and_declared_cost_import: exact 9a1274 executable body unchanged in b4ce28d; SQL HEADER ONLY ALREADY APPLIED / DO NOT REAPPLY.
 - [x] Record root's actual PDF + costing/notifications/deletion/team rollback suites PASS, fixtures rolled back; business counts unchanged companies1/memberships1/invitations0/sellingoverrides0/materials0/recipes0/events0/readcursors0/audit3; custompieces0/declaredcostrevisions0/pdfbatches0/no fixture companies; AIadmissions1 only, blocks0, fictional fixture hash in architecture evidence.
