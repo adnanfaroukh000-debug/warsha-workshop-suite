@@ -22,6 +22,7 @@ import { Route as AuthenticatedPriceChangesRouteImport } from './routes/_authent
 import { Route as AuthenticatedPriceListRouteImport } from './routes/_authenticated/price-list'
 import { Route as AuthenticatedProductionRouteImport } from './routes/_authenticated/production'
 import { Route as AuthenticatedProductsRouteImport } from './routes/_authenticated/products'
+import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated/projects'
 import { Route as AuthenticatedSalesRouteImport } from './routes/_authenticated/sales'
 import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/team'
 import { Route as ApiPdfAnalysisRouteImport } from './routes/api/pdf-analysis'
@@ -92,6 +93,11 @@ const AuthenticatedProductsRoute = AuthenticatedProductsRouteImport.update({
   path: '/products',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedProjectsRoute = AuthenticatedProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSalesRoute = AuthenticatedSalesRouteImport.update({
   id: '/sales',
   path: '/sales',
@@ -121,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/price-list': typeof AuthenticatedPriceListRoute
   '/production': typeof AuthenticatedProductionRoute
   '/products': typeof AuthenticatedProductsRoute
+  '/projects': typeof AuthenticatedProjectsRoute
   '/sales': typeof AuthenticatedSalesRoute
   '/team': typeof AuthenticatedTeamRoute
   '/api/pdf-analysis': typeof ApiPdfAnalysisRoute
@@ -138,6 +145,7 @@ export interface FileRoutesByTo {
   '/price-list': typeof AuthenticatedPriceListRoute
   '/production': typeof AuthenticatedProductionRoute
   '/products': typeof AuthenticatedProductsRoute
+  '/projects': typeof AuthenticatedProjectsRoute
   '/sales': typeof AuthenticatedSalesRoute
   '/team': typeof AuthenticatedTeamRoute
   '/api/pdf-analysis': typeof ApiPdfAnalysisRoute
@@ -157,6 +165,7 @@ export interface FileRoutesById {
   '/_authenticated/price-list': typeof AuthenticatedPriceListRoute
   '/_authenticated/production': typeof AuthenticatedProductionRoute
   '/_authenticated/products': typeof AuthenticatedProductsRoute
+  '/_authenticated/projects': typeof AuthenticatedProjectsRoute
   '/_authenticated/sales': typeof AuthenticatedSalesRoute
   '/_authenticated/team': typeof AuthenticatedTeamRoute
   '/api/pdf-analysis': typeof ApiPdfAnalysisRoute
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
     | '/price-list'
     | '/production'
     | '/products'
+    | '/projects'
     | '/sales'
     | '/team'
     | '/api/pdf-analysis'
@@ -193,6 +203,7 @@ export interface FileRouteTypes {
     | '/price-list'
     | '/production'
     | '/products'
+    | '/projects'
     | '/sales'
     | '/team'
     | '/api/pdf-analysis'
@@ -211,6 +222,7 @@ export interface FileRouteTypes {
     | '/_authenticated/price-list'
     | '/_authenticated/production'
     | '/_authenticated/products'
+    | '/_authenticated/projects'
     | '/_authenticated/sales'
     | '/_authenticated/team'
     | '/api/pdf-analysis'
@@ -318,6 +330,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProductsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/projects': {
+      id: '/_authenticated/projects'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof AuthenticatedProjectsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/sales': {
       id: '/_authenticated/sales'
       path: '/sales'
@@ -351,6 +370,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPriceListRoute: typeof AuthenticatedPriceListRoute
   AuthenticatedProductionRoute: typeof AuthenticatedProductionRoute
   AuthenticatedProductsRoute: typeof AuthenticatedProductsRoute
+  AuthenticatedProjectsRoute: typeof AuthenticatedProjectsRoute
   AuthenticatedSalesRoute: typeof AuthenticatedSalesRoute
   AuthenticatedTeamRoute: typeof AuthenticatedTeamRoute
 }
@@ -364,6 +384,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPriceListRoute: AuthenticatedPriceListRoute,
   AuthenticatedProductionRoute: AuthenticatedProductionRoute,
   AuthenticatedProductsRoute: AuthenticatedProductsRoute,
+  AuthenticatedProjectsRoute: AuthenticatedProjectsRoute,
   AuthenticatedSalesRoute: AuthenticatedSalesRoute,
   AuthenticatedTeamRoute: AuthenticatedTeamRoute,
 }
