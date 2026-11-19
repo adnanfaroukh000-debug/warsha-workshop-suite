@@ -1,14 +1,21 @@
-import { act, render, screen, waitFor, cleanup } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, cleanup } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SessionProvider, useSession } from './session';
 import { bootstrapSession } from './warsha-api';
 import type { BootstrapResult } from './warsha-types';
-import { heartbeat } from './team-activity';
+import { heartbeat, teamKey } from './team-activity';
+import { projectsKey } from './projects/api';
+import { supplierKey } from './supplier/api';
+import { priceListKey } from './price-list-prices';
+import { notificationKey } from './price-notification-key';
+import type { QueryClient as QC } from '@tanstack/react-query';
+const deny=(q:QC,key:readonly unknown[])=>q.fetchQuery({queryKey:key,queryFn:async()=>{throw Object.assign(new Error('x'),{code:'FORBIDDEN'});},retry:false}).catch(()=>{});
+function Denied(){const s=useSession();return <><span>denied:{s.accessDenied?'yes':'no'}</span><button onClick={()=>void s.refresh()}>retry</button></>;}
 const auth=vi.hoisted(()=>({ callback: undefined as undefined | ((event:string,session:unknown)=>void) }));
 vi.mock('@/integrations/external/client',()=>({externalSupabase:{auth:{getSession:vi.fn(async()=>({data:{session:{user:{id:'u'}}}})),onAuthStateChange:vi.fn((cb)=>{auth.callback=cb;return {data:{subscription:{unsubscribe:vi.fn()}}};}),signOut:vi.fn(async()=>({error:null}))}}}));
 vi.mock('./warsha-api',()=>({bootstrapSession:vi.fn()}));
-vi.mock('./team-activity',()=>({heartbeat:vi.fn()}));
+vi.mock('./team-activity',()=>({heartbeat:vi.fn(),teamKey:(c:string,u:string,r:string)=>['owner-team',c,u,r]}));
 function Probe(){const s=useSession();return <div>{s.status}:{s.memberships.length}</div>;}
 afterEach(()=>{ cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 it('discards stale bootstrap after logout and clears sensitive cache',async()=>{
@@ -95,12 +102,12 @@ it.each(['NOT_AUTHENTICATED','IDENTITY_MISMATCH'])('structured %s clears private
  render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
  await screen.findByText('error:'); expect(screen.getByLabelText('draft')).toHaveValue('');
 });
-it('a structured FORBIDDEN finance read re-verifies the session immediately and clears cached finance data',async()=>{
+it('a current-company protected FORBIDDEN read re-verifies once and clears cached finance data',async()=>{
  const q=setupHeartbeat(); render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
- await screen.findByText('ready:owner'); const before=vi.mocked(bootstrapSession).mock.calls.length; q.setQueryData(['finance','x'],7);
- await act(async()=>{ await q.fetchQuery({queryKey:['denied'],queryFn:async()=>{throw Object.assign(new Error('x'),{code:'FORBIDDEN'});},retry:false}).catch(()=>{}); });
- await waitFor(()=>expect(vi.mocked(bootstrapSession).mock.calls.length).toBeGreaterThan(before));
- expect(q.getQueryData(['finance','x'])).toBeUndefined();
+ await screen.findByText('ready:owner'); const before=vi.mocked(bootstrapSession).mock.calls.length; q.setQueryData(projectsKey('c','report','p1'),{total:7});
+ await act(async()=>{ await deny(q,projectsKey('c','view','p1')); });
+ await waitFor(()=>expect(vi.mocked(bootstrapSession).mock.calls.length).toBe(before+1));
+ expect(q.getQueryData(projectsKey('c','report','p1'))).toBeUndefined();
 });
 it('a transient read failure does not re-verify the session',async()=>{
  const q=setupHeartbeat(); render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
@@ -108,11 +115,37 @@ it('a transient read failure does not re-verify the session',async()=>{
  await act(async()=>{ await q.fetchQuery({queryKey:['net'],queryFn:async()=>{throw new Error('offline');},retry:false}).catch(()=>{}); });
  expect(vi.mocked(bootstrapSession).mock.calls.length).toBe(before);
 });
-it('repeated denials re-verify at most once per 30 seconds (no refresh loop)',async()=>{
+it('persistent denial with unchanged bootstrap re-checks once, then shows explicit retry instead of looping',async()=>{
+ const q=setupHeartbeat(); render(<QueryClientProvider client={q}><SessionProvider><Draft/><Denied/></SessionProvider></QueryClientProvider>);
+ await screen.findByText('ready:owner'); const before=vi.mocked(bootstrapSession).mock.calls.length;
+ await act(async()=>{ await deny(q,supplierKey('c','head')); }); await waitFor(()=>expect(vi.mocked(bootstrapSession).mock.calls.length).toBe(before+1)); await screen.findByText('ready:owner');
+ for(let n=0;n<3;n++){ await act(async()=>{ await deny(q,supplierKey('c','head')); }); await screen.findByText('ready:owner'); }
+ expect(vi.mocked(bootstrapSession).mock.calls.length).toBe(before+1);
+ expect(screen.getByText('denied:yes')).toBeInTheDocument();
+ // Explicit user retry resets the budget: exactly one more bootstrap.
+ await act(async()=>{ screen.getByRole('button',{name:'retry'}).click(); }); await screen.findByText('ready:owner');
+ expect(vi.mocked(bootstrapSession).mock.calls.length).toBe(before+2); expect(screen.getByText('denied:no')).toBeInTheDocument();
+});
+it('unregistered, other-company and other-user denials are ignored and keep drafts',async()=>{
  const q=setupHeartbeat(); render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
  await screen.findByText('ready:owner'); const before=vi.mocked(bootstrapSession).mock.calls.length;
- const deny=()=>q.fetchQuery({queryKey:['d',Math.random()],queryFn:async()=>{throw Object.assign(new Error('x'),{code:'FORBIDDEN'});},retry:false}).catch(()=>{});
- await act(async()=>{await deny();}); await screen.findByText('ready:owner');
- await act(async()=>{await deny();}); await screen.findByText('ready:owner');
- expect(vi.mocked(bootstrapSession).mock.calls.length-before).toBe(1);
+ fireEvent.change(screen.getByLabelText('draft'),{target:{value:'keep'}});
+ await act(async()=>{ await deny(q,['unrelated','c']); await deny(q,projectsKey('old-company','list')); await deny(q,notificationKey('c','other-user','owner')); await deny(q,teamKey('c','other-user','owner')); });
+ expect(vi.mocked(bootstrapSession).mock.calls.length).toBe(before); expect(screen.getByLabelText('draft')).toHaveValue('keep');
+});
+it('a late denial from a fetch started before the current identity is ignored',async()=>{
+ const q=setupHeartbeat(); let reject!:(e:unknown)=>void;
+ render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
+ const pending=q.fetchQuery({queryKey:projectsKey('c','list'),queryFn:()=>new Promise((_,r)=>{reject=r;}),retry:false}).catch(()=>{});
+ await screen.findByText('ready:owner'); const before=vi.mocked(bootstrapSession).mock.calls.length;
+ await act(async()=>{ reject(Object.assign(new Error('x'),{code:'FORBIDDEN'})); await pending; });
+ expect(vi.mocked(bootstrapSession).mock.calls.length).toBe(before);
+});
+it('a genuine membership revision change gives a fresh automatic re-check',async()=>{
+ const q=setupHeartbeat(); render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
+ await screen.findByText('ready:owner'); const before=vi.mocked(bootstrapSession).mock.calls.length;
+ vi.mocked(bootstrapSession).mockResolvedValue({...boot,memberships:[{...boot.memberships[0]!,membership_revision:'v2'}]});
+ vi.mocked(heartbeat).mockResolvedValue({company_id:'c',user_id:'u',role:'owner',effective_role:'owner',membership_revision:'v2',server_time:'2026-11-15T18:00:00Z'});
+ await act(async()=>{ await deny(q,priceListKey('c')); }); await waitFor(()=>expect(vi.mocked(bootstrapSession).mock.calls.length).toBe(before+1)); await screen.findByText('ready:owner');
+ await act(async()=>{ await deny(q,priceListKey('c')); }); await waitFor(()=>expect(vi.mocked(bootstrapSession).mock.calls.length).toBe(before+2));
 });

@@ -12,6 +12,14 @@ import { bootstrapSession } from "@/lib/warsha-api";
 import type { AppRole, Membership } from "@/lib/warsha-types";
 import { heartbeat } from "@/lib/team-activity";
 
+/** Registered protected query namespaces: [namespace, company, (user, role)?...]. */
+const PROTECTED_NAMESPACES = new Set(["projects", "supplier-account", "price-list-prices", "piece-costing", "price-notifications", "owner-team"]);
+const USER_SCOPED = new Set(["price-notifications", "owner-team"]);
+export function isProtectedKey(key: readonly unknown[], company: string, user: string): boolean {
+  if (!PROTECTED_NAMESPACES.has(String(key[0])) || key[1] !== company) return false;
+  return !(USER_SCOPED.has(String(key[0])) && key.length > 2 && key[2] !== user);
+}
+
 export type SessionStatus = "loading" | "signed_out" | "needs_verification" | "no_membership" | "error" | "ready";
 
 type SessionState = {
@@ -25,6 +33,8 @@ type SessionState = {
   isRealOwner: boolean;
   selectCompany: (companyId: string) => void;
   refresh: () => Promise<void>;
+  /** Current identity still denied a protected read after its one automatic re-check. */
+  accessDenied?: boolean;
   refreshCompanyName: () => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -183,20 +193,40 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => { stopped = true; window.clearInterval(timer); document.removeEventListener("visibilitychange", foreground); window.removeEventListener("focus", foreground); };
   }, [status, current, user, refresh, clear]);
 
-  // Any financial read denied with a structured authorization/identity error re-verifies the session immediately
-  // (clearing caches/drafts through refresh) instead of waiting for the next 45s heartbeat.
-  const lastDenialRefresh = useRef(0);
+  // A protected read (registered financial/team namespace, CURRENT company and user) that the server denies with a
+  // structured authorization/identity error re-verifies once immediately instead of waiting for the 45s heartbeat.
+  // Budget: one automatic re-check per stable identity (user|company|effective role|membership revision) across
+  // loading/ready cycles. If bootstrap returns the same membership and the read is still denied, the protected
+  // screens stay hidden and `accessDenied` offers an explicit retry — no automatic clear/remount loop.
+  // Only errors from fetches STARTED in the current ready identity count; late errors from old tenants/generations,
+  // unregistered queries and transient failures are ignored and never clear drafts.
+  const recheckUsed = useRef(new Set<string>());
+  const [deniedIdentity, setDeniedIdentity] = useState<string | null>(null);
+  const identity = status === "ready" && current && user ? `${user.id}|${current.company_id}|${current.effective_role}|${current.membership_revision ?? ""}` : null;
   useEffect(() => {
-    if (status !== "ready") return;
-    let fired = false;
-    return client.getQueryCache().subscribe((e) => {
-      if (fired || e.type !== "updated" || e.action.type !== "error") return;
+    if (!identity || !current || !user) return;
+    const company = current.company_id, uid = user.id;
+    const started = new WeakSet<object>(); let active = true;
+    const unsubscribe = client.getQueryCache().subscribe((e) => {
+      if (!active || e.type !== "updated") return;
+      const key = e.query.queryKey;
+      if (!isProtectedKey(key, company, uid)) return;
+      if (e.action.type === "fetch") { started.add(e.query); return; }
+      if (e.action.type !== "error" || !started.has(e.query)) return;
+      started.delete(e.query);
       const code = (e.action.error as { code?: string } | null)?.code;
-      // Bounded: at most one denial-driven re-verification per 30s, so a server that still lists the membership
-      // while denying reads cannot cause a refresh loop (the denied screen stays hidden either way).
-      if ((code === "FORBIDDEN" || code === "NOT_AUTHENTICATED") && Date.now() - lastDenialRefresh.current > 30_000) { fired = true; lastDenialRefresh.current = Date.now(); void refresh(); }
+      if (code !== "FORBIDDEN" && code !== "NOT_AUTHENTICATED") return;
+      if (recheckUsed.current.has(identity)) { setDeniedIdentity(identity); return; }
+      recheckUsed.current.add(identity); active = false; void refresh();
     });
-  }, [status, client, refresh]);
+    return () => { active = false; unsubscribe(); };
+  }, [identity, current, user, client, refresh]);
+
+  /** Explicit user retry: resets the automatic budget for the current identity, then re-verifies. */
+  const explicitRefresh = useCallback(async () => {
+    recheckUsed.current.clear(); setDeniedIdentity(null);
+    await refresh();
+  }, [refresh]);
 
   const value: SessionState = {
     status,
@@ -208,7 +238,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     effectiveRole: current?.effective_role ?? null,
     isRealOwner: current?.role === "owner",
     selectCompany,
-    refresh,
+    refresh: explicitRefresh,
+    accessDenied: identity !== null && deniedIdentity === identity,
     refreshCompanyName,
     signOut,
   };

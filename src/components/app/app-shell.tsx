@@ -171,7 +171,7 @@ export function AppShell({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const { current, effectiveRole, verificationStatus } = useSession();
+  const { current, effectiveRole, verificationStatus, accessDenied, refresh, signOut } = useSession();
   const perms = permissions(effectiveRole);
 
   return (
@@ -221,6 +221,7 @@ export function AppShell({
             </span>
           </div>
           <PreviewBanner />
+          {accessDenied && <div role="alert" className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-2 text-sm sm:px-6"><span>لا يزال الخادم يرفض عرض بيانات مالية لهذا الحساب بعد إعادة التحقق؛ أُخفيت القيم والتصدير.</span><button type="button" className="min-h-10 underline" onClick={() => void refresh()}>إعادة التحقق</button><button type="button" className="min-h-10 underline" onClick={() => { signOut().catch(() => {}); }}>تسجيل الخروج ثم الدخول</button></div>}
           {verificationStatus === "retrying" && <p role="status" className="border-t border-border px-4 py-2 text-sm text-muted-foreground sm:px-6">تعذّر التحقق من العضوية الآن؛ سنعيد المحاولة أثناء فتح الموقع. بياناتك غير المحفوظة باقية، وحالة الاتصال غير مؤكدة.</p>}
         </header>
 
