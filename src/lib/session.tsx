@@ -185,13 +185,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // Any financial read denied with a structured authorization/identity error re-verifies the session immediately
   // (clearing caches/drafts through refresh) instead of waiting for the next 45s heartbeat.
+  const lastDenialRefresh = useRef(0);
   useEffect(() => {
     if (status !== "ready") return;
     let fired = false;
     return client.getQueryCache().subscribe((e) => {
       if (fired || e.type !== "updated" || e.action.type !== "error") return;
       const code = (e.action.error as { code?: string } | null)?.code;
-      if (code === "FORBIDDEN" || code === "NOT_AUTHENTICATED") { fired = true; void refresh(); }
+      // Bounded: at most one denial-driven re-verification per 30s, so a server that still lists the membership
+      // while denying reads cannot cause a refresh loop (the denied screen stays hidden either way).
+      if ((code === "FORBIDDEN" || code === "NOT_AUTHENTICATED") && Date.now() - lastDenialRefresh.current > 30_000) { fired = true; lastDenialRefresh.current = Date.now(); void refresh(); }
     });
   }, [status, client, refresh]);
 

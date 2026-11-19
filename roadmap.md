@@ -178,3 +178,12 @@
 - [x] Full positive int32 piece-key validation before cast.
 - [x] SQL tests: real NULL selling + mixed totals, cross-accountant replay CONFLICT, int32 range, equal-timestamp paging.
 - [x] Actor FK covering indexes (projects, revisions, supplier account/ledger).
+
+## Final stabilization (after Phase B review corrections) — done; external SQL PENDING root activation
+- [x] PDF import: unresolved attempt (timeout/invalid receipt) survives Refresh/close/route; exact UUID+payload replay until verified receipt; only definitive server rejection (CONFLICT/INVALID_INPUT/STALE/FORBIDDEN/NOT_AUTHENTICATED) permits rebase.
+- [x] Jotun ledger: captured write survives transient statement refresh failures (last-good statement stays, dated, exports off).
+- [x] Auth denials are never retried; denial-driven session re-verification is bounded (≤1 per 30s).
+- [x] Fresh isolated PG17 chain: core → price-list → costing → fictional prices → notifications → deletion → team → PDF import → Projects (B) → Jotun (C); all 7 rollback suites pass; historical SQL unchanged; set_cost_material 6-arg signature preserved; C does not redefine B's list_projects/SHA-256.
+- [x] Real XLSX zip inspection (synthetic): no <f> formulas, no external relationships, money/quantity numeric, '=+-@' text as shared strings, unknown cost as text not 0.
+- [x] Mocked browser QA (synthetic intercepted sessions, NOT a real owner login) at 1280/390/320; print-to-PDF rendered from synthetic piece/project/statement.
+- [ ] Root: review then apply `docs/architecture/projects-cost-reports.sql`, then `docs/architecture/jotun-supplier-account.sql`, externally; run their `.test.sql` rollback suites.

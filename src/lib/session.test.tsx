@@ -108,3 +108,11 @@ it('a transient read failure does not re-verify the session',async()=>{
  await act(async()=>{ await q.fetchQuery({queryKey:['net'],queryFn:async()=>{throw new Error('offline');},retry:false}).catch(()=>{}); });
  expect(vi.mocked(bootstrapSession).mock.calls.length).toBe(before);
 });
+it('repeated denials re-verify at most once per 30 seconds (no refresh loop)',async()=>{
+ const q=setupHeartbeat(); render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
+ await screen.findByText('ready:owner'); const before=vi.mocked(bootstrapSession).mock.calls.length;
+ const deny=()=>q.fetchQuery({queryKey:['d',Math.random()],queryFn:async()=>{throw Object.assign(new Error('x'),{code:'FORBIDDEN'});},retry:false}).catch(()=>{});
+ await act(async()=>{await deny();}); await screen.findByText('ready:owner');
+ await act(async()=>{await deny();}); await screen.findByText('ready:owner');
+ expect(vi.mocked(bootstrapSession).mock.calls.length-before).toBe(1);
+});

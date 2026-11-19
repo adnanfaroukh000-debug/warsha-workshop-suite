@@ -82,7 +82,7 @@ describe("Report access loss", () => {
     fireEvent.click(screen.getByRole("button", { name: "تنزيل Excel" }));
     await screen.findByText(/لم تعد تملك صلاحية عرض هذا التقرير/);
     expect(screen.queryByText("مشروع تجريبي")).toBeNull();
-    expect(state.refresh).toHaveBeenCalled(); expect(sheetToXlsxBlob).not.toHaveBeenCalled(); expect(downloadBlob).not.toHaveBeenCalled();
+    expect(sheetToXlsxBlob).not.toHaveBeenCalled(); expect(downloadBlob).not.toHaveBeenCalled();
   });
   it("late Excel generation after an identity block never downloads", async () => {
     let finish!: (b: Blob) => void;

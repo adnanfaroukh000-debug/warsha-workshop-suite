@@ -19,13 +19,13 @@ export function useFinanceIdentity() {
 
 /**
  * Financial read gate: a structured denial hides cached data immediately, blocks the identity for pending exports and
- * starts session re-verification; any other failure keeps the last good read visibly dated with fresh export disabled.
+ * triggers (bounded) session re-verification via SessionProvider; any other failure keeps the last good read visibly dated with fresh export disabled.
  */
 export function useFinanceRead<T>(q: UseQueryResult<T, Error>) {
-  const { token } = useFinanceIdentity(); const session = useSession();
+  const { token } = useFinanceIdentity();
   const denied = q.isError && isAuthDenial(q.error);
-  const refreshRef = useRef(session.refresh); refreshRef.current = session.refresh;
-  useEffect(() => { if (denied) { blockIdentity(token); void refreshRef.current(); } }, [denied, token]);
+  // Session re-verification is owned (and rate-bounded) by SessionProvider's query-cache listener.
+  useEffect(() => { if (denied) blockIdentity(token); }, [denied, token]);
   const data = denied || isIdentityBlocked(token) ? undefined : q.data;
   return { denied, data, stale: !denied && q.isError && q.data !== undefined, updatedAt: q.dataUpdatedAt };
 }
