@@ -4,7 +4,7 @@
 - [x] A3 exact dimensions + explicit added-waste quantity helper (length/area/volume; board only with actual stock-board size, fraction or explicit whole-board rounding); fills draft quantity only
 - [x] A4 phone cards sharing table state/actions; missing selling price stays «لم يُحدد سعر بيع» in details
 - [x] A5 overview stats open URL-validated status filters (combinable with name search, reset on empty); first-use steps
-- [x] 252 tests PASS; typecheck OK; mocked-session browser QA 1280/390/320 owner + factory denial, no overflow/page errors (not a real owner login)
+- [x] 242 tests PASS; typecheck OK; mocked-session browser QA 1280/390/320 owner + factory denial, no overflow/page errors (not a real owner login)
 - Phase B (Projects data + exports) is handled by root next.
 
 # Current change: initial «مشاريع» page scaffold (preview only; no publication)
