@@ -1,3 +1,4 @@
+import { MAX_AGGREGATE_PIASTRES } from "@/lib/money";
 /** Projects domain: strict parsing of server-resolved evidence + draft validation. Server arithmetic is authoritative; `summarize` mirrors it for tests. */
 import { COST_UNITS, EXPENSE_LABELS, type CostUnit } from "@/lib/costing";
 
@@ -17,7 +18,7 @@ export function supplierLabel(s: SupplierKey) { return s === "jotun" ? "جوتن
 export type SellingBasis = "override" | "fictional_default" | "missing";
 export const MAX_LINES = 200;
 export const MAX_QUANTITY = 100_000;
-export const MAX_TOTAL = Number.MAX_SAFE_INTEGER;
+export const MAX_TOTAL = MAX_AGGREGATE_PIASTRES;
 const MAX_UNIT = 10_000_000_000;
 
 export type MaterialEvidence = { material_id: string; material_name: string; unit: CostUnit; material_version: number; quantity_micros: number; price_piastres: number };
@@ -100,7 +101,7 @@ export function parseSummary(v: unknown): ProjectSummary {
   return { ...totals(r), id: str(r["id"], 64), version: int(r["version"], 1, 2147483647), updated_at: date(r["updated_at"]), name: str(r["name"], 120), supplier_key: supplier(r["supplier_key"]), line_count: int(r["line_count"], 1, MAX_LINES) };
 }
 
-/** Mirrors SQL `_project_resolve` totals: unknown never becomes 0; explicit 0 is known; hard cap at MAX_SAFE_INTEGER. */
+/** Mirrors SQL `_project_resolve` totals: unknown never becomes 0; explicit 0 is known; hard cap at MAX_AGGREGATE_PIASTRES. */
 export function summarize(rows: { unit_cost_piastres: number | null; unit_selling_piastres: number | null; quantity: number }[]): Totals {
   let ck = 0n, sk = 0n, cu = 0, su = 0; const cap = BigInt(MAX_TOTAL);
   for (const r of rows) {

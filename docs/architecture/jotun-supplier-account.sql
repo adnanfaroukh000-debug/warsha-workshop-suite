@@ -1,4 +1,5 @@
 -- PENDING ROOT REVIEW. NOT APPLIED. External backend fxctkjlqezszkybwxlad only; NEVER run on the inherited backend.
+-- Aggregate cap: project totals and signed ledger balances are bounded at ±900000000000000 piastres (9 trillion EGP: 13 whole digits + 2 decimals = 15 significant digits) so EGP display and numeric .xlsx cells keep exact cents; per-entry/unit caps unchanged.
 -- Phase C: optional Jotun association for cost materials + finance-only internal Jotun supplier account
 -- («حساب مورد: فواتير ومدفوعات ورصيد»). DEPENDS on the exact Phase B reference
 -- docs/architecture/projects-cost-reports.sql (projects table for optional entry links, owner_team_activity body).
@@ -28,7 +29,7 @@ create table public.supplier_accounts (
  company_id uuid not null references public.companies(id),
  supplier_key text not null check(supplier_key='jotun'),
  version integer not null check(version between 1 and 2147483646),
- balance_piastres bigint not null check(balance_piastres between -9007199254740991 and 9007199254740991),
+ balance_piastres bigint not null check(balance_piastres between -900000000000000 and 900000000000000),
  opening_date date not null check(opening_date>=date '2000-01-01'),
  created_at timestamptz not null default clock_timestamp(), created_by uuid not null,
  updated_at timestamptz not null default clock_timestamp(), updated_by uuid not null,
@@ -44,7 +45,7 @@ create table public.supplier_ledger_entries (
  document_date date not null check(document_date>=date '2000-01-01'),
  amount_piastres bigint not null check(amount_piastres between 0 and 10000000000),
  delta_piastres bigint not null check(abs(delta_piastres)=amount_piastres),
- balance_after_piastres bigint not null check(balance_after_piastres between -9007199254740991 and 9007199254740991),
+ balance_after_piastres bigint not null check(balance_after_piastres between -900000000000000 and 900000000000000),
  note text check(note is null or (char_length(note) between 1 and 500 and note=btrim(note))),
  reverses_id uuid, project_id uuid,
  request_id uuid not null, request_hash text not null check(request_hash ~ '^[a-f0-9]{64}$'),
@@ -106,7 +107,7 @@ declare acc public.supplier_accounts; nb numeric; e public.supplier_ledger_entri
  if acc.version>=2147483646 then perform public._fail('INVALID_INPUT','حد الإصدار'); end if;
  if _date<acc.opening_date or _date>public._supplier_today() then perform public._fail('INVALID_INPUT','تاريخ المستند يجب أن يكون بين تاريخ الرصيد الافتتاحي واليوم'); end if;
  nb:=acc.balance_piastres::numeric+_delta;
- if abs(nb)>9007199254740991 then perform public._fail('INVALID_INPUT','الرصيد يتجاوز الحد المسموح'); end if;
+ if abs(nb)>900000000000000 then perform public._fail('INVALID_INPUT','الرصيد يتجاوز الحد المسموح'); end if;
  insert into public.supplier_ledger_entries(company_id,supplier_key,id,ordinal,kind,reference,document_date,amount_piastres,delta_piastres,balance_after_piastres,note,reverses_id,project_id,request_id,request_hash,actor_id)
  values(_company,'jotun',gen_random_uuid(),acc.version+1,_kind,_ref,_date,_amount,_delta,nb::bigint,_note,_reverses,_project,_request,_hash,auth.uid()) returning * into e;
  update public.supplier_accounts x set version=e.ordinal,balance_piastres=e.balance_after_piastres,updated_at=clock_timestamp(),updated_by=auth.uid() where x.company_id=_company and x.supplier_key='jotun';

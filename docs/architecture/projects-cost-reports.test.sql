@@ -12,7 +12,7 @@ do $test$
 declare c uuid:=gen_random_uuid(); d uuid:=gen_random_uuid(); o uuid:=gen_random_uuid(); a uuid:=gen_random_uuid(); f uuid:=gen_random_uuid(); w uuid:=gen_random_uuid();
  outsider uuid:=gen_random_uuid(); bad uuid:=gen_random_uuid(); inactive uuid:=gen_random_uuid(); mat uuid:=gen_random_uuid(); proj uuid:=gen_random_uuid(); req uuid:=gen_random_uuid();
  hash text:=encode(sha256('fictional-projects'::bytea),'hex'); zero jsonb:='{"labor":0,"finishing":0,"accessories":0,"packing":0,"transport":0,"overhead":0}';
- lines jsonb; pv jsonb; fp1 text; pg jsonb; seen uuid[]:='{}'; ts timestamptz:='2026-01-01T00:00:00Z'; k2 integer; rev jsonb; again jsonb; k integer; events_before integer; audits integer; actor uuid; i integer; big jsonb:='[]';
+ lines jsonb; pv jsonb; fp1 text; pg jsonb; seen uuid[]:='{}'; ts timestamptz:='2026-01-01T00:00:00Z'; k2 integer; rev jsonb; again jsonb; k integer; events_before integer; audits integer; actor uuid; i integer; big jsonb:='[]'; cappv jsonb;
 begin
  insert into auth.users(id,email,email_confirmed_at) values(o,'owner@proj.invalid',now()),(a,'acct@proj.invalid',now()),(f,'factory@proj.invalid',now()),(w,'wh@proj.invalid',now()),(outsider,'other@proj.invalid',now()),(bad,'unconfirmed@proj.invalid',null),(inactive,'inactive@proj.invalid',now());
  insert into public.companies(id,name,owner_user_id) values(c,'__proj_fixture__',o),(d,'__proj_foreign__',outsider);
@@ -97,9 +97,19 @@ begin
   perform pg_temp.expect_error(format('select public.preview_project(%L,%L::jsonb)',c,(array['[]','[{"item_key":999,"quantity":1,"cost_source":"recipe"}]','[{"item_key":1,"quantity":0,"cost_source":"recipe"}]','[{"item_key":1,"quantity":1.5,"cost_source":"recipe"}]','[{"item_key":1,"quantity":"2","cost_source":"recipe"}]','[{"item_key":1,"quantity":1,"cost_source":"newest"}]','[{"item_key":1,"quantity":1,"cost_source":"recipe"},{"item_key":1,"quantity":1,"cost_source":"unknown"}]'])[i]),'INVALID_INPUT');
  end loop;
  perform pg_temp.expect_error(format('select public.save_project_revision(%L,%L,0,%L,''x'',null,''acme'',%L::jsonb,%L)',c,gen_random_uuid(),gen_random_uuid(),lines,pv->>'fingerprint'),'INVALID_INPUT');
- -- Explicit cap below Number.MAX_SAFE_INTEGER.
- for i in 3..12 loop perform public.set_price_list_price(c,i,10000000000,0); big:=big||jsonb_build_array(jsonb_build_object('item_key',i,'quantity',100000,'cost_source','unknown')); end loop;
+ -- Aggregate cap 900000000000000: exactly cap accepted and saved; cap+1 rejected atomically.
+ big:='[]';
+ for i in 3..11 loop perform public.set_price_list_price(c,i,10000000000,0); big:=big||jsonb_build_array(jsonb_build_object('item_key',i,'quantity',10000,'cost_source','unknown')); end loop;
+ cappv:=public.preview_project(c,big);
+ perform pg_temp.assert_true((cappv->>'selling_known_piastres')::bigint=900000000000000 and (cappv->>'selling_total_piastres')::bigint=900000000000000 and cappv->>'cost_total_piastres' is null,'cap accepted, unknown cost stays null');
+ rev:=public.save_project_revision(c,gen_random_uuid(),0,gen_random_uuid(),'Cap edge',null,null,big,cappv->>'fingerprint');
+ perform pg_temp.assert_true((rev->>'selling_total_piastres')::bigint=900000000000000,'cap saved');
+ execute 'reset role'; i:=(select count(*) from public.project_revisions where company_id=c); execute 'set local role authenticated';
+ perform public.set_price_list_price(c,12,1,0);
+ big:=big||jsonb_build_array(jsonb_build_object('item_key',12,'quantity',1,'cost_source','unknown'));
  perform pg_temp.expect_error(format('select public.preview_project(%L,%L::jsonb)',c,big),'INVALID_INPUT');
+ perform pg_temp.expect_error(format('select public.save_project_revision(%L,%L,0,%L,''Cap+1'',null,null,%L::jsonb,%L)',c,gen_random_uuid(),gen_random_uuid(),big,cappv->>'fingerprint'),'INVALID_INPUT');
+ execute 'reset role'; perform pg_temp.assert_true((select count(*) from public.project_revisions where company_id=c)=i,'cap+1 atomic no revision'); execute 'set local role authenticated';
  perform pg_temp.expect_error(format('update public.project_revisions set name=''x'' where company_id=%L',c),'ACL');
  perform pg_temp.expect_error(format('insert into public.projects(company_id,id,version,created_by,updated_by) values(%L,%L,1,%L,%L)',c,gen_random_uuid(),o,o),'ACL');
  -- Owner role preview follows effective role.
@@ -107,11 +117,11 @@ begin
  perform pg_temp.expect_error(format('select public.list_projects(%L)',c),'FORBIDDEN');
  execute 'reset role';
  update public.company_members set preview_role='accountant' where company_id=c and user_id=o; execute 'set local role authenticated';
- perform pg_temp.assert_true(jsonb_array_length(public.list_projects(c))=3,'owner previewing accountant allowed');
+ perform pg_temp.assert_true(jsonb_array_length(public.list_projects(c))=4,'owner previewing accountant allowed (incl. cap-edge project)');
  execute 'reset role'; update public.company_members set preview_role=null where company_id=c and user_id=o; execute 'set local role authenticated';
  perform set_config('request.jwt.claim.sub',a::text,true);
- perform pg_temp.assert_true(jsonb_array_length(public.list_projects(c))=3,'accountant reads');
- perform pg_temp.assert_true((select count(*) from public.project_revisions where company_id=c)=4,'accountant RLS select');
+ perform pg_temp.assert_true(jsonb_array_length(public.list_projects(c))=4,'accountant reads');
+ perform pg_temp.assert_true((select count(*) from public.project_revisions where company_id=c)=5,'accountant RLS select');
  -- Authorized different actor reusing the owner's request UUID with the identical payload is rejected before stale checks.
  perform pg_temp.expect_error(format('select public.save_project_revision(%L,%L,0,%L,''Synthetic booth'',''note'',''jotun'',%L::jsonb,%L)',c,proj,req,lines,fp1),'CONFLICT');
  foreach actor in array array[f,w,outsider,bad,inactive] loop

@@ -10,8 +10,11 @@ const egp = new Intl.NumberFormat(LOCALE, {
 const int = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
 const pct = new Intl.NumberFormat(LOCALE, { style: "percent", maximumFractionDigits: 1 });
 
+import { piastresToDecimal } from "./money";
+
 export function formatEgp(piastres: number): string {
-  return egp.format(piastres / 100);
+  // Exact decimal string input: no floating-point cent drift for large integer piastres.
+  return egp.format(piastresToDecimal(piastres) as unknown as number);
 }
 
 export function formatInt(n: number): string {

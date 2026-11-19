@@ -1,5 +1,7 @@
 /** Internal Jotun supplier account: strict parsing + client-side validation. The server derives every signed movement. */
-export const MAX_SAFE = Number.MAX_SAFE_INTEGER;
+import { MAX_AGGREGATE_PIASTRES } from "@/lib/money";
+/** Signed balance bound (±), shared aggregate cap. */
+export const MAX_BALANCE = MAX_AGGREGATE_PIASTRES;
 export const MAX_AMOUNT = 10_000_000_000;
 export type EntryKind = "opening" | "invoice" | "payment" | "adjustment" | "reversal";
 export const KIND_LABELS: Record<EntryKind, string> = { opening: "رصيد افتتاحي", invoice: "فاتورة شراء", payment: "دفعة مسددة", adjustment: "تسوية افتتاحية", reversal: "عكس حركة" };
@@ -25,13 +27,13 @@ export function parseEntry(v: unknown, company: string): LedgerEntry {
   if ((kind === "invoice" && delta <= 0) || (kind === "payment" && delta >= 0)) throw bad();
   const reverses = optStr(r["reverses_id"], 64); if ((kind === "reversal") !== (reverses !== null)) throw bad();
   return { id: str(r["id"], 64), ordinal: int(r["ordinal"], 1, 2147483646), kind: kind as EntryKind, reference: optStr(r["reference"], 80), document_date: day(r["document_date"]), amount_piastres: amount, delta_piastres: delta,
-    balance_after_piastres: int(r["balance_after_piastres"], -MAX_SAFE, MAX_SAFE), note: optStr(r["note"], 500), reverses_id: reverses, reversed_by: r["reversed_by"] == null ? null : str(r["reversed_by"], 64),
+    balance_after_piastres: int(r["balance_after_piastres"], -MAX_BALANCE, MAX_BALANCE), note: optStr(r["note"], 500), reverses_id: reverses, reversed_by: r["reversed_by"] == null ? null : str(r["reversed_by"], 64),
     project_id: optStr(r["project_id"], 64), created_at: str(r["created_at"], 64), ...(typeof r["replayed"] === "boolean" ? { replayed: r["replayed"] } : {}) };
 }
 export function parseAccount(v: unknown, company: string): SupplierAccount {
   const r = obj(v); if (r["company_id"] !== company || r["supplier_key"] !== "jotun" || typeof r["initialized"] !== "boolean" || typeof r["has_more"] !== "boolean") throw new Error("بيانات شركة غير صالحة");
   const initialized = r["initialized"];
-  const balance = r["balance_piastres"] === null ? null : int(r["balance_piastres"], -MAX_SAFE, MAX_SAFE);
+  const balance = r["balance_piastres"] === null ? null : int(r["balance_piastres"], -MAX_BALANCE, MAX_BALANCE);
   if (initialized !== (balance !== null)) throw bad(); // missing account is unknown, never 0
   if (!Array.isArray(r["entries"]) || r["entries"].length > 100) throw bad();
   const entries = r["entries"].map((e) => parseEntry(e, company));

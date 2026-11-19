@@ -1,4 +1,5 @@
 -- PENDING ROOT REVIEW. NOT APPLIED. External backend fxctkjlqezszkybwxlad only; NEVER run on the inherited backend.
+-- Aggregate cap: project totals and signed ledger balances are bounded at ±900000000000000 piastres (9 trillion EGP: 13 whole digits + 2 decimals = 15 significant digits) so EGP display and numeric .xlsx cells keep exact cents; per-entry/unit caps unchanged.
 -- Phase B: company-scoped projects with immutable captured revisions + authorized piece cost report read.
 -- Requires the already-applied chain: core, price-list, costing-standalone, fictional prices, notifications,
 -- material deletion, team activity, PDF import (custom pieces / declared costs). Earlier bodies are not modified.
@@ -29,12 +30,12 @@ create table public.project_revisions (
  notes text check(notes is null or char_length(notes) between 1 and 2000),
  supplier_key text check(supplier_key is null or supplier_key='jotun'),
  lines jsonb not null check(jsonb_typeof(lines)='array' and jsonb_array_length(lines) between 1 and 200),
- cost_known_piastres bigint not null check(cost_known_piastres between 0 and 9007199254740991),
+ cost_known_piastres bigint not null check(cost_known_piastres between 0 and 900000000000000),
  cost_unknown_count integer not null check(cost_unknown_count between 0 and 200),
- cost_total_piastres bigint check(cost_total_piastres between 0 and 9007199254740991),
- selling_known_piastres bigint not null check(selling_known_piastres between 0 and 9007199254740991),
+ cost_total_piastres bigint check(cost_total_piastres between 0 and 900000000000000),
+ selling_known_piastres bigint not null check(selling_known_piastres between 0 and 900000000000000),
  selling_unknown_count integer not null check(selling_unknown_count between 0 and 200),
- selling_total_piastres bigint check(selling_total_piastres between 0 and 9007199254740991),
+ selling_total_piastres bigint check(selling_total_piastres between 0 and 900000000000000),
  fingerprint text not null check(fingerprint ~ '^[a-f0-9]{64}$'),
  request_id uuid not null, request_hash text not null check(request_hash ~ '^[a-f0-9]{64}$'),
  actor_id uuid not null, created_at timestamptz not null default clock_timestamp(),
@@ -80,7 +81,7 @@ revoke all on function public._project_piece(uuid,integer) from public,anon,auth
 -- PRIVATE shared resolver for preview AND save: identical arithmetic and evidence, fingerprint over resolved lines.
 create function public._project_resolve(_company uuid,_lines jsonb) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare l jsonb; k integer; q bigint; src text; pc jsonb; uc bigint; us bigint; ev jsonb; output jsonb:='[]'; seen integer[]:='{}';
- ck numeric:=0; cu integer:=0; sk numeric:=0; su integer:=0; cap constant numeric:=9007199254740991; begin
+ ck numeric:=0; cu integer:=0; sk numeric:=0; su integer:=0; cap constant numeric:=900000000000000; begin
  if _lines is null or jsonb_typeof(_lines)<>'array' or jsonb_array_length(_lines) not between 1 and 200 then perform public._fail('INVALID_INPUT','أضف من قطعة إلى 200 قطعة'); end if;
  for l in select value from jsonb_array_elements(_lines) loop
   if jsonb_typeof(l)<>'object' or exists(select 1 from jsonb_object_keys(l) x where x not in ('item_key','quantity','cost_source'))

@@ -1,3 +1,4 @@
+import { piastresToDecimal } from "@/lib/money";
 import image1 from "@/assets/price-list/product-01.png.asset.json";
 import image2 from "@/assets/price-list/product-02.png.asset.json";
 import image3 from "@/assets/price-list/product-03.png.asset.json";
@@ -56,5 +57,5 @@ export const PRICE_LIST = [
 ] as const;
 
 export function formatListPrice(piastres: number) {
-  return `${new Intl.NumberFormat("en-EG", { minimumFractionDigits: piastres % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(piastres / 100)} ج.م`;
+  return `${new Intl.NumberFormat("en-EG", { minimumFractionDigits: piastres % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(piastresToDecimal(piastres) as unknown as number)} ج.م`;
 }

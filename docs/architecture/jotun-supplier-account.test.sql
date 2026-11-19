@@ -120,19 +120,19 @@ begin
  execute 'reset role';
  perform pg_temp.assert_true((select version from public.supplier_accounts where company_id=c)=6 and (select count(*) from public.supplier_ledger_entries where company_id=c)=6 and (select count(*) from public.audit_logs where company_id=c and action like 'supplier.%')=6,'cross-actor reuse atomic no-op'); execute 'set local role authenticated';
  -- Resulting SIGNED balance bound (each amount within cap): positive and negative edges, rejected atomically
- execute 'reset role'; update public.supplier_accounts set balance_piastres=9007199254740991-5 where company_id=c; audits:=(select count(*) from public.audit_logs where company_id=c); execute 'set local role authenticated';
+ execute 'reset role'; update public.supplier_accounts set balance_piastres=900000000000000-5 where company_id=c; audits:=(select count(*) from public.audit_logs where company_id=c); execute 'set local role authenticated';
  perform pg_temp.expect_error(format('select public.supplier_record(%L,''jotun'',%L,6,''invoice'',''EDGE+'',%L,6,null,null,null)',c,gen_random_uuid(),today),'INVALID_INPUT');
  execute 'reset role';
- perform pg_temp.assert_true((select version=6 and balance_piastres=9007199254740986 from public.supplier_accounts where company_id=c) and (select count(*) from public.supplier_ledger_entries where company_id=c)=6 and (select count(*) from public.audit_logs where company_id=c)=audits,'positive overflow atomic reject'); execute 'set local role authenticated';
+ perform pg_temp.assert_true((select version=6 and balance_piastres=899999999999995 from public.supplier_accounts where company_id=c) and (select count(*) from public.supplier_ledger_entries where company_id=c)=6 and (select count(*) from public.audit_logs where company_id=c)=audits,'positive overflow atomic reject'); execute 'set local role authenticated';
  r:=public.supplier_record(c,'jotun',gen_random_uuid(),6,'invoice','EDGE+',today,5,null,null,null);
- perform pg_temp.assert_true((r->>'balance_after_piastres')::bigint=9007199254740991 and (r->>'ordinal')::int=7,'positive max reachable exactly');
- execute 'reset role'; update public.supplier_accounts set balance_piastres=-9007199254740991+5 where company_id=c; audits:=(select count(*) from public.audit_logs where company_id=c); execute 'set local role authenticated';
+ perform pg_temp.assert_true((r->>'balance_after_piastres')::bigint=900000000000000 and (r->>'ordinal')::int=7,'positive max reachable exactly');
+ execute 'reset role'; update public.supplier_accounts set balance_piastres=-900000000000000+5 where company_id=c; audits:=(select count(*) from public.audit_logs where company_id=c); execute 'set local role authenticated';
  perform pg_temp.expect_error(format('select public.supplier_record(%L,''jotun'',%L,7,''payment'',''EDGE-'',%L,6,null,null,null)',c,gen_random_uuid(),today),'INVALID_INPUT');
  perform pg_temp.expect_error(format('select public.supplier_record(%L,''jotun'',%L,7,''adjustment'',null,%L,6,''credit'',''edge credit'',null)',c,gen_random_uuid(),today-10),'INVALID_INPUT');
  execute 'reset role';
- perform pg_temp.assert_true((select version=7 and balance_piastres=-9007199254740986 from public.supplier_accounts where company_id=c) and (select count(*) from public.supplier_ledger_entries where company_id=c)=7 and (select count(*) from public.audit_logs where company_id=c)=audits,'negative overflow atomic reject'); execute 'set local role authenticated';
+ perform pg_temp.assert_true((select version=7 and balance_piastres=-899999999999995 from public.supplier_accounts where company_id=c) and (select count(*) from public.supplier_ledger_entries where company_id=c)=7 and (select count(*) from public.audit_logs where company_id=c)=audits,'negative overflow atomic reject'); execute 'set local role authenticated';
  r:=public.supplier_record(c,'jotun',gen_random_uuid(),7,'payment','EDGE-',today,5,null,null,null);
- perform pg_temp.assert_true((r->>'balance_after_piastres')::bigint=-9007199254740991,'negative max reachable exactly');
+ perform pg_temp.assert_true((r->>'balance_after_piastres')::bigint=-900000000000000,'negative max reachable exactly');
  execute 'reset role'; update public.company_members set preview_role='factory' where company_id=c and user_id=o;
  perform set_config('request.jwt.claim.sub',o::text,true); execute 'set local role authenticated';
  perform pg_temp.expect_error(format('select public.supplier_account(%L,''jotun'')',c),'FORBIDDEN');

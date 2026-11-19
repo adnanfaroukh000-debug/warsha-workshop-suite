@@ -162,6 +162,7 @@
 - [ ] Mocked browser QA desktop/390/320 for Projects/reports (not run yet)
 - [ ] Root applies projects SQL externally (blocked on root)
 - [x] Phase C: material association + Jotun supplier ledger (final corrections 2026-11-19; SQL pending root)
+- [x] Aggregate money cap 9 trillion EGP for project totals and Jotun balances (SQL pending root)
 
 ## Phase C — Jotun only (authorized)
 - [x] Pending SQL `docs/architecture/jotun-supplier-account.sql` + rollback suite (local PASS with all prior suites; depends on Phase B)

@@ -1,5 +1,6 @@
 /** Real .xlsx export. Every user/server text is an explicit String cell (never Formula); money is numeric EGP from integer piastres; unknown is a visible text cell. */
 import type { Cell, Row, SheetData } from "write-excel-file/universal";
+import { piastresToDecimal } from "@/lib/money";
 import { COST_UNIT_LABELS, EXPENSE_LABELS } from "@/lib/costing";
 import { COST_SOURCE_LABELS, supplierLabel, type PieceReport, type ProjectRevision, type RecipeEvidence } from "./model";
 
@@ -7,7 +8,7 @@ export const UNKNOWN = "غير معروفة";
 const MONEY_FORMAT = "#,##0.00";
 export const text = (v: string): Cell => ({ type: String, value: v });
 export const head = (v: string): Cell => ({ type: String, value: v, fontWeight: "bold" });
-export const egp = (piastres: number | null): Cell => (piastres === null ? text(UNKNOWN) : { type: Number, value: piastres / 100, format: MONEY_FORMAT });
+export const egp = (piastres: number | null): Cell => (piastres === null ? text(UNKNOWN) : { type: Number, value: Number(piastresToDecimal(piastres)), format: MONEY_FORMAT });
 const num = (n: number, format = "0"): Cell => ({ type: Number, value: n, format });
 const qty = (micros: number): Cell => num(micros / 1_000_000, "0.######");
 const basisLabel = (b: string) => (b === "fictional_default" ? "سعر افتراضي أصلي خيالي غير معتمد" : b === "override" ? "سعر محفوظ للشركة" : "لم يُحدد سعر بيع");
