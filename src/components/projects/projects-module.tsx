@@ -71,7 +71,7 @@ function ProjectView({ companyId, companyName, id, version, onVersion, onBack, o
   const { token, isCurrent } = useFinanceIdentity();
   const gate = useFinanceRead(q);
   const [exporting, setExporting] = useState(false); const [exportError, setExportError] = useState<string | null>(null);
-  const alive = useRef(true); useEffect(() => () => { alive.current = false; }, []);
+  const alive = useRef(true); useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   async function exportXlsx() {
     const t = token; setExporting(true); setExportError(null);
     try {
@@ -132,7 +132,7 @@ export function ProjectEditor({ companyId, projectId, baseVersion, initial, onCa
   const [busy, setBusy] = useState<"preview" | "save" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
-  const alive = useRef(true); useEffect(() => () => { alive.current = false; }, []);
+  const alive = useRef(true); useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const sig = draftSignature(draft);
   const dirty = sig !== draftSignature(initial);
   const registered = useMemo(() => new Set(catalog.data?.pieces.map((p) => p.key) ?? []), [catalog.data]);

@@ -161,7 +161,7 @@
 - [x] Review fixes 1–5 (refresh guard, visible dirty edit under search, pending-aware leave guard, recipe baseline version, copy locked during save) + regression tests
 - [ ] Mocked browser QA desktop/390/320 for Projects/reports (not run yet)
 - [ ] Root applies projects SQL externally (blocked on root)
-- [ ] Phase C: material association + Jotun supplier ledger (next)
+- [x] Phase C: material association + Jotun supplier ledger (final corrections 2026-11-19; SQL pending root)
 
 ## Phase C — Jotun only (authorized)
 - [x] Pending SQL `docs/architecture/jotun-supplier-account.sql` + rollback suite (local PASS with all prior suites; depends on Phase B)

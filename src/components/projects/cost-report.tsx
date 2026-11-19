@@ -18,7 +18,7 @@ import { ResolvedLines, TotalsBlock, money } from "./resolved-lines";
 function ReportActions<T>({ q, build, filename, stale }: { q: UseQueryResult<T, Error>; build: (d: T) => SheetData; filename: string; stale: boolean }) {
   const { token, isCurrent } = useFinanceIdentity();
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
-  const alive = useRef(true); useEffect(() => () => { alive.current = false; }, []);
+  const alive = useRef(true); useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   return (
     <div className="print:hidden space-y-2">
       <div className="flex flex-wrap gap-2">

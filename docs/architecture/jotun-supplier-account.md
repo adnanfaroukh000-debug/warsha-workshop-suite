@@ -25,3 +25,9 @@ Fresh PostgreSQL chain (harness + schema-draft + price-list + costing + fictiona
 - Not applied externally; real two-session contention is not proven by single-session rollback tests.
 - Mocked browser QA for `/jotun-account` and Projects at desktop/390/320 was not run in this pass.
 - Statement export includes only loaded entries and says so; print uses the browser dialog.
+
+## Phase C final corrections (2026-11-19, local only — still PENDING root external activation)
+- Jotun page: background read failure keeps forms/captured request mounted (exact retry, no new UUID); leave prompt during an unresolved/in-flight save allows «الرجوع لحسم الحفظ / إعادة المحاولة» but never discard/proceed; forms stay locked through post-success refetch, with a distinct «تم التسجيل لكن تعذّر تحديث الكشف» outcome; older-page loads are bound to head version/generation, aborted on change and validated (strictly descending ordinals, no duplicate IDs); mount tracking survives React StrictMode (also fixed in Projects and reports).
+- SQL test additions: different authorized actor reusing a request UUID with identical payload → CONFLICT with no row/version/audit change; resulting signed balance edges ±9007199254740991 reachable exactly, one piastre beyond rejected atomically (invoice, payment, credit adjustment). Hashes are SHA-256 throughout; no MD5 remains in B or C.
+- Fresh isolated chain (… → Phase B → Phase C) applied cleanly; all seven rollback suites PASS. App tests 293/293 PASS. Historical SQL under docs/db unchanged since 9c6a9f0.
+- Limits: balance-edge test sets the account balance directly as postgres inside the rollback; no two-session concurrency proof; rollback suites consume audit/cost-event identity values; browser QA for these changed flows reused unit tests, not re-run in a browser.

@@ -26,17 +26,17 @@ export function UnsavedChangesDialog({
   pending?: boolean;
 }) {
   return (
-    <AlertDialog open={open} onOpenChange={(o) => { if (!o && !pending) onContinue(); }}>
+    <AlertDialog open={open} onOpenChange={(o) => { if (!o) onContinue(); }}>
       <AlertDialogContent dir="rtl" className="max-w-[calc(100vw-2rem)] sm:max-w-md">
         <AlertDialogTitle>لديك تعديلات غير محفوظة</AlertDialogTitle>
         <AlertDialogDescription>
           {pending
-            ? "جارٍ حفظ التعديلات الآن؛ انتظر نتيجة الحفظ قبل المغادرة أو التجاهل."
+            ? "لم تُحسم نتيجة الحفظ بعد؛ لا يمكن المغادرة أو التجاهل الآن. ارجع للنموذج لانتظار النتيجة أو لإعادة المحاولة بالطلب نفسه."
             : "إذا تابعت دون حفظ ستُفقد التعديلات في هذه الخانات فقط. لا يُحفظ شيء تلقائيًا."}
         </AlertDialogDescription>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="ghost" className="min-h-11" disabled={pending} onClick={onContinue} autoFocus>
-            متابعة التحرير
+          <Button variant="ghost" className="min-h-11" onClick={onContinue} autoFocus>
+            {pending ? "الرجوع لحسم الحفظ / إعادة المحاولة" : "متابعة التحرير"}
           </Button>
           <Button variant="outline" className="min-h-11" disabled={pending} onClick={onDiscard}>
             تجاهل التعديلات
@@ -54,7 +54,7 @@ export function UnsavedChangesDialog({
 
 /**
  * Blocks in-app navigation and tab closing while `dirty`, and while a write is `pending`
- * (voluntary proceed/discard stay disabled until the save outcome resolves).
+ * (voluntary proceed/discard stay disabled until the save outcome resolves; returning to the form is always allowed).
  * `allowSameRouteSearch`: search/filter changes on the same page are harmless and not blocked —
  * callers must then keep the dirty edit visible. Identity changes stay authoritative: the guard
  * never blocks once the session is no longer ready, and owners remount drafts per identity.
@@ -97,7 +97,7 @@ function Blocker({ dirty, pending = false, allowSameRouteSearch = false }: Leave
       open={blocker.status === "blocked" && session.status === "ready"}
       pending={pending}
       onDiscard={() => { if (!state.current.pending) blocker.proceed?.(); }}
-      onContinue={() => { if (!state.current.pending) blocker.reset?.(); }}
+      onContinue={() => blocker.reset?.()}
     />
   );
 }

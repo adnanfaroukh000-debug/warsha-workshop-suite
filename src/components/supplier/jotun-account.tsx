@@ -25,14 +25,18 @@ function useLedgerWrite(company: string, onDone: (e: LedgerEntry) => void) {
   const qc = useQueryClient(); const { token, isCurrent } = useFinanceIdentity();
   const [captured, setCaptured] = useState<LedgerWrite | null>(null);
   const [attempted, setAttempted] = useState(false); const [busy, setBusy] = useState(false); const [message, setMessage] = useState<string | null>(null);
-  const alive = useRef(true); const flight = useRef(false); useEffect(() => () => { alive.current = false; }, []);
+  const alive = useRef(true); const flight = useRef(false); useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   async function run() {
     if (!captured || flight.current) return; flight.current = true; const t = token; setBusy(true); setMessage(null);
     try {
       setAttempted(true); const e = await submitWrite(company, captured);
       if (!alive.current || !isCurrent(t)) return;
-      setCaptured(null); setAttempted(false); await qc.invalidateQueries({ queryKey: supplierKey(company) }); onDone(e);
-      setMessage(e.replayed ? "سبق تسجيل هذه الحركة؛ لم تُكرَّر." : "تم التسجيل.");
+      // Acknowledged: stay busy/locked (no new draft or review) until the statement refetch and reset finish.
+      await qc.refetchQueries({ queryKey: supplierKey(company) });
+      if (!alive.current || !isCurrent(t)) return;
+      const refreshFailed = qc.getQueryState(supplierKey(company, "head"))?.status === "error";
+      onDone(e); setCaptured(null); setAttempted(false);
+      setMessage(e.replayed ? "سبق تسجيل هذه الحركة؛ لم تُكرَّر." : refreshFailed ? "تم التسجيل لكن تعذّر تحديث الكشف؛ أعد تحميل الكشف قبل تسجيل حركة جديدة." : "تم التسجيل.");
     } catch (err) {
       if (!alive.current || !isCurrent(t)) return;
       const code = (err as { code?: string }).code;
@@ -40,7 +44,7 @@ function useLedgerWrite(company: string, onDone: (e: LedgerEntry) => void) {
       else setMessage("لم نتمكن من تأكيد التسجيل. أعد المحاولة: يُرسل الطلب نفسه تمامًا ولا تتكرر الحركة.");
     } finally { flight.current = false; if (alive.current) setBusy(false); }
   }
-  return { captured, attempted, busy, message, setMessage, capture: (w: LedgerWrite) => { setCaptured(w); setAttempted(false); setMessage(null); }, cancel: () => { if (!attempted && !busy) setCaptured(null); }, run };
+  return { captured, attempted, busy, message, setMessage, capture: (w: LedgerWrite) => { if (flight.current || captured) return; setCaptured(w); setAttempted(false); setMessage(null); }, cancel: () => { if (!attempted && !busy) setCaptured(null); }, run };
 }
 
 function Confirm({ w, lines }: { w: ReturnType<typeof useLedgerWrite>; lines: string[] }) {
@@ -62,7 +66,9 @@ export function JotunAccount({ companyId, companyName }: { companyId: string; co
   const [older, setOlder] = useState<LedgerEntry[]>([]); const [loadingOlder, setLoadingOlder] = useState(false); const [olderError, setOlderError] = useState(false);
   const [moreAvailable, setMoreAvailable] = useState<boolean | null>(null);
   const { token, isCurrent } = useFinanceIdentity();
-  useEffect(() => { setOlder([]); setMoreAvailable(null); }, [q.data?.version]);
+  const head = useRef<{ version: number | undefined; gen: number; abort: AbortController | null }>({ version: undefined, gen: 0, abort: null });
+  head.current.version = q.data?.version;
+  useEffect(() => { head.current.gen++; head.current.abort?.abort(); head.current.abort = null; setOlder([]); setMoreAvailable(null); setLoadingOlder(false); }, [q.data?.version]);
   const gate = useFinanceRead(q);
   if (q.isPending) return <p role="status">جارٍ تحميل حساب جوتن…</p>;
   if (gate.denied) return <p role="alert" className="border border-border p-4 text-sm">لم تعد تملك صلاحية عرض حساب جوتن؛ أُخفيت القيم وجارٍ التحقق من الجلسة.</p>;
@@ -74,9 +80,15 @@ export function JotunAccount({ companyId, companyName }: { companyId: string; co
   const entries = [...acc.entries, ...older];
   const hasMore = moreAvailable ?? acc.has_more;
   async function loadOlder() {
-    const last = entries[entries.length - 1]; if (!last) return; const t = token; setLoadingOlder(true); setOlderError(false);
-    try { const page = await readAccount(companyId, last.ordinal); if (!isCurrent(t)) return; if (page.version !== acc.version) { void q.refetch(); return; } setOlder((o) => [...o, ...page.entries]); setMoreAvailable(page.has_more); }
-    catch { setOlderError(true); } finally { setLoadingOlder(false); }
+    const last = entries[entries.length - 1]; if (!last || loadingOlder) return; const t = token; const v = acc.version; const gen = head.current.gen;
+    const ac = new AbortController(); head.current.abort = ac; setLoadingOlder(true); setOlderError(false);
+    const current = () => isCurrent(t) && head.current.gen === gen && head.current.version === v && !ac.signal.aborted;
+    try {
+      const page = await readAccount(companyId, last.ordinal, ac.signal); if (!current()) return;
+      if (page.version !== v) { void q.refetch(); return; }
+      if (!olderPageFits(entries, page.entries, last.ordinal)) { setOlderError(true); return; }
+      setOlder((o) => [...o, ...page.entries]); setMoreAvailable(page.has_more);
+    } catch { if (current()) setOlderError(true); } finally { if (head.current.gen === gen) { setLoadingOlder(false); head.current.abort = null; } }
   }
   return (
     <div className="print-report space-y-6">
@@ -93,6 +105,13 @@ export function JotunAccount({ companyId, companyName }: { companyId: string; co
       )}
     </div>
   );
+}
+
+/** An older page must be strictly below the boundary, strictly descending, and share no IDs with loaded rows. */
+export function olderPageFits(loaded: LedgerEntry[], page: LedgerEntry[], boundary: number): boolean {
+  const ids = new Set(loaded.map((e) => e.id)); let prev = boundary;
+  for (const e of page) { if (!(e.ordinal < prev) || ids.has(e.id)) return false; ids.add(e.id); prev = e.ordinal; }
+  return true;
 }
 
 function BalanceCard({ acc }: { acc: SupplierAccount }) {
@@ -112,8 +131,9 @@ function OpeningForm({ companyId, acc }: { companyId: string; acc: SupplierAccou
   const [errors, setErrors] = useState<string[]>([]);
   const w = useLedgerWrite(companyId, () => { setAmount(""); setDate(""); setNote(""); });
   const dirty = amount !== "" || date !== "" || note !== "";
-  const locked = !!w.captured;
+  const locked = !!w.captured || w.busy;
   function review() {
+    if (locked) return;
     const e: string[] = []; const p = parseListPrice(amount); const de = dateError(date, null, acc.today);
     if (p === null) e.push("اكتب المبلغ بالجنيه (صفر مسموح)."); if (de) e.push(de); if (note.trim().length > 500) e.push("الملاحظة حتى 500 حرف.");
     setErrors(e); if (e.length || p === null) return;
@@ -137,7 +157,7 @@ function OpeningForm({ companyId, acc }: { companyId: string; acc: SupplierAccou
       </fieldset>
       {errors.length > 0 && <ul role="alert" className="list-disc ps-5 text-sm">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
       {w.message && <p role="alert" className="text-sm">{w.message}</p>}
-      {!c ? <Button className="min-h-11" onClick={review}>مراجعة الرصيد الافتتاحي</Button>
+      {!c ? <Button className="min-h-11" disabled={locked} onClick={review}>مراجعة الرصيد الافتتاحي</Button>
         : <Confirm w={w} lines={[`${c.amount === 0 ? "لا رصيد (صفر)" : c.direction === "owed" ? "علينا لجوتن" : "رصيد لصالحنا لدى جوتن"}: ${formatListPrice(c.amount)}`, `التاريخ: ${c.date}`, ...(c.note ? [`ملاحظة: ${c.note}`] : [])]} />}
     </section>
   );
@@ -152,8 +172,9 @@ function EntryForm({ companyId, acc }: { companyId: string; acc: SupplierAccount
   const reset = () => { setReference(""); setDate(""); setAmount(""); setDirection(null); setNote(""); setProject(""); };
   const w = useLedgerWrite(companyId, reset);
   const dirty = reference !== "" || date !== "" || amount !== "" || note !== "" || project !== "" || direction !== null;
-  const locked = !!w.captured;
+  const locked = !!w.captured || w.busy;
   function review() {
+    if (locked) return;
     const e: string[] = []; const p = parseListPrice(amount); const de = dateError(date, acc.opening_date, acc.today);
     if (p === null || p === 0) e.push("اكتب مبلغًا موجبًا بالجنيه كما في المستند."); if (de) e.push(de);
     if (kind === "invoice" && !reference.trim()) e.push("رقم الفاتورة مطلوب."); if (reference.trim().length > 80) e.push("المرجع حتى 80 حرفًا.");
@@ -193,7 +214,7 @@ function EntryForm({ companyId, acc }: { companyId: string; acc: SupplierAccount
       <p className="text-xs text-muted-foreground">المبلغ يُدخل يدويًا كما في المستند الفعلي؛ لا نحسب ضرائب ولا أسعارًا ولا نصنّفه كإيراد. الخادم يحدد إشارة الحركة.</p>
       {errors.length > 0 && <ul role="alert" className="list-disc ps-5 text-sm">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
       {w.message && <p role="alert" className="text-sm">{w.message}</p>}
-      {!c ? <Button className="min-h-11" onClick={review}>مراجعة الحركة</Button>
+      {!c ? <Button className="min-h-11" disabled={locked} onClick={review}>مراجعة الحركة</Button>
         : <Confirm w={w} lines={[`${KIND_LABELS[c.kind]}${c.reference ? ` ${c.reference}` : ""}: ${formatListPrice(c.amount)} — ${effect(c.kind, c.direction)}`, `تاريخ المستند: ${c.date}`, `إصدار الحساب المتوقع: ${c.expected}`, ...(c.note ? [`ملاحظة: ${c.note}`] : [])]} />}
     </section>
   );
@@ -203,7 +224,7 @@ function Statement({ companyId, companyName, acc, entries, stale }: { companyId:
   const [target, setTarget] = useState<LedgerEntry | null>(null); const [reason, setReason] = useState(""); const [reasonError, setReasonError] = useState(false);
   const w = useLedgerWrite(companyId, () => { setTarget(null); setReason(""); });
   const { token, isCurrent } = useFinanceIdentity(); const [exporting, setExporting] = useState(false); const [exportError, setExportError] = useState(false);
-  const alive = useRef(true); useEffect(() => () => { alive.current = false; }, []);
+  const alive = useRef(true); useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const c = w.captured?.op === "reverse" ? w.captured : null;
   return (
     <section aria-label="كشف الحساب" className="space-y-3">
@@ -249,10 +270,10 @@ function Statement({ companyId, companyName, acc, entries, stale }: { companyId:
           <p className="text-sm font-semibold">عكس الحركة رقم {target.ordinal} ({KIND_LABELS[target.kind]}) بالكامل: <bdi dir="ltr">{signed(-target.delta_piastres)}</bdi></p>
           <p className="text-xs text-muted-foreground">تُضاف حركة عكس جديدة بتاريخ اليوم؛ الحركة الأصلية تبقى كما هي. للتصحيح سجّل الحركة الصحيحة بعدها كحركة جديدة.</p>
           <Label htmlFor="reverse-reason">سبب العكس</Label>
-          <Textarea id="reverse-reason" maxLength={500} value={reason} disabled={!!c} onChange={(ev) => setReason(ev.target.value)} />
+          <Textarea id="reverse-reason" maxLength={500} value={reason} disabled={!!c || w.busy} onChange={(ev) => setReason(ev.target.value)} />
           {reasonError && <p role="alert" className="text-sm">اكتب سببًا من 3 أحرف على الأقل.</p>}
-          {!c ? <div className="flex flex-wrap gap-2"><Button className="min-h-11" onClick={() => { const r = reason.trim(); if (r.length < 3 || r.length > 500) { setReasonError(true); return; } w.capture({ op: "reverse", requestId: crypto.randomUUID(), expected: acc.version, entry: target.id, reason: r }); }}>مراجعة العكس</Button>
-            <Button variant="outline" className="min-h-11" onClick={() => { setTarget(null); setReason(""); }}>إلغاء</Button></div>
+          {!c ? <div className="flex flex-wrap gap-2"><Button className="min-h-11" disabled={w.busy} onClick={() => { if (w.busy) return; const r = reason.trim(); if (r.length < 3 || r.length > 500) { setReasonError(true); return; } w.capture({ op: "reverse", requestId: crypto.randomUUID(), expected: acc.version, entry: target.id, reason: r }); }}>مراجعة العكس</Button>
+            <Button variant="outline" className="min-h-11" disabled={w.busy} onClick={() => { setTarget(null); setReason(""); }}>إلغاء</Button></div>
             : <Confirm w={w} lines={[`عكس الحركة رقم ${target.ordinal}`, `السبب: ${c.reason}`, `إصدار الحساب المتوقع: ${c.expected}`]} />}
         </div>
       )}
