@@ -114,4 +114,18 @@ it("clears only a new draft locally, preserving UUID, saved rows and search with
   expect(saveCostMaterial).not.toHaveBeenCalled(); expect(deleteCostMaterial).not.toHaveBeenCalled();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   HTMLElement.prototype.scrollIntoView = originalScroll;
+});it("review fix: Refresh with a dirty saved-material draft asks first and keeps the draft on Continue", async () => {
+  view(); fireEvent.click(await screen.findByRole("button", { name: "تعديل خامة اختبار" }));
+  fireEvent.change(screen.getByLabelText("اسم الخامة"), { target: { value: "اسم معدّل" } });
+  const calls = vi.mocked(listCostMaterials).mock.calls.length;
+  fireEvent.click(screen.getByRole("button", { name: "تحديث" }));
+  expect(screen.getByText("لديك تعديلات غير محفوظة")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "متابعة التحرير" }));
+  expect(screen.getByLabelText("اسم الخامة")).toHaveValue("اسم معدّل");
+  expect(vi.mocked(listCostMaterials).mock.calls.length).toBe(calls);
+  fireEvent.click(screen.getByRole("button", { name: "تحديث" }));
+  fireEvent.click(screen.getByRole("button", { name: "تجاهل التعديلات" }));
+  await waitFor(() => expect(vi.mocked(listCostMaterials).mock.calls.length).toBe(calls + 1));
+  expect(screen.queryByLabelText("اسم الخامة")).toBeNull();
+  expect(saveCostMaterial).not.toHaveBeenCalled();
 });

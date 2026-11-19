@@ -84,6 +84,9 @@ export function PieceCostEditor({
       ) as Record<keyof CostExpenses, string>,
   );
   const [initial] = useState(() => JSON.stringify([lines, money]));
+  // Save always targets the version this draft was built from; a newer server version never gets adopted silently.
+  const [baseVersion] = useState(() => recipe?.version ?? 0);
+  const remoteChanged = (recipe?.version ?? 0) !== baseVersion;
   const dirty = !readOnly && JSON.stringify([lines, money]) !== initial;
   const [prompt, setPrompt] = useState(false);
   const [copyKey, setCopyKey] = useState("");
@@ -140,7 +143,9 @@ export function PieceCostEditor({
     if (dirty && !committed) setPrompt(true);
     else onClose();
   }
+  const copyLocked = pending || committed || dataUnavailable || readOnly;
   function applyCopy(key: number) {
+    if (copyLocked) return;
     const source = copySources.find((c) => c.key === key);
     if (!source) return;
     const draft = copyRecipeToDraft(source.recipe, materials, companyId);
@@ -150,14 +155,14 @@ export function PieceCostEditor({
     setCopyConfirm(null);
   }
   async function save() {
-    if (total === null || pending || conflict || committed || readOnly || dataUnavailable) return;
+    if (total === null || pending || conflict || committed || readOnly || dataUnavailable || remoteChanged) return;
     setPending(true);
     setError("");
     try {
       const saved = await savePieceRecipe(
         companyId,
         itemKey,
-        recipe?.version ?? 0,
+        baseVersion,
         parsedLines,
         expenses,
       );
@@ -196,6 +201,7 @@ export function PieceCostEditor({
           </DialogDescription>
         </DialogHeader>
         <FictionalPriceNotice />
+        {remoteChanged && !committed && <p role="alert" className="text-sm text-destructive">تغيّرت تفاصيل هذه القطعة المحفوظة (الإصدار {recipe?.version ?? 0}) بعد أن بدأت التعديل من الإصدار {baseVersion}. احتفظنا بمسودتك والحفظ معطّل حتى لا تستبدل التغيير الأحدث؛ استخدم «تحديث التفاصيل» للبدء من الإصدار الجديد.</p>}
         {dataUnavailable && <p role="alert" className="text-sm text-destructive">بيانات التفاصيل غير متاحة أو جارٍ تحديثها؛ الحفظ معطّل مؤقتًا والتعديلات محفوظة هنا.</p>}
         {readOnly && (
           <p role="status" className="banner-warm px-3 py-2 text-sm font-semibold">
@@ -234,14 +240,14 @@ export function PieceCostEditor({
             ) : (
               <div className="flex flex-wrap items-end gap-2">
                 <div className="min-w-0 flex-1">
-                  <Select value={copyKey} onValueChange={setCopyKey} disabled={pending}>
+                  <Select value={copyKey} onValueChange={setCopyKey} disabled={copyLocked}>
                     <SelectTrigger aria-label="القطعة المصدر للنسخ" className="min-h-11"><SelectValue placeholder="اختر قطعة محفوظة التفاصيل" /></SelectTrigger>
                     <SelectContent>
                       {copySources.map((c) => <SelectItem key={c.key} value={String(c.key)}>{c.name}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
-                <Button type="button" variant="outline" className="min-h-11" disabled={!copyKey || pending}
+                <Button type="button" variant="outline" className="min-h-11" disabled={!copyKey || copyLocked}
                   onClick={() => { const k = Number(copyKey); if (dirty || lines.length) setCopyConfirm(k); else applyCopy(k); }}>
                   <Copy className="h-4 w-4" /> نسخ إلى المسودة
                 </Button>
@@ -251,8 +257,8 @@ export function PieceCostEditor({
               <div role="alert" className="space-y-2 text-sm">
                 <p>سيستبدل النسخ الخامات والمصاريف الحالية في هذه المسودة فقط. لا يُنسخ سعر البيع ولا تتغيّر القطعة المصدر.</p>
                 <div className="flex flex-wrap gap-2">
-                  <Button type="button" size="sm" className="min-h-10" onClick={() => applyCopy(copyConfirm)}>استبدال المسودة</Button>
-                  <Button type="button" size="sm" variant="ghost" className="min-h-10" onClick={() => setCopyConfirm(null)}>إبقاء المسودة الحالية</Button>
+                  <Button type="button" size="sm" className="min-h-10" disabled={copyLocked} onClick={() => applyCopy(copyConfirm)}>استبدال المسودة</Button>
+                  <Button type="button" size="sm" variant="ghost" className="min-h-10" disabled={pending} onClick={() => setCopyConfirm(null)}>إبقاء المسودة الحالية</Button>
                 </div>
               </div>
             )}
@@ -393,10 +399,10 @@ export function PieceCostEditor({
           </p>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <Button disabled={pending || total === null || conflict || committed || dataUnavailable} onClick={() => void save()}>
+            <Button disabled={pending || total === null || conflict || committed || dataUnavailable || remoteChanged} onClick={() => void save()}>
               {pending ? "جارٍ الحفظ…" : "حفظ تفاصيل التكلفة"}
             </Button>
-            {(conflict || committed) && (
+            {(conflict || committed || remoteChanged) && (
               <Button variant="outline" disabled={pending} onClick={async () => {
                 setPending(true);
                 try { await onRefresh(); if (mounted.current) onClose(); }
@@ -411,11 +417,11 @@ export function PieceCostEditor({
             </Button>
           </div>
         )}
-        <RouteLeaveGuard dirty={dirty && !committed} />
+        <RouteLeaveGuard dirty={dirty && !committed} pending={pending} />
         <UnsavedChangesDialog
           open={prompt}
           pending={pending}
-          canSave={total !== null && !conflict && !committed && !dataUnavailable}
+          canSave={total !== null && !conflict && !committed && !dataUnavailable && !remoteChanged}
           onSave={() => { setPrompt(false); void save(); }}
           onDiscard={() => { setPrompt(false); onClose(); }}
           onContinue={() => setPrompt(false)}

@@ -147,3 +147,42 @@ describe("filters and mobile parity", () => {
     expect(onSearchChange).toHaveBeenCalledWith({ q: "", filter: "all" });
   });
 });
+
+describe("review fixes: baseline version and copy during save", () => {
+  const own: PieceRecipe = { ...source, item_key: 1, version: 2 };
+  const props = { companyId: "a", itemKey: 1, name: "Target", sellingPrice: null, materials: [mat], onClose: vi.fn(), onSaved: async () => {}, onRefresh: async () => {} };
+  it("a refetched newer recipe version during a dirty edit flags conflict, keeps the draft and never saves over it", () => {
+    const { rerender } = render(<PieceCostEditor {...props} recipe={own} />);
+    fireEvent.change(screen.getByLabelText("المصنعية"), { target: { value: "70" } });
+    rerender(<PieceCostEditor {...props} recipe={{ ...own, version: 3 }} />);
+    expect(screen.getByText(/بعد أن بدأت التعديل من الإصدار 2/)).toBeInTheDocument();
+    expect(screen.getByLabelText("المصنعية")).toHaveValue("70");
+    expect(screen.getByRole("button", { name: "حفظ تفاصيل التكلفة" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "حفظ تفاصيل التكلفة" }));
+    expect(savePieceRecipe).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "تحديث التفاصيل" })).toBeEnabled();
+  });
+  it("saves against the captured baseline version", async () => {
+    vi.mocked(savePieceRecipe).mockImplementation(async (_c, key, _v, lines, expenses) => ({ ...own, item_key: key, lines, expenses, snapshot_total_piastres: 22_000, version: 3 }));
+    render(<PieceCostEditor {...props} recipe={own} />);
+    fireEvent.change(screen.getByLabelText("المصنعية"), { target: { value: "70" } });
+    fireEvent.click(screen.getByRole("button", { name: "حفظ تفاصيل التكلفة" }));
+    await waitFor(() => expect(savePieceRecipe).toHaveBeenCalledWith("a", 1, 2, expect.any(Array), expect.objectContaining({ labor: 7_000 })));
+  });
+  it("copy confirmation cannot replace the draft while a save is pending; the captured payload is unchanged", async () => {
+    let resolve!: (r: PieceRecipe) => void;
+    vi.mocked(savePieceRecipe).mockImplementation(() => new Promise((r) => { resolve = r; }));
+    render(<PieceCostEditor {...props} recipe={own} copySources={[{ key: 2, name: "Source", recipe: source }]} />);
+    fireEvent.change(screen.getByLabelText("المصنعية"), { target: { value: "70" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "القطعة المصدر للنسخ" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Source" }));
+    fireEvent.click(screen.getByRole("button", { name: /نسخ إلى المسودة/ }));
+    fireEvent.click(screen.getByRole("button", { name: "حفظ تفاصيل التكلفة" }));
+    const replace = screen.getByRole("button", { name: "استبدال المسودة" });
+    expect(replace).toBeDisabled(); fireEvent.click(replace);
+    expect(screen.getByRole("button", { name: /نسخ إلى المسودة/ })).toBeDisabled();
+    expect(screen.getByLabelText("المصنعية")).toHaveValue("70");
+    expect(savePieceRecipe).toHaveBeenCalledWith("a", 1, 2, expect.any(Array), expect.objectContaining({ labor: 7_000 }));
+    resolve({ ...own, snapshot_total_piastres: 0, version: 3 });
+  });
+});

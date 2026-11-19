@@ -53,3 +53,5 @@ use the editor.
 - Import confirmations snapshot selected payload and prior versions before Save; background revisions invalidate unattempted review while ambiguous retries keep the identical attempted request.
 - Unsaved financial drafts use the shared `unsaved-guard` (dialog + router/beforeunload blocker that never blocks once the session is not ready); cost status filters come only from `costing-status.ts` and PDF-declared totals never count as calculated.
 - Dimension-to-quantity math lives in `wood-geometry.ts` (BigInt, single half-up rounding, no cross-unit conversion, no assumed board size).
+- Projects save immutable revisions only after a server preview; saves send the captured fingerprint/expected version/request UUID, so repricing is always an explicit new revision and retries cannot duplicate.
+- Leave guards block while writes are pending; same-route search changes are unblocked only where the dirty row stays visible; editors save against the version captured at draft creation.

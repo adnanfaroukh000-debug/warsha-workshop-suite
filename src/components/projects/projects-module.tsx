@@ -156,7 +156,7 @@ export function ProjectEditor({ companyId, projectId, baseVersion, initial, onCa
   const pieces = catalog.data?.pieces ?? [];
   return (
     <section aria-label={baseVersion ? "تعديل مشروع" : "مشروع جديد"} className="space-y-5">
-      <RouteLeaveGuard dirty={dirty} />
+      <RouteLeaveGuard dirty={dirty} pending={busy === "save"} />
       <UnsavedChangesDialog open={confirmLeave} onDiscard={() => { setConfirmLeave(false); onCancel(); }} onContinue={() => setConfirmLeave(false)} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-bold">{baseVersion ? `إصدار جديد بعد الإصدار ${baseVersion}` : "مشروع جديد"}</h2>

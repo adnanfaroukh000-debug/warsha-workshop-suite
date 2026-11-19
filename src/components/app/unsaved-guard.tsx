@@ -30,7 +30,9 @@ export function UnsavedChangesDialog({
       <AlertDialogContent dir="rtl" className="max-w-[calc(100vw-2rem)] sm:max-w-md">
         <AlertDialogTitle>لديك تعديلات غير محفوظة</AlertDialogTitle>
         <AlertDialogDescription>
-          إذا تابعت دون حفظ ستُفقد التعديلات في هذه الخانات فقط. لا يُحفظ شيء تلقائيًا.
+          {pending
+            ? "جارٍ حفظ التعديلات الآن؛ انتظر نتيجة الحفظ قبل المغادرة أو التجاهل."
+            : "إذا تابعت دون حفظ ستُفقد التعديلات في هذه الخانات فقط. لا يُحفظ شيء تلقائيًا."}
         </AlertDialogDescription>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="ghost" className="min-h-11" disabled={pending} onClick={onContinue} autoFocus>
@@ -51,36 +53,51 @@ export function UnsavedChangesDialog({
 }
 
 /**
- * Blocks in-app navigation and tab closing while `dirty`. Identity changes stay authoritative:
- * the guard never blocks once the session is no longer ready, and owners remount drafts per identity.
+ * Blocks in-app navigation and tab closing while `dirty`, and while a write is `pending`
+ * (voluntary proceed/discard stay disabled until the save outcome resolves).
+ * `allowSameRouteSearch`: search/filter changes on the same page are harmless and not blocked —
+ * callers must then keep the dirty edit visible. Identity changes stay authoritative: the guard
+ * never blocks once the session is no longer ready, and owners remount drafts per identity.
  * Renders nothing outside a router (unit tests).
  */
-export function RouteLeaveGuard({ dirty }: { dirty: boolean }) {
+export type LeaveGuardProps = { dirty: boolean; pending?: boolean; allowSameRouteSearch?: boolean };
+export function shouldBlockLeave(
+  s: { ready: boolean; dirty: boolean; pending: boolean; allowSameRouteSearch: boolean },
+  currentPath: string | undefined,
+  nextPath: string | undefined,
+): boolean {
+  if (!s.ready) return false;
+  if (s.pending) return true;
+  if (!s.dirty) return false;
+  return !(s.allowSameRouteSearch && currentPath !== undefined && currentPath === nextPath);
+}
+export function RouteLeaveGuard(props: LeaveGuardProps) {
   const router = useRouter({ warn: false });
   if (!router) return null;
-  return <Blocker dirty={dirty} />;
+  return <Blocker {...props} />;
 }
-function Blocker({ dirty }: { dirty: boolean }) {
+function Blocker({ dirty, pending = false, allowSameRouteSearch = false }: LeaveGuardProps) {
   const session = useSession();
-  const ready = useRef(session.status === "ready");
-  const dirtyRef = useRef(dirty);
+  const state = useRef({ ready: session.status === "ready", dirty, pending, allowSameRouteSearch });
   useEffect(() => {
-    ready.current = session.status === "ready";
-    dirtyRef.current = dirty;
+    state.current = { ready: session.status === "ready", dirty, pending, allowSameRouteSearch };
   });
   const blocker = useBlocker({
-    shouldBlockFn: () => dirtyRef.current && ready.current,
-    enableBeforeUnload: () => dirtyRef.current && ready.current,
+    shouldBlockFn: ({ current, next }) => shouldBlockLeave(state.current, current.pathname, next.pathname),
+    enableBeforeUnload: () => state.current.ready && (state.current.dirty || state.current.pending),
     withResolver: true,
   });
   useEffect(() => {
-    if (blocker.status === "blocked" && session.status !== "ready") blocker.proceed?.();
-  }, [blocker, session.status]);
+    if (blocker.status !== "blocked") return;
+    // Forced auth/tenant/role transitions clear immediately; a resolved save with nothing left to lose proceeds.
+    if (session.status !== "ready" || (!pending && !dirty)) blocker.proceed?.();
+  }, [blocker, session.status, pending, dirty]);
   return (
     <UnsavedChangesDialog
-      open={blocker.status === "blocked"}
-      onDiscard={() => blocker.proceed?.()}
-      onContinue={() => blocker.reset?.()}
+      open={blocker.status === "blocked" && session.status === "ready"}
+      pending={pending}
+      onDiscard={() => { if (!state.current.pending) blocker.proceed?.(); }}
+      onContinue={() => { if (!state.current.pending) blocker.reset?.(); }}
     />
   );
 }

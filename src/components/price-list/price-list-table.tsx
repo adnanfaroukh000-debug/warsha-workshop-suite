@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useRouter } from "@tanstack/react-router";
 import { Check, Loader2, Pencil, RefreshCw, Search, X, ImageOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -74,7 +75,8 @@ export function PriceListTable({
   const valid = edit ? parseListPrice(edit.value) : null;
   const priceDirty = !!edit && edit.value !== edit.initial;
   function guarded(action: () => void) {
-    if (priceDirty && !pending) setLeave(() => action);
+    if (pending) return; // never proceed or discard while a save outcome is unresolved
+    if (priceDirty) setLeave(() => action);
     else action();
   }
   function discardEdit() {
@@ -88,8 +90,9 @@ export function PriceListTable({
       if (mounted.current) setError("تعذّر تحديث القائمة؛ احتفظنا بالتعديلات، حاول مرة أخرى.");
       return false;
     }
+    // Never drops a draft here: dirty edits are discarded only through the confirmed guard.
     if (mounted.current) {
-      setEdit(null);
+      setEdit((e) => (e && e.value !== e.initial ? e : null));
       setConflict(false);
       setError("");
       setSuccess("");
@@ -135,7 +138,8 @@ export function PriceListTable({
 
   const allPieces = catalog.data?.pieces ?? PRICE_LIST.map((row,index)=>({...row,key:index+1}));
   const statusUnavailable = filter !== "all" && !recipes.isSuccess;
-  const rows = allPieces.filter((row) =>
+  // The row being edited stays visible under any search/filter so a dirty edit is never hidden.
+  const rows = allPieces.filter((row) => row.key === edit?.key ||
     row.name.toLowerCase().includes(search.trim().toLowerCase()) &&
     (statusUnavailable || matchesCostFilter(filter, recipes.data?.find((r) => r.item_key === row.key))),
   );
@@ -285,6 +289,7 @@ export function PriceListTable({
                         >
                           التفاصيل
                         </Button>
+                        <PieceReportLink itemKey={row.key} name={row.name} blocked={priceDirty || pending} onBlocked={(go) => guarded(() => { discardEdit(); go(); })} />
                       </div>
     );
   }
@@ -342,7 +347,7 @@ export function PriceListTable({
         </div>
         <Button
           variant="outline"
-          onClick={() => void reload()}
+          onClick={() => guarded(() => { discardEdit(); void reload(); })}
           disabled={pending || query.isFetching}
           aria-label="تحديث القائمة"
         >
@@ -479,7 +484,7 @@ export function PriceListTable({
         </div>
         )
       )}
-      <RouteLeaveGuard dirty={priceDirty} />
+      <RouteLeaveGuard dirty={priceDirty} pending={pending} allowSameRouteSearch />
       <UnsavedChangesDialog
         open={leave !== null}
         pending={pending}
@@ -489,5 +494,18 @@ export function PriceListTable({
         onContinue={() => setLeave(null)}
       />
     </section>
+  );
+}
+
+/** Report link; renders nothing outside a router (unit tests). A dirty/pending price edit goes through the same guard. */
+function PieceReportLink({ itemKey, name, blocked, onBlocked }: { itemKey: number; name: string; blocked: boolean; onBlocked: (go: () => void) => void }) {
+  const router = useRouter({ warn: false });
+  if (!router) return null;
+  const params = { itemKey: String(itemKey) };
+  return (
+    <Button size="sm" variant="ghost" className="min-h-10 max-w-full px-1 text-xs sm:px-3" asChild>
+      <Link to="/reports/piece/$itemKey" params={params} aria-label={`تقرير تكلفة ${name}`}
+        onClick={(e) => { if (blocked) { e.preventDefault(); onBlocked(() => void router.navigate({ to: "/reports/piece/$itemKey", params })); } }}>تقرير</Link>
+    </Button>
   );
 }

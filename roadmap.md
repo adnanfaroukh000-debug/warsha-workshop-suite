@@ -153,3 +153,12 @@
 - [ ] External project Auth redirect URLs must include the published origin when publishing (site URL + /reset-password)
 - [ ] GitHub sync — user connects in Project settings → Git
 - [ ] Publish — user will call after QA
+
+## Phase B — Projects + cost reports (authorized)
+- [x] Pending reviewed SQL `docs/architecture/projects-cost-reports.sql` + rollback suite (local PASS; root applies)
+- [x] Projects module (owner/accountant), explicit cost source, review-before-save, immutable versions, Jotun/none supplier
+- [x] Piece + project print reports («طباعة / حفظ PDF») and local .xlsx export (String user text, no formulas)
+- [x] Review fixes 1–5 (refresh guard, visible dirty edit under search, pending-aware leave guard, recipe baseline version, copy locked during save) + regression tests
+- [ ] Mocked browser QA desktop/390/320 for Projects/reports (not run yet)
+- [ ] Root applies projects SQL externally (blocked on root)
+- [ ] Phase C: material association + Jotun supplier ledger (next)

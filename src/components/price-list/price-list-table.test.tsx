@@ -82,4 +82,34 @@ describe("inline price editing", () => {
     await waitFor(() => expect(screen.queryByText("تم حفظ السعر")).not.toBeInTheDocument());
     expect(screen.getByText("762 ج.م")).toBeInTheDocument();
   });
+});describe("review fixes: refresh and search never drop or hide a dirty edit", () => {
+  it("top Refresh asks first; Continue keeps the draft without refetching, Discard then refreshes", async () => {
+    view(); const box = await edit(); fireEvent.change(box, { target: { value: "91" } });
+    const calls = vi.mocked(listPriceOverrides).mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "تحديث القائمة" }));
+    expect(screen.getByText("لديك تعديلات غير محفوظة")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "متابعة التحرير" }));
+    expect(screen.getByRole("textbox", { name: "سعر Concertina Wall بالجنيه" })).toHaveValue("91");
+    expect(vi.mocked(listPriceOverrides).mock.calls.length).toBe(calls);
+    fireEvent.click(screen.getByRole("button", { name: "تحديث القائمة" }));
+    fireEvent.click(screen.getByRole("button", { name: "تجاهل التعديلات" }));
+    await waitFor(() => expect(vi.mocked(listPriceOverrides).mock.calls.length).toBeGreaterThan(calls));
+    expect(screen.queryByRole("textbox", { name: "سعر Concertina Wall بالجنيه" })).toBeNull();
+    expect(saveListPrice).not.toHaveBeenCalled();
+  });
+  it("a search that excludes the edited row keeps the dirty edit visible", async () => {
+    view(); const box = await edit(); fireEvent.change(box, { target: { value: "77" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "بحث باسم المنتج" }), { target: { value: "zzz-no-match" } });
+    expect(screen.getByRole("textbox", { name: "سعر Concertina Wall بالجنيه" })).toHaveValue("77");
+  });
+  it("navigation actions are ignored while a price save is pending", async () => {
+    let resolve!: (v: PriceOverride) => void;
+    vi.mocked(saveListPrice).mockImplementation(() => new Promise((r) => { resolve = r; }));
+    view(); const box = await edit(); fireEvent.change(box, { target: { value: "66" } });
+    fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
+    fireEvent.click(screen.getByRole("button", { name: "تحديث القائمة" }));
+    expect(screen.queryByText("لديك تعديلات غير محفوظة")).toBeNull();
+    resolve({ company_id: "a", item_key: 1, price_piastres: 6600, version: 1, updated_at: "2026-11-19", updated_by: "qa" });
+    await screen.findByText("تم حفظ السعر");
+  });
 });

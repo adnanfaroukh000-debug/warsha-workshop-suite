@@ -70,6 +70,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
   const valid = draft ? parseListPrice(draft.price) : null;
   const draftDirty = !!draft && JSON.stringify([draft.name, draft.unit, draft.price]) !== draft.initial;
   const [leavePrompt, setLeavePrompt] = useState(false);
+  const afterLeave = useRef<null | (() => void)>(null);
   const selectedMaterial = draft?.version ? query.data?.find(row => row.id === draft.id && row.version === draft.version) : undefined;
   function confirmDelete(material: CostMaterial) {
     if (!canDelete || material.referenced || pending || deletePending) return;
@@ -123,13 +124,14 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
   }
   async function reload() {
     const result = await query.refetch();
+    // A failed reload keeps everything; a successful one never drops a dirty draft (discard is confirmed separately).
     if (mounted.current && !result.isError) {
-      setDraft(existing => existing?.version === 0 ? existing : null);
+      setDraft(existing => !existing || existing.version === 0 || JSON.stringify([existing.name, existing.unit, existing.price]) !== existing.initial ? existing : null);
       setError("");
       setConflict(false);
     }
   }
-  async function save() {
+  async function save(): Promise<boolean> {
     if (
       !draft ||
       valid === null ||
@@ -140,7 +142,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
       query.isFetching ||
       !draft.name.trim()
     )
-      return;
+      return false;
     setPending(true);
     setError("");
     try {
@@ -152,7 +154,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
         valid,
         draft.version,
       );
-      if (!mounted.current) return;
+      if (!mounted.current) return false;
       client.setQueryData(costingKey(companyId, "materials"), (rows: CostMaterial[] | undefined) =>
         [...(rows ?? []).filter((row) => row.id !== saved.id), saved]);
       setDraft(null);
@@ -161,17 +163,19 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
         await client.invalidateQueries({ queryKey: ["piece-costing", companyId] }, { throwOnError: true });
       } catch {
         if (mounted.current) setSuccess("تم حفظ الخامة، لكن تعذّر تحديث الحسابات؛ أعد التحميل دون تكرار الحفظ.");
-        return;
+        return true;
       }
       if (mounted.current) {
         setDraft(null);
         setSuccess("تم حفظ الخامة وتحديث حسابات القطع");
       }
+      return true;
     } catch (e) {
       if (mounted.current) {
         setError(e instanceof Error ? e.message : "تعذّر الحفظ");
         setConflict(e instanceof Error && "code" in e && e.code === "CONFLICT");
       }
+      return false;
     } finally {
       if (mounted.current) setPending(false);
     }
@@ -193,7 +197,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
         <Button
           variant="outline"
           disabled={pending || deletePending || !!deleting || query.isFetching}
-          onClick={() => void reload()}
+          onClick={() => { if (draftDirty) { afterLeave.current = () => void reload(); setLeavePrompt(true); } else void reload(); }}
         >
           <RefreshCw className="h-4 w-4" />
           تحديث
@@ -376,14 +380,14 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
           </div>
         </>
       )}
-      <RouteLeaveGuard dirty={draftDirty} />
+      <RouteLeaveGuard dirty={draftDirty} pending={pending || deletePending} />
       <UnsavedChangesDialog
         open={leavePrompt}
         pending={pending}
         canSave={valid !== null && !!draft?.name.trim() && !conflict && !query.isFetching}
-        onSave={() => { setLeavePrompt(false); void save(); }}
-        onDiscard={() => { setLeavePrompt(false); setDraft(null); setError(""); }}
-        onContinue={() => setLeavePrompt(false)}
+        onSave={async () => { const next = afterLeave.current; afterLeave.current = null; setLeavePrompt(false); if (await save()) next?.(); }}
+        onDiscard={() => { const next = afterLeave.current; afterLeave.current = null; setLeavePrompt(false); setDraft(null); setError(""); next?.(); }}
+        onContinue={() => { afterLeave.current = null; setLeavePrompt(false); }}
       />
       <AlertDialog open={!!deleting} onOpenChange={open => { if (!open && !deletePending) setDeleting(null); }}>
         <AlertDialogContent dir="rtl" className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
