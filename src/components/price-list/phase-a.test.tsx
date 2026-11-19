@@ -117,7 +117,7 @@ describe("filters and mobile parity", () => {
   });
   function table(width: number, filter?: "missing" | "changed") {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
-    return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><PriceListTable companyId="a" filter={filter} q="" onSearchChange={vi.fn()} /></QueryClientProvider>);
+    return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><PriceListTable companyId="a" filter={filter ?? "all"} q="" onSearchChange={vi.fn()} /></QueryClientProvider>);
   }
   it("missing filter excludes calculated pieces and does not count PDF-declared cost as calculated", async () => {
     table(1280, "missing");

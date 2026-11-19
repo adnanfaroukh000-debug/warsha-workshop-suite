@@ -1,3 +1,12 @@
+# Current change: Phase A costing UX (preview only; no publication, no SQL/hosted ops)
+- [x] A1 unsaved-change save/discard/continue guard for piece cost window, inline selling price and material draft; in-app navigation + tab-close blocking that yields to identity/session changes
+- [x] A2 copy detailed recipe from another same-company piece into the draft (rebased to current material versions; no selling price; deleted/unit-changed lines named and skipped)
+- [x] A3 exact dimensions + explicit added-waste quantity helper (length/area/volume; board only with actual stock-board size, fraction or explicit whole-board rounding); fills draft quantity only
+- [x] A4 phone cards sharing table state/actions; missing selling price stays «لم يُحدد سعر بيع» in details
+- [x] A5 overview stats open URL-validated status filters (combinable with name search, reset on empty); first-use steps
+- [x] 252 tests PASS; typecheck OK; mocked-session browser QA 1280/390/320 owner + factory denial, no overflow/page errors (not a real owner login)
+- Phase B (Projects data + exports) is handled by root next.
+
 # Current change: initial «مشاريع» page scaffold (preview only; no publication)
 - [x] Add authenticated /projects route with pageHead metadata, AppShell, Arabic RTL empty-state card («تفاصيل المشاريع قريبًا» / «سيتم إضافة تفاصيل المشاريع لاحقًا.»), no fake data/forms/buttons/persistence/queries
 - [x] Navigation entry for owner/accountant only (seeFinance), same restricted-content behavior for other roles including owner role preview; anonymous stays behind existing auth layout
