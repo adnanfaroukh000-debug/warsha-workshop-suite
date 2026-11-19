@@ -11,6 +11,8 @@ export type CostMaterial = {
   version: number;
   updated_at: string;
   referenced: boolean;
+  /** Optional supplier metadata (Phase C). `undefined` = backend does not report it yet. Not evidence of a purchase. */
+  supplier_key?: "jotun" | null;
 };
 export type RecipeLine = {
   material_id: string;
@@ -75,7 +77,13 @@ export function parseCostMaterial(value: unknown, company: string): CostMaterial
     version: integer(r["version"], 2147483647, 1),
     updated_at: text(r["updated_at"]),
     referenced: r["referenced"],
+    ...(Object.hasOwn(r, "supplier_key") ? { supplier_key: supplierKey(r["supplier_key"]) } : {}),
   };
+}
+function supplierKey(v: unknown): "jotun" | null {
+  if (v === null) return null;
+  if (v === "jotun") return "jotun";
+  throw new Error("بيانات مورد غير صالحة");
 }
 export function parsePieceRecipe(value: unknown, company: string): PieceRecipe {
   const r = object(value);
@@ -142,6 +150,11 @@ export async function listPieceRecipes(
     throw new Error("بيانات وصفة مكررة");
   return rows;
 }
+/**
+ * Saves a material. `supplier` is passed only when the user changed the supplier link: then the extended
+ * `set_cost_material_supplier` wrapper runs (one version step). Otherwise the unchanged legacy RPC runs,
+ * which preserves any existing link server-side.
+ */
 export async function saveCostMaterial(
   company: string,
   id: string,
@@ -149,19 +162,14 @@ export async function saveCostMaterial(
   u: CostUnit,
   price: number,
   version: number,
+  supplier?: "jotun" | null,
 ): Promise<CostMaterial> {
+  const args = { _company: company, _id: id, _name: name, _unit: u, _price: price, _expected_version: version };
   const row = parseCostMaterial(
-    await rpc("set_cost_material", {
-      _company: company,
-      _id: id,
-      _name: name,
-      _unit: u,
-      _price: price,
-      _expected_version: version,
-    }),
+    supplier === undefined ? await rpc("set_cost_material", args) : await rpc("set_cost_material_supplier", { ...args, _supplier: supplier }),
     company,
   );
-  if (row.id !== id || row.price_piastres !== price || row.version !== version + 1)
+  if (row.id !== id || row.price_piastres !== price || row.version !== version + 1 || (supplier !== undefined && row.supplier_key !== supplier))
     throw new Error("تعذّر تأكيد الخامة المحفوظة");
   return row;
 }

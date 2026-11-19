@@ -37,6 +37,6 @@ describe("PDF reference price list", () => {
     expect(navForRole(role).some((r) => r.to === "/cost-materials" || r.to === "/price-changes")).toBe(false);
   });
   it("keeps costing navigation separate from retired business screens", () => {
-    expect(navForRole("owner").map(r => r.to)).toEqual(["/overview", "/price-list", "/cost-materials", "/price-changes", "/projects", "/team", "/audit"]);
+    expect(navForRole("owner").map(r => r.to)).toEqual(["/overview", "/price-list", "/cost-materials", "/price-changes", "/projects", "/jotun-account", "/team", "/audit"]);
   });
 });

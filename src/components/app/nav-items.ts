@@ -8,13 +8,14 @@ import {
   ScrollText,
   ListOrdered,
   FolderOpen,
+  Landmark,
   type LucideIcon,
 } from "lucide-react";
 
 import type { AppRole } from "@/lib/warsha-types";
 
 export type NavItem = {
-  to: "/overview" | "/products" | "/sales" | "/inventory" | "/production" | "/team" | "/audit" | "/price-list" | "/cost-materials" | "/price-changes" | "/projects";
+  to: "/overview" | "/products" | "/sales" | "/inventory" | "/production" | "/team" | "/audit" | "/price-list" | "/cost-materials" | "/price-changes" | "/projects" | "/jotun-account";
   label: string;
   icon: LucideIcon;
   /** Roles that see this section (client-side hint; the database enforces access). */
@@ -30,6 +31,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/cost-materials", label: "دليل تكلفة الخامات", icon: Package, roles: FINANCE },
   { to: "/price-changes", label: "سجل تغيّر الأسعار", icon: ReceiptText, roles: FINANCE },
   { to: "/projects", label: "مشاريع", icon: FolderOpen, roles: FINANCE },
+  { to: "/jotun-account", label: "حساب جوتن", icon: Landmark, roles: FINANCE },
   { to: "/team", label: "الفريق والصلاحيات", icon: Users, roles: ["owner"] },
   { to: "/audit", label: "سجل التدقيق", icon: ScrollText, roles: ["owner"] },
 ];

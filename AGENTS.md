@@ -55,3 +55,4 @@ use the editor.
 - Dimension-to-quantity math lives in `wood-geometry.ts` (BigInt, single half-up rounding, no cross-unit conversion, no assumed board size).
 - Projects save immutable revisions only after a server preview; saves send the captured fingerprint/expected version/request UUID, so repricing is always an explicit new revision and retries cannot duplicate.
 - Leave guards block while writes are pending; same-route search changes are unblocked only where the dirty row stays visible; editors save against the version captured at draft creation.
+- Supplier ledger is append-only (posting ordinal = account version, server-derived signs, reversal/adjustment instead of edits) so history and running balances are never rewritten.

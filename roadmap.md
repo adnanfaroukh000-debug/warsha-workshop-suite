@@ -162,3 +162,10 @@
 - [ ] Mocked browser QA desktop/390/320 for Projects/reports (not run yet)
 - [ ] Root applies projects SQL externally (blocked on root)
 - [ ] Phase C: material association + Jotun supplier ledger (next)
+
+## Phase C — Jotun only (authorized)
+- [x] Pending SQL `docs/architecture/jotun-supplier-account.sql` + rollback suite (local PASS with all prior suites; depends on Phase B)
+- [x] Material supplier selector/badge (link-only saves use new wrapper), project Jotun link
+- [x] «حساب جوتن»: opening once, invoices, paid payments, opening adjustments, reversals, statement, print/Excel
+- [ ] Mocked browser QA desktop/390/320 for Projects, reports and «حساب جوتن» (not run)
+- [ ] Root applies Phase B then Phase C SQL externally (blocked on root)

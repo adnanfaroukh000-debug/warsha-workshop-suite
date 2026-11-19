@@ -17,6 +17,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAuditRouteImport } from './routes/_authenticated/audit'
 import { Route as AuthenticatedCostMaterialsRouteImport } from './routes/_authenticated/cost-materials'
 import { Route as AuthenticatedInventoryRouteImport } from './routes/_authenticated/inventory'
+import { Route as AuthenticatedJotunAccountRouteImport } from './routes/_authenticated/jotun-account'
 import { Route as AuthenticatedOverviewRouteImport } from './routes/_authenticated/overview'
 import { Route as AuthenticatedPriceChangesRouteImport } from './routes/_authenticated/price-changes'
 import { Route as AuthenticatedPriceListRouteImport } from './routes/_authenticated/price-list'
@@ -69,6 +70,12 @@ const AuthenticatedInventoryRoute = AuthenticatedInventoryRouteImport.update({
   path: '/inventory',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedJotunAccountRoute =
+  AuthenticatedJotunAccountRouteImport.update({
+    id: '/jotun-account',
+    path: '/jotun-account',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedOverviewRoute = AuthenticatedOverviewRouteImport.update({
   id: '/overview',
   path: '/overview',
@@ -136,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/audit': typeof AuthenticatedAuditRoute
   '/cost-materials': typeof AuthenticatedCostMaterialsRoute
   '/inventory': typeof AuthenticatedInventoryRoute
+  '/jotun-account': typeof AuthenticatedJotunAccountRoute
   '/overview': typeof AuthenticatedOverviewRoute
   '/price-changes': typeof AuthenticatedPriceChangesRoute
   '/price-list': typeof AuthenticatedPriceListRoute
@@ -156,6 +164,7 @@ export interface FileRoutesByTo {
   '/audit': typeof AuthenticatedAuditRoute
   '/cost-materials': typeof AuthenticatedCostMaterialsRoute
   '/inventory': typeof AuthenticatedInventoryRoute
+  '/jotun-account': typeof AuthenticatedJotunAccountRoute
   '/overview': typeof AuthenticatedOverviewRoute
   '/price-changes': typeof AuthenticatedPriceChangesRoute
   '/price-list': typeof AuthenticatedPriceListRoute
@@ -178,6 +187,7 @@ export interface FileRoutesById {
   '/_authenticated/audit': typeof AuthenticatedAuditRoute
   '/_authenticated/cost-materials': typeof AuthenticatedCostMaterialsRoute
   '/_authenticated/inventory': typeof AuthenticatedInventoryRoute
+  '/_authenticated/jotun-account': typeof AuthenticatedJotunAccountRoute
   '/_authenticated/overview': typeof AuthenticatedOverviewRoute
   '/_authenticated/price-changes': typeof AuthenticatedPriceChangesRoute
   '/_authenticated/price-list': typeof AuthenticatedPriceListRoute
@@ -200,6 +210,7 @@ export interface FileRouteTypes {
     | '/audit'
     | '/cost-materials'
     | '/inventory'
+    | '/jotun-account'
     | '/overview'
     | '/price-changes'
     | '/price-list'
@@ -220,6 +231,7 @@ export interface FileRouteTypes {
     | '/audit'
     | '/cost-materials'
     | '/inventory'
+    | '/jotun-account'
     | '/overview'
     | '/price-changes'
     | '/price-list'
@@ -241,6 +253,7 @@ export interface FileRouteTypes {
     | '/_authenticated/audit'
     | '/_authenticated/cost-materials'
     | '/_authenticated/inventory'
+    | '/_authenticated/jotun-account'
     | '/_authenticated/overview'
     | '/_authenticated/price-changes'
     | '/_authenticated/price-list'
@@ -319,6 +332,13 @@ declare module '@tanstack/react-router' {
       path: '/inventory'
       fullPath: '/inventory'
       preLoaderRoute: typeof AuthenticatedInventoryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/jotun-account': {
+      id: '/_authenticated/jotun-account'
+      path: '/jotun-account'
+      fullPath: '/jotun-account'
+      preLoaderRoute: typeof AuthenticatedJotunAccountRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/overview': {
@@ -405,6 +425,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAuditRoute: typeof AuthenticatedAuditRoute
   AuthenticatedCostMaterialsRoute: typeof AuthenticatedCostMaterialsRoute
   AuthenticatedInventoryRoute: typeof AuthenticatedInventoryRoute
+  AuthenticatedJotunAccountRoute: typeof AuthenticatedJotunAccountRoute
   AuthenticatedOverviewRoute: typeof AuthenticatedOverviewRoute
   AuthenticatedPriceChangesRoute: typeof AuthenticatedPriceChangesRoute
   AuthenticatedPriceListRoute: typeof AuthenticatedPriceListRoute
@@ -421,6 +442,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAuditRoute: AuthenticatedAuditRoute,
   AuthenticatedCostMaterialsRoute: AuthenticatedCostMaterialsRoute,
   AuthenticatedInventoryRoute: AuthenticatedInventoryRoute,
+  AuthenticatedJotunAccountRoute: AuthenticatedJotunAccountRoute,
   AuthenticatedOverviewRoute: AuthenticatedOverviewRoute,
   AuthenticatedPriceChangesRoute: AuthenticatedPriceChangesRoute,
   AuthenticatedPriceListRoute: AuthenticatedPriceListRoute,

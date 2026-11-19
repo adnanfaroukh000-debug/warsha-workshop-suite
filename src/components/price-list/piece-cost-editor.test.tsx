@@ -189,7 +189,7 @@ describe("piece details and material prices", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "حفظ الخامة" }));
     await waitFor(() =>
-      expect(saveCostMaterial).toHaveBeenCalledWith("a", "m", "wood", "m2", 0, 1),
+      expect(saveCostMaterial).toHaveBeenCalledWith("a", "m", "wood", "m2", 0, 1, undefined),
     );
     expect(await screen.findByText("تم حفظ الخامة وتحديث حسابات القطع")).toBeInTheDocument();
   });

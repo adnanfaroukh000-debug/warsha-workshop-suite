@@ -15,6 +15,7 @@ import { COST_SOURCES, COST_SOURCE_LABELS, SUPPLIER_OPTIONS, draftFromRevision, 
 import { projectSheet, safeFilename, sheetToXlsxBlob, downloadBlob } from "@/lib/projects/report-sheets";
 import { useFinanceIdentity } from "@/lib/projects/identity";
 import { ResolvedLines, TotalsBlock } from "./resolved-lines";
+import { JotunAccountLink } from "@/components/supplier/jotun-link";
 
 type Mode = { kind: "list" } | { kind: "view"; id: string; version: number | null } | { kind: "edit"; id: string; baseVersion: number; initial: ProjectDraft };
 const selectCls = "min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm";
@@ -82,7 +83,7 @@ function ProjectView({ companyId, companyName, id, version, onVersion, onBack, o
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="text-xl font-bold"><bdi>{r.name}</bdi></h2>
-              <p className="text-sm text-muted-foreground">إصدار {r.version}{r.head_version && r.head_version !== r.version ? ` (الأحدث ${r.head_version})` : ""} · حُفظ {formatDateTime(r.created_at)} · المورد: {supplierLabel(r.supplier_key)}</p>
+              <p className="text-sm text-muted-foreground">إصدار {r.version}{r.head_version && r.head_version !== r.version ? ` (الأحدث ${r.head_version})` : ""} · حُفظ {formatDateTime(r.created_at)} · المورد: {supplierLabel(r.supplier_key)}{r.supplier_key === "jotun" && <> · <JotunAccountLink /></>}</p>
               {r.notes && <p className="mt-2 whitespace-pre-wrap text-sm"><bdi>{r.notes}</bdi></p>}
             </div>
             <div className="flex flex-wrap gap-2">

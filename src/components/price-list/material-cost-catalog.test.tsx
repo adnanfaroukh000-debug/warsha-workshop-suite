@@ -129,3 +129,16 @@ it("clears only a new draft locally, preserving UUID, saved rows and search with
   expect(screen.queryByLabelText("اسم الخامة")).toBeNull();
   expect(saveCostMaterial).not.toHaveBeenCalled();
 });
+it("Phase C: supplier link uses the extended save only when changed; unchanged edits keep the legacy writer", async () => {
+  vi.mocked(listCostMaterials).mockResolvedValue([{ ...material, supplier_key: "jotun" }]);
+  vi.mocked(saveCostMaterial).mockImplementation(async (_c, id, name, unit, price, version, supplier) => ({ ...material, id, name, unit, price_piastres: price, version: version + 1, supplier_key: supplier === undefined ? "jotun" : supplier }));
+  view(); fireEvent.click(await screen.findByRole("button", { name: "تعديل خامة اختبار" }));
+  expect(screen.getByLabelText("المورد (اختياري)")).toHaveValue("jotun");
+  fireEvent.change(screen.getByLabelText("سعر الوحدة ج.م"), { target: { value: "120" } });
+  fireEvent.click(screen.getByRole("button", { name: "حفظ الخامة" }));
+  await waitFor(() => expect(saveCostMaterial).toHaveBeenCalledWith("c", "m", "خامة اختبار", "kg", 12000, 2, undefined));
+  fireEvent.click(await screen.findByRole("button", { name: "تعديل خامة اختبار" }));
+  fireEvent.change(screen.getByLabelText("المورد (اختياري)"), { target: { value: "none" } });
+  fireEvent.click(screen.getByRole("button", { name: "حفظ الخامة" }));
+  await waitFor(() => expect(saveCostMaterial).toHaveBeenLastCalledWith("c", "m", "خامة اختبار", "kg", expect.any(Number), expect.any(Number), null));
+});

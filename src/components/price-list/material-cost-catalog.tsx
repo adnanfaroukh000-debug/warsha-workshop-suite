@@ -24,6 +24,7 @@ import { notificationKey } from "@/lib/price-notification-key";
 import { deleteCostMaterial } from "@/lib/piece-cost-api";
 import { permissions, useSession } from "@/lib/session";
 import { RouteLeaveGuard, UnsavedChangesDialog } from "@/components/app/unsaved-guard";
+import { JotunAccountLink, JotunBadge } from "@/components/supplier/jotun-link";
 import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel } from "@/components/ui/alert-dialog";
 
 type Draft = {
@@ -34,6 +35,9 @@ type Draft = {
   price: string;
   version: number;
   referenced: boolean;
+  /** Optional supplier metadata; initialSupplier decides whether the extended save is needed. */
+  supplier: "jotun" | null;
+  initialSupplier: "jotun" | null;
 };
 export function MaterialCostCatalog({ companyId }: { companyId: string }) {
   const session = useSession();
@@ -68,7 +72,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
     };
   }, []);
   const valid = draft ? parseListPrice(draft.price) : null;
-  const draftDirty = !!draft && JSON.stringify([draft.name, draft.unit, draft.price]) !== draft.initial;
+  const draftDirty = !!draft && JSON.stringify([draft.name, draft.unit, draft.price, draft.supplier]) !== draft.initial;
   const [leavePrompt, setLeavePrompt] = useState(false);
   const afterLeave = useRef<null | (() => void)>(null);
   const selectedMaterial = draft?.version ? query.data?.find(row => row.id === draft.id && row.version === draft.version) : undefined;
@@ -108,7 +112,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
   }
   function edit(m?: CostMaterial) {
     const next: Draft = m
-        ? { ...m, price: String(m.price_piastres / 100) }
+        ? { ...m, price: String(m.price_piastres / 100), supplier: m.supplier_key ?? null, initialSupplier: m.supplier_key ?? null }
         : {
             id: crypto.randomUUID(),
             name: "",
@@ -116,8 +120,10 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
             price: "",
             version: 0,
             referenced: false,
+            supplier: null,
+            initialSupplier: null,
           };
-    setDraft({ ...next, initial: JSON.stringify([next.name, next.unit, next.price]) });
+    setDraft({ ...next, initial: JSON.stringify([next.name, next.unit, next.price, next.supplier]) });
     setError("");
     setConflict(false);
     setSuccess("");
@@ -126,7 +132,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
     const result = await query.refetch();
     // A failed reload keeps everything; a successful one never drops a dirty draft (discard is confirmed separately).
     if (mounted.current && !result.isError) {
-      setDraft(existing => !existing || existing.version === 0 || JSON.stringify([existing.name, existing.unit, existing.price]) !== existing.initial ? existing : null);
+      setDraft(existing => !existing || existing.version === 0 || JSON.stringify([existing.name, existing.unit, existing.price, existing.supplier]) !== existing.initial ? existing : null);
       setError("");
       setConflict(false);
     }
@@ -153,6 +159,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
         draft.unit,
         valid,
         draft.version,
+        draft.supplier !== draft.initialSupplier ? draft.supplier : undefined,
       );
       if (!mounted.current) return false;
       client.setQueryData(costingKey(companyId, "materials"), (rows: CostMaterial[] | undefined) =>
@@ -271,6 +278,15 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
                     onChange={(e) => setDraft({ ...draft, price: e.target.value })}
                   />
                 </div>
+                <div>
+                  <Label htmlFor="material-supplier">المورد (اختياري)</Label>
+                  <select id="material-supplier" className="min-h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={draft.supplier ?? "none"} disabled={pending}
+                    onChange={(e) => setDraft({ ...draft, supplier: e.target.value === "jotun" ? "jotun" : null })}>
+                    <option value="none">غير محدد</option>
+                    <option value="jotun">جوتن</option>
+                  </select>
+                  <p className="mt-1 text-xs text-muted-foreground">ربط وصفي فقط؛ لا يعني شراءً ولا منتجًا رسميًا من جوتن.</p>
+                </div>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -294,7 +310,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
                   disabled={pending || deletePending || !!deleting}
                   onClick={() => {
                     if (pending || deletePending || deleting) return;
-                    setDraft(existing => existing?.version === 0 ? { ...existing, name: "", price: "", unit: "piece" } : existing);
+                    setDraft(existing => existing?.version === 0 ? { ...existing, name: "", price: "", unit: "piece", supplier: null } : existing);
                     setError("");
                     setConflict(false);
                     setSuccess("");
@@ -347,6 +363,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
                     <tr key={m.id} className="border-t border-border">
                       <th scope="row" className="break-words p-3 text-start font-medium">
                         {m.name}
+                        {m.supplier_key === "jotun" && <><JotunBadge /> <JotunAccountLink /></>}
                       </th>
                       <td className="p-3">{COST_UNIT_LABELS[m.unit]}</td>
                       <td className="p-3">
