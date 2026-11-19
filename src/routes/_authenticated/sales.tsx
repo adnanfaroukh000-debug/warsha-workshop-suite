@@ -1,3 +1,4 @@
+import { piastresToDecimal } from "@/lib/money";
 import { useMemo, useState, type FormEvent } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -200,10 +201,10 @@ function SalesPage() {
         s.product_name,
         s.customer_name,
         s.quantity,
-        (s.unit_price_piastres / 100).toFixed(2),
-        (s.revenue_piastres / 100).toFixed(2),
-        (s.cogs_piastres / 100).toFixed(2),
-        (s.gross_profit_piastres / 100).toFixed(2),
+        piastresToDecimal(s.unit_price_piastres),
+        piastresToDecimal(s.revenue_piastres),
+        piastresToDecimal(s.cogs_piastres),
+        piastresToDecimal(s.gross_profit_piastres),
       ]),
     );
     downloadCsv(`warsha-sales-${todayCairo()}.csv`, csv);
