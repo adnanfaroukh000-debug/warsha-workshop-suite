@@ -26,6 +26,8 @@ import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedSalesRouteImport } from './routes/_authenticated/sales'
 import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/team'
 import { Route as ApiPdfAnalysisRouteImport } from './routes/api/pdf-analysis'
+import { Route as AuthenticatedReportsPieceItemKeyRouteImport } from './routes/_authenticated/reports.piece.$itemKey'
+import { Route as AuthenticatedReportsProjectProjectIdRouteImport } from './routes/_authenticated/reports.project.$projectId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -113,6 +115,18 @@ const ApiPdfAnalysisRoute = ApiPdfAnalysisRouteImport.update({
   path: '/api/pdf-analysis',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedReportsPieceItemKeyRoute =
+  AuthenticatedReportsPieceItemKeyRouteImport.update({
+    id: '/reports/piece/$itemKey',
+    path: '/reports/piece/$itemKey',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedReportsProjectProjectIdRoute =
+  AuthenticatedReportsProjectProjectIdRouteImport.update({
+    id: '/reports/project/$projectId',
+    path: '/reports/project/$projectId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -131,6 +145,8 @@ export interface FileRoutesByFullPath {
   '/sales': typeof AuthenticatedSalesRoute
   '/team': typeof AuthenticatedTeamRoute
   '/api/pdf-analysis': typeof ApiPdfAnalysisRoute
+  '/reports/piece/$itemKey': typeof AuthenticatedReportsPieceItemKeyRoute
+  '/reports/project/$projectId': typeof AuthenticatedReportsProjectProjectIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -149,6 +165,8 @@ export interface FileRoutesByTo {
   '/sales': typeof AuthenticatedSalesRoute
   '/team': typeof AuthenticatedTeamRoute
   '/api/pdf-analysis': typeof ApiPdfAnalysisRoute
+  '/reports/piece/$itemKey': typeof AuthenticatedReportsPieceItemKeyRoute
+  '/reports/project/$projectId': typeof AuthenticatedReportsProjectProjectIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -169,6 +187,8 @@ export interface FileRoutesById {
   '/_authenticated/sales': typeof AuthenticatedSalesRoute
   '/_authenticated/team': typeof AuthenticatedTeamRoute
   '/api/pdf-analysis': typeof ApiPdfAnalysisRoute
+  '/_authenticated/reports/piece/$itemKey': typeof AuthenticatedReportsPieceItemKeyRoute
+  '/_authenticated/reports/project/$projectId': typeof AuthenticatedReportsProjectProjectIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -189,6 +209,8 @@ export interface FileRouteTypes {
     | '/sales'
     | '/team'
     | '/api/pdf-analysis'
+    | '/reports/piece/$itemKey'
+    | '/reports/project/$projectId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -207,6 +229,8 @@ export interface FileRouteTypes {
     | '/sales'
     | '/team'
     | '/api/pdf-analysis'
+    | '/reports/piece/$itemKey'
+    | '/reports/project/$projectId'
   id:
     | '__root__'
     | '/'
@@ -226,6 +250,8 @@ export interface FileRouteTypes {
     | '/_authenticated/sales'
     | '/_authenticated/team'
     | '/api/pdf-analysis'
+    | '/_authenticated/reports/piece/$itemKey'
+    | '/_authenticated/reports/project/$projectId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -358,6 +384,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPdfAnalysisRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/reports/piece/$itemKey': {
+      id: '/_authenticated/reports/piece/$itemKey'
+      path: '/reports/piece/$itemKey'
+      fullPath: '/reports/piece/$itemKey'
+      preLoaderRoute: typeof AuthenticatedReportsPieceItemKeyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/reports/project/$projectId': {
+      id: '/_authenticated/reports/project/$projectId'
+      path: '/reports/project/$projectId'
+      fullPath: '/reports/project/$projectId'
+      preLoaderRoute: typeof AuthenticatedReportsProjectProjectIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -373,6 +413,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedProjectsRoute: typeof AuthenticatedProjectsRoute
   AuthenticatedSalesRoute: typeof AuthenticatedSalesRoute
   AuthenticatedTeamRoute: typeof AuthenticatedTeamRoute
+  AuthenticatedReportsPieceItemKeyRoute: typeof AuthenticatedReportsPieceItemKeyRoute
+  AuthenticatedReportsProjectProjectIdRoute: typeof AuthenticatedReportsProjectProjectIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -387,6 +429,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProjectsRoute: AuthenticatedProjectsRoute,
   AuthenticatedSalesRoute: AuthenticatedSalesRoute,
   AuthenticatedTeamRoute: AuthenticatedTeamRoute,
+  AuthenticatedReportsPieceItemKeyRoute: AuthenticatedReportsPieceItemKeyRoute,
+  AuthenticatedReportsProjectProjectIdRoute:
+    AuthenticatedReportsProjectProjectIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

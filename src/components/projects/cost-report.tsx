@@ -1,0 +1,99 @@
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { FileSpreadsheet, Loader2, Printer } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { COST_UNIT_LABELS, EXPENSE_LABELS } from "@/lib/costing";
+import { formatDateTime } from "@/lib/format";
+import { externalSupabase } from "@/integrations/external/client";
+import { safeError } from "@/lib/safe-errors";
+import { getProjectRevision, projectsKey } from "@/lib/projects/api";
+import { parsePieceReport, supplierLabel, type RecipeEvidence } from "@/lib/projects/model";
+import { downloadBlob, pieceSheet, projectSheet, safeFilename, sheetToXlsxBlob } from "@/lib/projects/report-sheets";
+import type { SheetData } from "write-excel-file/universal";
+import { useFinanceIdentity } from "@/lib/projects/identity";
+import { ResolvedLines, TotalsBlock, money } from "./resolved-lines";
+
+function ReportActions({ build, filename }: { build: () => SheetData; filename: string }) {
+  const { token, isCurrent } = useFinanceIdentity();
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
+  const alive = useRef(true); useEffect(() => () => { alive.current = false; }, []);
+  return (
+    <div className="print:hidden space-y-2">
+      <div className="flex flex-wrap gap-2">
+        <Button className="min-h-11" onClick={() => { if (isCurrent(token)) window.print(); }}><Printer className="h-4 w-4" aria-hidden="true" />طباعة / حفظ PDF</Button>
+        <Button variant="outline" className="min-h-11" disabled={busy} onClick={async () => {
+          const t = token; setBusy(true); setErr(null);
+          try { const blob = await sheetToXlsxBlob(build(), "تقرير"); if (alive.current && isCurrent(t)) downloadBlob(blob, safeFilename(filename)); }
+          catch { if (alive.current) setErr("تعذّر إنشاء ملف Excel؛ حاول مرة أخرى."); } finally { if (alive.current) setBusy(false); }
+        }}>{busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />}تنزيل Excel</Button>
+      </div>
+      <p className="text-xs text-muted-foreground">الطباعة تفتح نافذة المتصفح؛ اختر «حفظ كـ PDF» لحفظ نسخة نصية قابلة للتحديد. الملفات تُنشأ على جهازك ولا تُرفع.</p>
+      {err && <p role="alert" className="text-sm">{err}</p>}
+    </div>
+  );
+}
+
+function RecipeDetail({ r, label }: { r: RecipeEvidence; label: string }) {
+  return (
+    <div className="report-block space-y-2">
+      <p className="text-sm font-semibold">{label}</p>
+      <table className="w-full border-collapse text-sm">
+        <thead><tr className="border-b border-border text-xs text-muted-foreground"><th className="p-1.5 text-start">الخامة</th><th className="p-1.5 text-start">الكمية</th><th className="p-1.5 text-start">سعر الوحدة</th><th className="p-1.5 text-start">إصدار</th></tr></thead>
+        <tbody>
+          {r.lines.map((l) => <tr key={l.material_id} className="border-b border-border"><td className="p-1.5"><bdi>{l.material_name}</bdi></td><td className="p-1.5">{l.quantity_micros / 1_000_000} {COST_UNIT_LABELS[l.unit]}</td><td className="p-1.5"><bdi>{money(l.price_piastres)}</bdi></td><td className="p-1.5">{l.material_version}</td></tr>)}
+          {Object.entries(EXPENSE_LABELS).map(([k, lab]) => <tr key={k} className="border-b border-border"><td className="p-1.5" colSpan={2}>{lab}</td><td className="p-1.5" colSpan={2}><bdi>{money(r.expenses[k as keyof typeof EXPENSE_LABELS])}</bdi></td></tr>)}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const Status = ({ q }: { q: { isPending: boolean; isError: boolean; error: Error | null; refetch: () => unknown } }) => q.isPending ? <p role="status">جارٍ تحميل التقرير…</p> : q.isError ? <div role="alert" className="flex flex-wrap items-center gap-3 border border-border p-4 text-sm"><span>{q.error?.message}</span><Button size="sm" variant="outline" onClick={() => void q.refetch()}>إعادة المحاولة</Button></div> : null;
+
+export function ProjectReport({ companyId, companyName, projectId, version }: { companyId: string; companyName: string; projectId: string; version: number | null }) {
+  const q = useQuery({ queryKey: projectsKey(companyId, "revision", projectId, version ?? "head"), queryFn: ({ signal }) => getProjectRevision(companyId, projectId, version, signal) });
+  const r = q.data;
+  if (!r) return <Status q={q} />;
+  const fictional = r.lines.some((l) => l.selling_basis === "fictional_default");
+  return (
+    <article className="print-report space-y-5" aria-label="تقرير تكلفة مشروع">
+      <ReportActions build={() => projectSheet(r, companyName)} filename={`مشروع ${r.name} إصدار ${r.version}`} />
+      <header className="space-y-1">
+        <p className="text-xs text-muted-foreground"><bdi>{companyName}</bdi> · تقرير داخلي</p>
+        <h2 className="text-2xl font-bold"><bdi>{r.name}</bdi></h2>
+        <p className="text-sm">إصدار {r.version} · حُفظ {formatDateTime(r.created_at)} · المورد: {supplierLabel(r.supplier_key)}</p>
+        <p className="text-sm font-semibold">نسخة تاريخية محفوظة: القيم ملتقطة وقت حفظ هذا الإصدار ولا تعكس أسعار اليوم.</p>
+        {r.notes && <p className="whitespace-pre-wrap text-sm"><bdi>{r.notes}</bdi></p>}
+        {fictional && <p className="text-sm">تنبيه: بعض أسعار البيع افتراضية أصلية خيالية غير معتمدة.</p>}
+      </header>
+      <TotalsBlock t={r} />
+      <ResolvedLines lines={r.lines} caption="قطع المشروع" />
+      {r.lines.map((l) => l.evidence?.kind === "recipe" ? <RecipeDetail key={l.item_key} r={l.evidence} label={`${l.name} — وصفة إصدار ${l.evidence.version} بأسعار الخامات وقت حفظ المشروع`} /> : null)}
+    </article>
+  );
+}
+
+export function PieceReportView({ companyId, companyName, itemKey }: { companyId: string; companyName: string; itemKey: number }) {
+  const q = useQuery({
+    queryKey: ["piece-cost-report", companyId, itemKey],
+    queryFn: async ({ signal }) => { const { data, error } = await externalSupabase.rpc("piece_cost_report", { _company: companyId, _item_key: itemKey }).abortSignal(signal); if (error) throw safeError(error); return parsePieceReport(data, companyId, itemKey); },
+  });
+  const p = q.data;
+  if (!p) return <Status q={q} />;
+  return (
+    <article className="print-report space-y-5" aria-label="تقرير تكلفة قطعة">
+      <ReportActions build={() => pieceSheet(p, companyName)} filename={`تقرير ${p.name}`} />
+      <header className="space-y-1">
+        <p className="text-xs text-muted-foreground"><bdi>{companyName}</bdi> · تقرير داخلي · قُرئ {formatDateTime(p.observed_at)}</p>
+        <h2 className="text-2xl font-bold"><bdi>{p.name}</bdi></h2>
+        <p className="text-sm font-semibold">قيم حالية: التكلفة محسوبة الآن بأسعار الخامات الحالية.</p>
+      </header>
+      <dl className="grid gap-3 sm:grid-cols-3">
+        <div className="border border-border p-3"><dt className="text-xs text-muted-foreground">سعر البيع</dt><dd className="text-lg font-bold"><bdi>{money(p.selling_piastres, "لم يُحدد")}</bdi></dd><dd className="text-xs">{p.selling_basis === "fictional_default" ? "سعر افتراضي أصلي خيالي — غير معتمد" : p.selling_basis === "override" ? `محفوظ · إصدار ${p.selling_version}` : "لم يُحدد سعر بيع"}</dd></div>
+        <div className="border border-border p-3"><dt className="text-xs text-muted-foreground">تكلفة التصنيع الحالية</dt><dd className="text-lg font-bold"><bdi>{p.recipe ? money(p.recipe.current_total_piastres) : "لم تُحسب بعد"}</bdi></dd>{p.recipe && <dd className="text-xs">آخر حفظ (تاريخي): <bdi>{money(p.recipe.historical_total_piastres)}</bdi> · إصدار {p.recipe.version} · {formatDateTime(p.recipe.saved_at)}</dd>}</div>
+        <div className="border border-border p-3"><dt className="text-xs text-muted-foreground">تكلفة مستوردة من PDF (منفصلة)</dt><dd className="text-lg font-bold"><bdi>{p.declared ? money(p.declared.cost_piastres) : "لا توجد"}</bdi></dd>{p.declared && <dd className="text-xs break-words"><bdi>{p.declared.filename}</bdi> · صفحة {p.declared.source_page} · {formatDateTime(p.declared.imported_at)}</dd>}</div>
+      </dl>
+      {p.recipe && <RecipeDetail r={p.recipe} label="تفاصيل التصنيع بأسعار الخامات الحالية" />}
+    </article>
+  );
+}

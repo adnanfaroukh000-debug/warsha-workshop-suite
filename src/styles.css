@@ -163,3 +163,12 @@
   background-image: var(--gradient-hero);
 }
 
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  .print-report { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 11pt; }
+  .print-report thead { display: table-header-group; }
+  .print-report tr, .print-report .report-block, .print-report dl > div { break-inside: avoid; }
+  .print-report .report-table-wrap { overflow: visible; }
+  .print-report table { min-width: 0 !important; }
+}

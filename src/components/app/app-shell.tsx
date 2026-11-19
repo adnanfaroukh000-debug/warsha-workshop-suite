@@ -177,7 +177,7 @@ export function AppShell({
   return (
     <div className="flex min-h-screen w-full bg-background">
       {/* Desktop sidebar (first in DOM → right side in RTL) */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 bg-sidebar lg:block">
+      <aside className="print:hidden sticky top-0 hidden h-screen w-64 shrink-0 bg-sidebar lg:block">
         <SidebarBody />
       </aside>
 
@@ -193,7 +193,7 @@ export function AppShell({
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
+        <header className="print:hidden sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
           <div className="flex h-14 items-center gap-3 px-4 sm:px-6 lg:px-10">
             <Button
               variant="ghost"
