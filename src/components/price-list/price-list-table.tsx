@@ -10,13 +10,29 @@ import { costingKey, listCostMaterials, listPieceRecipes } from "@/lib/piece-cos
 import { PieceCostEditor } from "./piece-cost-editor";
 import { FictionalPriceNotice } from "./fictional-price-notice";
 import { notificationKey } from "@/lib/price-notification-key";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { RouteLeaveGuard, UnsavedChangesDialog } from "@/components/app/unsaved-guard";
+import { COST_FILTERS, COST_FILTER_LABELS, matchesCostFilter, type CostFilter } from "@/lib/costing-status";
+import { copyCandidates } from "@/lib/recipe-copy";
 
 import { PdfImporter } from "./pdf-importer";
 import { readPdfCatalog, pdfCatalogKey } from "@/lib/pdf-import/catalog";
 
-type Edit = { key: number; value: string; version: number };
+type Edit = { key: number; value: string; initial: string; version: number };
 
-export function PriceListTable({ companyId }: { companyId: string }) {
+export function PriceListTable({
+  companyId,
+  filter: filterProp,
+  q,
+  onSearchChange,
+}: {
+  companyId: string;
+  /** URL-owned status filter and name search (optional; local state otherwise) */
+  filter?: CostFilter;
+  q?: string;
+  onSearchChange?: (next: { q: string; filter: CostFilter }) => void;
+}) {
+  const mobile = useIsMobile();
   const client = useQueryClient();
   const query = useQuery({
     queryKey: priceListKey(companyId),
@@ -36,7 +52,13 @@ export function PriceListTable({ companyId }: { companyId: string }) {
     retry: false,
   });
   const [detail, setDetail] = useState<number | null>(null);
-  const [search, setSearch] = useState("");
+  const [localSearch, setLocalSearch] = useState("");
+  const [localFilter, setLocalFilter] = useState<CostFilter>("all");
+  const search = q ?? localSearch;
+  const filter = filterProp ?? localFilter;
+  const setSearch = (value: string) => { if (onSearchChange) onSearchChange({ q: value, filter }); else setLocalSearch(value); };
+  const setFilter = (value: CostFilter) => { if (onSearchChange) onSearchChange({ q: search, filter: value }); else setLocalFilter(value); };
+  const [leave, setLeave] = useState<null | (() => void)>(null);
   const [edit, setEdit] = useState<Edit | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -50,6 +72,15 @@ export function PriceListTable({ companyId }: { companyId: string }) {
     };
   }, []);
   const valid = edit ? parseListPrice(edit.value) : null;
+  const priceDirty = !!edit && edit.value !== edit.initial;
+  function guarded(action: () => void) {
+    if (priceDirty && !pending) setLeave(() => action);
+    else action();
+  }
+  function discardEdit() {
+    setEdit(null);
+    setError("");
+  }
 
   async function reload() {
     const results = await Promise.all([materials.refetch(), recipes.refetch(), query.refetch(), catalog.refetch()]);
@@ -66,14 +97,14 @@ export function PriceListTable({ companyId }: { companyId: string }) {
     return true;
   }
 
-  async function save() {
-    if (!edit || valid === null || pending || query.isError || query.isFetching || conflict) return;
+  async function save(): Promise<boolean> {
+    if (!edit || valid === null || pending || query.isError || query.isFetching || conflict) return false;
     setPending(true);
     setError("");
     setSuccess("");
     try {
       const saved = await saveListPrice(companyId, edit.key, valid, edit.version);
-      if (!mounted.current) return;
+      if (!mounted.current) return false;
       client.setQueryData(priceListKey(companyId), (rows: typeof query.data) =>
         rows?.map((row) => row.item_key === saved.item_key ? saved : row));
       setEdit(null);
@@ -84,26 +115,179 @@ export function PriceListTable({ companyId }: { companyId: string }) {
         await client.invalidateQueries({ queryKey: priceListKey(companyId) }, { throwOnError: true });
       } catch {
         if (mounted.current) setSuccess("تم حفظ السعر، لكن تعذّر تحديث القائمة؛ أعد التحميل دون تكرار الحفظ.");
-        return;
+        return true;
       }
       if (mounted.current) {
         setEdit(null);
         setSuccess("تم حفظ السعر");
       }
+      return true;
     } catch (e) {
       if (mounted.current) {
         setError(e instanceof Error ? e.message : "تعذّر حفظ السعر؛ حاول مرة أخرى");
         setConflict(e instanceof Error && "code" in e && e.code === "CONFLICT");
       }
+      return false;
     } finally {
       if (mounted.current) setPending(false);
     }
   }
 
-  const rows = (catalog.data?.pieces ?? PRICE_LIST.map((row,index)=>({...row,key:index+1}))).filter((row) =>
-    row.name.toLowerCase().includes(search.trim().toLowerCase()),
+  const allPieces = catalog.data?.pieces ?? PRICE_LIST.map((row,index)=>({...row,key:index+1}));
+  const statusUnavailable = filter !== "all" && !recipes.isSuccess;
+  const rows = allPieces.filter((row) =>
+    row.name.toLowerCase().includes(search.trim().toLowerCase()) &&
+    (statusUnavailable || matchesCostFilter(filter, recipes.data?.find((r) => r.item_key === row.key))),
   );
+  const nameOf = (key: number) => catalog.data?.pieces.find((p) => p.key === key)?.name ?? PRICE_LIST[key - 1]?.name ?? "";
 
+  function rowData(row: { key: number }) {
+    const override = query.data?.find((r) => r.item_key === row.key);
+    return {
+      override,
+      price: override?.price_piastres,
+      declared: catalog.data?.declared.find((d) => d.item_key === row.key),
+      editing: edit?.key === row.key,
+      recipe: recipes.data?.find((r) => r.item_key === row.key),
+      id: `price-${companyId}-${row.key}`,
+    };
+  }
+  function renderImage(row: { name: string; imageUrl?: string }) {
+    return (
+                        row.imageUrl ? <img
+                          src={row.imageUrl}
+                          alt={row.name}
+                          width="56"
+                          height="56"
+                          className="h-10 w-10 shrink-0 object-contain sm:h-14 sm:w-14"
+                        /> : <span role="img" aria-label={`لا توجد صورة لـ ${row.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center border border-border text-muted-foreground sm:h-14 sm:w-14"><ImageOff className="h-5 w-5"/></span>
+    );
+  }
+  function renderPrice(row: { key: number; name: string }) {
+    const { override, price, editing, id } = rowData(row);
+    return (
+                      <div className="space-y-2">
+                        {editing ? (
+                          <>
+                            <label htmlFor={id} className="sr-only">
+                              سعر {row.name} بالجنيه
+                            </label>
+                            <Input
+                              id={id}
+                              dir="ltr"
+                              inputMode="decimal"
+                              autoFocus
+                              value={edit?.value ?? ""}
+                              disabled={pending}
+                              aria-invalid={valid === null}
+                              onChange={(e) => setEdit((cur) => (cur ? { ...cur, value: e.target.value } : cur))}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  void save();
+                                }
+                                if (e.key === "Escape" && !pending) guarded(discardEdit);
+                              }}
+                            />
+                            {valid === null && (
+                              <p className="text-xs text-destructive">
+                                مبلغ موجب أو صفر؛ منزلتان عشريتان.
+                              </p>
+                            )}
+                            <Button
+                              size="sm"
+                              className="min-h-10 w-full gap-1 px-1 text-xs"
+                              onClick={() => void save()}
+                              disabled={pending || valid === null || conflict || query.isFetching}
+                            >
+                              {pending ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <Check className="h-4 w-4" />
+                              )}
+                              حفظ
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="min-h-10 w-full px-1 text-xs"
+                              disabled={pending}
+                              onClick={() => guarded(discardEdit)}
+                            >
+                              إلغاء
+                            </Button>
+                          </>
+                        ) : (
+                          <>
+                            <bdi dir="ltr" className="block break-words font-semibold">
+                              {price === undefined ? "لم يُحدد سعر بيع" : formatListPrice(price)}
+                            </bdi>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="min-h-10 gap-1 px-1 text-xs"
+                              disabled={pending || edit !== null || conflict || query.isFetching || (row.key>26 && !catalog.isSuccess)}
+                              aria-label={`تعديل سعر ${row.name}`}
+                              onClick={() => {
+                                setEdit({
+                                  key: row.key,
+                                  value: price === undefined ? "" : String(price / 100),
+                                  initial: price === undefined ? "" : String(price / 100),
+                                  version: override?.version ?? 0,
+                                });
+                                setError("");
+                                setSuccess("");
+                              }}
+                            >
+                              <Pencil className="h-3 w-3" />
+                              تعديل
+                            </Button>
+                          </>
+                        )}
+                      </div>
+    );
+  }
+  function renderCost(row: { key: number; name: string }) {
+    const { declared, recipe } = rowData(row);
+    return (
+                      <div className="space-y-2">
+                        {declared && <div className="text-xs"><span className="font-semibold">تكلفة مستوردة من PDF</span><span className="block text-[10px] text-muted-foreground">إجمالي مُعلن، ليس تفاصيل تصنيع</span><bdi className="block">{formatListPrice(declared.cost_piastres)}</bdi><span className="block break-words">{declared.filename} · صفحة {declared.source_page}</span>{recipe && <span className="block">فرق المصدرين: {formatListPrice(Math.abs(recipe.current_total_piastres-declared.cost_piastres))}</span>}</div>}
+                        <span className="block text-[10px] text-muted-foreground">محسوبة من تفاصيل التصنيع</span>
+                        {recipes.isPending ? (
+                          <span className="text-muted-foreground">جارٍ التحميل…</span>
+                        ) : recipes.isError ? (
+                          <span>غير متاحة</span>
+                        ) : recipe ? (
+                          <>
+                            <bdi dir="ltr" className="block font-semibold text-primary">
+                              {formatListPrice(recipe.current_total_piastres)}
+                            </bdi>
+                            {recipe.materials_changed && (
+                              <span className="block text-[10px] text-brass">تغيّرت الخامات</span>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-muted-foreground">لم تُحسب بعد</span>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="min-h-10 max-w-full px-1 text-xs sm:px-3"
+                          aria-label={`تفاصيل تكلفة ${row.name}`}
+                          disabled={
+                            materials.isError ||
+                            recipes.isError ||
+                            materials.isPending ||
+                            recipes.isPending ||
+                            pending
+                          }
+                          onClick={() => guarded(() => { discardEdit(); setDetail(row.key); })}
+                        >
+                          التفاصيل
+                        </Button>
+                      </div>
+    );
+  }
   return (
     <section aria-label="أسعار المنتجات" className="space-y-4">
       <FictionalPriceNotice />
@@ -114,8 +298,9 @@ export function PriceListTable({ companyId }: { companyId: string }) {
           key={`${companyId}:${detail}`}
           companyId={companyId}
           itemKey={detail}
-          name={catalog.data?.pieces.find(p=>p.key===detail)?.name ?? PRICE_LIST[detail - 1]?.name ?? ""}
-          sellingPrice={query.data?.find((r) => r.item_key === detail)?.price_piastres ?? 0}
+          name={nameOf(detail)}
+          sellingPrice={query.data?.find((r) => r.item_key === detail)?.price_piastres ?? null}
+          copySources={copyCandidates(recipes.data ?? [], companyId, detail).map((r) => ({ key: r.item_key, name: nameOf(r.item_key) || `#${r.item_key}`, recipe: r }))}
           materials={materials.data}
           recipe={recipes.data?.find((r) => r.item_key === detail)}
           dataUnavailable={query.isError || materials.isError || recipes.isError || query.isFetching || materials.isFetching || recipes.isFetching}
@@ -164,8 +349,19 @@ export function PriceListTable({ companyId }: { companyId: string }) {
           <RefreshCw className={query.isFetching ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
           تحديث
         </Button>
-        <span className="text-xs text-muted-foreground">{rows.length} / {catalog.data?.pieces.length ?? 26} منتج</span>
+        <span className="text-xs text-muted-foreground">{rows.length} / {catalog.data ? catalog.data.pieces.length : "…"} منتج</span>
       </div>
+      <div role="group" aria-label="تصفية حسب حالة التكلفة المحسوبة" className="flex flex-wrap gap-2">
+        {COST_FILTERS.map((f) => (
+          <Button key={f} type="button" size="sm" variant={filter === f ? "default" : "outline"} className="min-h-10" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+            {COST_FILTER_LABELS[f]}
+          </Button>
+        ))}
+      </div>
+      {filter !== "all" && (
+        <p className="text-xs text-muted-foreground">التصفية حسب تفاصيل التصنيع المحفوظة فقط؛ التكلفة المستوردة من PDF إجمالي مستقل لا يُعدّ حسابًا تفصيليًا.</p>
+      )}
+      {statusUnavailable && !recipes.isError && <p role="status" className="text-sm text-muted-foreground">جارٍ تحميل حالة التكلفة… تُعرض كل القطع المطابقة للاسم مؤقتًا.</p>}
       {success && (
         <p role="status" className="text-sm font-semibold text-gain">
           {success}
@@ -201,6 +397,41 @@ export function PriceListTable({ companyId }: { companyId: string }) {
           جارٍ تحميل الأسعار…
         </p>
       ) : (
+        mobile ? (
+        <div className="space-y-3">
+          <ul className="space-y-3" aria-label="قائمة الأسعار الحالية للشركة">
+            {rows.map((row) => (
+              <li key={row.key} className="min-w-0 space-y-3 border border-border bg-card p-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  {renderImage(row)}
+                  <h3 className="min-w-0 flex-1 font-medium">
+                    <span className="me-1 text-xs text-muted-foreground num">{row.key}</span>
+                    <bdi dir="ltr" className="break-words">{row.name}</bdi>
+                  </h3>
+                </div>
+                <div className="grid min-w-0 grid-cols-2 gap-3 border-t border-border pt-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="mb-1 text-xs text-muted-foreground">سعر البيع شامل الربح</p>
+                    {renderPrice(row)}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="mb-1 text-xs text-muted-foreground">تكلفة القطعة بدون الربح</p>
+                    {renderCost(row)}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {rows.length === 0 && (
+            <div role="status" className="space-y-3 border border-border p-6 text-center text-muted-foreground">
+              <p>{filter === "all" ? "لا توجد منتجات مطابقة للبحث" : `لا توجد قطع ضمن «${COST_FILTER_LABELS[filter]}»${search ? " بهذا الاسم" : ""}`}</p>
+              <Button variant="outline" className="min-h-10" onClick={() => { if (onSearchChange) onSearchChange({ q: "", filter: "all" }); else { setLocalSearch(""); setLocalFilter("all"); } }}>
+                إعادة ضبط البحث والتصفية
+              </Button>
+            </div>
+          )}
+        </div>
+        ) : (
         <div className="overflow-x-auto border border-border bg-card">
           <table className="w-full table-fixed text-start text-xs sm:text-sm [&_td]:p-1.5 [&_th]:p-1.5 sm:[&_td]:p-3 sm:[&_th]:p-3">
             <caption className="sr-only">قائمة الأسعار الحالية للشركة</caption>
@@ -220,163 +451,43 @@ export function PriceListTable({ companyId }: { companyId: string }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => {
-                const override = query.data.find((r) => r.item_key === row.key);
-                const price = override?.price_piastres;
-                const declared = catalog.data?.declared.find(d=>d.item_key===row.key);
-                const editing = edit?.key === row.key;
-                const recipe = recipes.data?.find((r) => r.item_key === row.key);
-                const id = `price-${companyId}-${row.key}`;
-                return (
-                  <tr key={row.key} className="border-t border-border align-middle">
-                    <td className="p-3 text-muted-foreground num">{row.key}</td>
-                    <th scope="row" className="p-3 text-start font-medium">
-                      <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
-                        {row.imageUrl ? <img
-                          src={row.imageUrl}
-                          alt={row.name}
-                          width="56"
-                          height="56"
-                          className="h-10 w-10 shrink-0 object-contain sm:h-14 sm:w-14"
-                        /> : <span role="img" aria-label={`لا توجد صورة لـ ${row.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center border border-border text-muted-foreground sm:h-14 sm:w-14"><ImageOff className="h-5 w-5"/></span>}
-                        <bdi dir="ltr" className="min-w-0 max-w-full break-words">
-                          {row.name}
-                        </bdi>
-                      </div>
-                    </th>
-                    <td className="p-3 num">
-                      <div className="space-y-2">
-                        {editing ? (
-                          <>
-                            <label htmlFor={id} className="sr-only">
-                              سعر {row.name} بالجنيه
-                            </label>
-                            <Input
-                              id={id}
-                              dir="ltr"
-                              inputMode="decimal"
-                              autoFocus
-                              value={edit.value}
-                              disabled={pending}
-                              aria-invalid={valid === null}
-                              onChange={(e) => setEdit({ ...edit, value: e.target.value })}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                  e.preventDefault();
-                                  void save();
-                                }
-                                if (e.key === "Escape" && !pending) setEdit(null);
-                              }}
-                            />
-                            {valid === null && (
-                              <p className="text-xs text-destructive">
-                                مبلغ موجب أو صفر؛ منزلتان عشريتان.
-                              </p>
-                            )}
-                            <Button
-                              size="sm"
-                              className="w-full gap-1 px-1 text-xs"
-                              onClick={() => void save()}
-                              disabled={pending || valid === null || conflict || query.isFetching}
-                            >
-                              {pending ? (
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                              ) : (
-                                <Check className="h-4 w-4" />
-                              )}
-                              حفظ
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="w-full px-1 text-xs"
-                              disabled={pending}
-                              onClick={() => {
-                                setEdit(null);
-                                setError("");
-                              }}
-                            >
-                              إلغاء
-                            </Button>
-                          </>
-                        ) : (
-                          <>
-                            <bdi dir="ltr" className="block break-words font-semibold">
-                              {price === undefined ? "لم يُحدد سعر بيع" : formatListPrice(price)}
-                            </bdi>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="gap-1 px-1 text-xs"
-                              disabled={pending || edit !== null || conflict || query.isFetching || (row.key>26 && !catalog.isSuccess)}
-                              aria-label={`تعديل سعر ${row.name}`}
-                              onClick={() => {
-                                setEdit({
-                                  key: row.key,
-                                  value: price === undefined ? "" : String(price / 100),
-                                  version: override?.version ?? 0,
-                                });
-                                setError("");
-                                setSuccess("");
-                              }}
-                            >
-                              <Pencil className="h-3 w-3" />
-                              تعديل
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                    <td className="p-3">
-                      <div className="space-y-2">
-                        {declared && <div className="text-xs"><span>تكلفة مستوردة من PDF</span><bdi className="block">{formatListPrice(declared.cost_piastres)}</bdi><span className="block break-words">{declared.filename} · صفحة {declared.source_page}</span>{recipe && <span className="block">فرق المصدرين: {formatListPrice(Math.abs(recipe.current_total_piastres-declared.cost_piastres))}</span>}</div>}
-                        <span className="block text-[10px] text-muted-foreground">محسوبة من تفاصيل التصنيع</span>
-                        {recipes.isPending ? (
-                          <span className="text-muted-foreground">جارٍ التحميل…</span>
-                        ) : recipes.isError ? (
-                          <span>غير متاحة</span>
-                        ) : recipe ? (
-                          <>
-                            <bdi dir="ltr" className="block font-semibold text-primary">
-                              {formatListPrice(recipe.current_total_piastres)}
-                            </bdi>
-                            {recipe.materials_changed && (
-                              <span className="block text-[10px] text-brass">تغيّرت الخامات</span>
-                            )}
-                          </>
-                        ) : (
-                          <span className="text-muted-foreground">لم تُحسب بعد</span>
-                        )}
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="max-w-full px-1 text-xs sm:px-3"
-                          aria-label={`تفاصيل تكلفة ${row.name}`}
-                          disabled={
-                            materials.isError ||
-                            recipes.isError ||
-                            materials.isPending ||
-                            recipes.isPending ||
-                            pending
-                          }
-                          onClick={() => setDetail(row.key)}
-                        >
-                          التفاصيل
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+              {rows.map((row) => (
+                <tr key={row.key} className="border-t border-border align-middle">
+                  <td className="p-3 text-muted-foreground num">{row.key}</td>
+                  <th scope="row" className="p-3 text-start font-medium">
+                    <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+                      {renderImage(row)}
+                      <bdi dir="ltr" className="min-w-0 max-w-full break-words">
+                        {row.name}
+                      </bdi>
+                    </div>
+                  </th>
+                  <td className="p-3 num">{renderPrice(row)}</td>
+                  <td className="p-3">{renderCost(row)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
           {rows.length === 0 && (
-            <p role="status" className="p-8 text-center text-muted-foreground">
-              لا توجد منتجات مطابقة للبحث
-            </p>
+            <div role="status" className="space-y-3 p-8 text-center text-muted-foreground">
+              <p>{filter === "all" ? "لا توجد منتجات مطابقة للبحث" : `لا توجد قطع ضمن «${COST_FILTER_LABELS[filter]}»${search ? " بهذا الاسم" : ""}`}</p>
+              <Button variant="outline" className="min-h-10" onClick={() => { if (onSearchChange) onSearchChange({ q: "", filter: "all" }); else { setLocalSearch(""); setLocalFilter("all"); } }}>
+                إعادة ضبط البحث والتصفية
+              </Button>
+            </div>
           )}
         </div>
+        )
       )}
+      <RouteLeaveGuard dirty={priceDirty} />
+      <UnsavedChangesDialog
+        open={leave !== null}
+        pending={pending}
+        canSave={valid !== null && !conflict && !query.isFetching}
+        onSave={async () => { const action = leave; if (await save()) { setLeave(null); action?.(); } else setLeave(null); }}
+        onDiscard={() => { const action = leave; setLeave(null); discardEdit(); action?.(); }}
+        onContinue={() => setLeave(null)}
+      />
     </section>
   );
 }

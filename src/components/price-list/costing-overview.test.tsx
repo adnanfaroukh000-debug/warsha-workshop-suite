@@ -4,7 +4,7 @@ import {vi,it,expect,afterEach} from 'vitest';
 import {CostingOverview} from './costing-overview';
 import {readPdfCatalog} from '@/lib/pdf-import/catalog';
 vi.mock('@/lib/pdf-import/catalog',()=>({pdfCatalogKey:(c:string)=>['pdf-piece-catalog',c],readPdfCatalog:vi.fn()}));
-vi.mock('@/lib/piece-cost-api',()=>({costingKey:(c:string,s:string)=>[c,s],listPieceRecipes:async()=>[]}));
+vi.mock('@/lib/piece-cost-api',()=>({costingKey:(c:string,s:string)=>[c,s],listPieceRecipes:async()=>[],listCostMaterials:async()=>[]}));
 vi.mock('@tanstack/react-router',()=>({Link:({children}:{children:React.ReactNode})=><span>{children}</span>}));
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 function view(){render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><CostingOverview companyId="c"/></QueryClientProvider>);}

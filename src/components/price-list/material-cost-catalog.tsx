@@ -23,9 +23,11 @@ import { parseListPrice } from "@/lib/price-list-prices";
 import { notificationKey } from "@/lib/price-notification-key";
 import { deleteCostMaterial } from "@/lib/piece-cost-api";
 import { permissions, useSession } from "@/lib/session";
+import { RouteLeaveGuard, UnsavedChangesDialog } from "@/components/app/unsaved-guard";
 import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel } from "@/components/ui/alert-dialog";
 
 type Draft = {
+  initial?: string;
   id: string;
   name: string;
   unit: CostUnit;
@@ -66,6 +68,8 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
     };
   }, []);
   const valid = draft ? parseListPrice(draft.price) : null;
+  const draftDirty = !!draft && JSON.stringify([draft.name, draft.unit, draft.price]) !== draft.initial;
+  const [leavePrompt, setLeavePrompt] = useState(false);
   const selectedMaterial = draft?.version ? query.data?.find(row => row.id === draft.id && row.version === draft.version) : undefined;
   function confirmDelete(material: CostMaterial) {
     if (!canDelete || material.referenced || pending || deletePending) return;
@@ -102,8 +106,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
     }
   }
   function edit(m?: CostMaterial) {
-    setDraft(
-      m
+    const next: Draft = m
         ? { ...m, price: String(m.price_piastres / 100) }
         : {
             id: crypto.randomUUID(),
@@ -112,8 +115,8 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
             price: "",
             version: 0,
             referenced: false,
-          },
-    );
+          };
+    setDraft({ ...next, initial: JSON.stringify([next.name, next.unit, next.price]) });
     setError("");
     setConflict(false);
     setSuccess("");
@@ -300,6 +303,7 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
                   variant="ghost"
                   disabled={pending}
                   onClick={() => {
+                    if (draftDirty) { setLeavePrompt(true); return; }
                     setDraft(null);
                     setError("");
                   }}
@@ -372,6 +376,15 @@ export function MaterialCostCatalog({ companyId }: { companyId: string }) {
           </div>
         </>
       )}
+      <RouteLeaveGuard dirty={draftDirty} />
+      <UnsavedChangesDialog
+        open={leavePrompt}
+        pending={pending}
+        canSave={valid !== null && !!draft?.name.trim() && !conflict && !query.isFetching}
+        onSave={() => { setLeavePrompt(false); void save(); }}
+        onDiscard={() => { setLeavePrompt(false); setDraft(null); setError(""); }}
+        onContinue={() => setLeavePrompt(false)}
+      />
       <AlertDialog open={!!deleting} onOpenChange={open => { if (!open && !deletePending) setDeleting(null); }}>
         <AlertDialogContent dir="rtl" className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
           <AlertDialogTitle className="break-words">حذف الخامة «{deleting?.name}»؟</AlertDialogTitle>

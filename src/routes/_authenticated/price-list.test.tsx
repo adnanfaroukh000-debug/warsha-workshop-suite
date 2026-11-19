@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 vi.mock("@/lib/session", async (original) => ({ ...await original<typeof import("@/lib/session")>(), useSession: vi.fn() }));
 vi.mock("@/components/app/app-shell", () => ({ AppShell: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock("@/components/price-list/price-list-table", () => ({ PriceListTable: ({ companyId }: { companyId: string }) => <div data-testid="private-prices">{companyId}</div> }));
+vi.spyOn(Route, "useSearch").mockReturnValue({} as never);
+vi.spyOn(Route, "useNavigate").mockReturnValue((() => Promise.resolve()) as never);
 afterEach(cleanup);
 describe("price-list effective role gate", () => {
   it.each(["owner", "accountant"] as const)("allows active %s", async (role) => {

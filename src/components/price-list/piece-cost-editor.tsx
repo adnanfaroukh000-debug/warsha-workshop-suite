@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Copy, Plus, Trash2 } from "lucide-react";
+import { QuantityHelper } from "./quantity-helper";
+import { RouteLeaveGuard, UnsavedChangesDialog } from "@/components/app/unsaved-guard";
+import { copyRecipeToDraft } from "@/lib/recipe-copy";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,11 +50,13 @@ export function PieceCostEditor({
   onRefresh,
   readOnly = false,
   dataUnavailable = false,
+  copySources = [],
 }: {
   companyId: string;
   itemKey: number;
   name: string;
-  sellingPrice: number;
+  /** null = no selling price set yet; never shown as 0 */
+  sellingPrice: number | null;
   materials: CostMaterial[];
   recipe?: PieceRecipe | undefined;
   onClose: () => void;
@@ -59,6 +64,8 @@ export function PieceCostEditor({
   onRefresh: () => Promise<void>;
   readOnly?: boolean;
   dataUnavailable?: boolean;
+  /** Saved detailed recipes of OTHER pieces in the same company */
+  copySources?: { key: number; name: string; recipe: PieceRecipe }[];
 }) {
   const [lines, setLines] = useState(() =>
     (recipe?.lines ?? []).map((l) => ({
@@ -76,6 +83,12 @@ export function PieceCostEditor({
         ]),
       ) as Record<keyof CostExpenses, string>,
   );
+  const [initial] = useState(() => JSON.stringify([lines, money]));
+  const dirty = !readOnly && JSON.stringify([lines, money]) !== initial;
+  const [prompt, setPrompt] = useState(false);
+  const [copyKey, setCopyKey] = useState("");
+  const [copyConfirm, setCopyConfirm] = useState<number | null>(null);
+  const [copied, setCopied] = useState<{ name: string; skipped: string[] } | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
@@ -122,6 +135,20 @@ export function PieceCostEditor({
   } catch {
     total = null;
   }
+  function requestClose() {
+    if (pending) return;
+    if (dirty && !committed) setPrompt(true);
+    else onClose();
+  }
+  function applyCopy(key: number) {
+    const source = copySources.find((c) => c.key === key);
+    if (!source) return;
+    const draft = copyRecipeToDraft(source.recipe, materials, companyId);
+    setLines(draft.lines);
+    setMoney(draft.money);
+    setCopied({ name: source.name, skipped: draft.skipped });
+    setCopyConfirm(null);
+  }
   async function save() {
     if (total === null || pending || conflict || committed || readOnly || dataUnavailable) return;
     setPending(true);
@@ -158,7 +185,7 @@ export function PieceCostEditor({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !pending) onClose();
+        if (!open) requestClose();
       }}
     >
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
@@ -179,7 +206,7 @@ export function PieceCostEditor({
           <div>
             <p className="text-xs text-muted-foreground">سعر البيع شامل الربح</p>
             <bdi className="mt-1 block font-bold" dir="ltr">
-              {formatListPrice(sellingPrice)}
+              {sellingPrice === null ? "لم يُحدد سعر بيع" : formatListPrice(sellingPrice)}
             </bdi>
           </div>
           <div>
@@ -199,12 +226,51 @@ export function PieceCostEditor({
               " — تغيّرت بيانات خامات منذ الحفظ؛ الحساب الحالي مستقل عن اللقطة المحفوظة."}
           </p>
         )}
+        {!readOnly && (
+          <section aria-label="نسخ تكلفة قطعة مشابهة" className="space-y-2 border border-border p-3">
+            <p className="text-sm font-semibold">نسخ تكلفة قطعة مشابهة بدل إدخالها من الأول</p>
+            {copySources.length === 0 ? (
+              <p className="text-xs text-muted-foreground">لا توجد تفاصيل تكلفة محفوظة لقطع أخرى بعد. التكلفة المستوردة من PDF إجمالي فقط وليست تفاصيل قابلة للنسخ.</p>
+            ) : (
+              <div className="flex flex-wrap items-end gap-2">
+                <div className="min-w-0 flex-1">
+                  <Select value={copyKey} onValueChange={setCopyKey} disabled={pending}>
+                    <SelectTrigger aria-label="القطعة المصدر للنسخ" className="min-h-11"><SelectValue placeholder="اختر قطعة محفوظة التفاصيل" /></SelectTrigger>
+                    <SelectContent>
+                      {copySources.map((c) => <SelectItem key={c.key} value={String(c.key)}>{c.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button type="button" variant="outline" className="min-h-11" disabled={!copyKey || pending}
+                  onClick={() => { const k = Number(copyKey); if (dirty || lines.length) setCopyConfirm(k); else applyCopy(k); }}>
+                  <Copy className="h-4 w-4" /> نسخ إلى المسودة
+                </Button>
+              </div>
+            )}
+            {copyConfirm !== null && (
+              <div role="alert" className="space-y-2 text-sm">
+                <p>سيستبدل النسخ الخامات والمصاريف الحالية في هذه المسودة فقط. لا يُنسخ سعر البيع ولا تتغيّر القطعة المصدر.</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" size="sm" className="min-h-10" onClick={() => applyCopy(copyConfirm)}>استبدال المسودة</Button>
+                  <Button type="button" size="sm" variant="ghost" className="min-h-10" onClick={() => setCopyConfirm(null)}>إبقاء المسودة الحالية</Button>
+                </div>
+              </div>
+            )}
+            {copied && (
+              <p role="status" className="text-xs">
+                نُسخت تفاصيل <bdi dir="ltr">{copied.name}</bdi> إلى المسودة بأسعار الخامات الحالية — راجعها ثم احفظ.
+                {copied.skipped.length > 0 && <span className="block text-destructive">لم تُنسخ خامات محذوفة أو تغيّرت وحدتها: {copied.skipped.join("، ")}</span>}
+              </p>
+            )}
+          </section>
+        )}
         <fieldset disabled={pending || readOnly} className="space-y-3">
           <legend className="mb-3 font-semibold">الخامات — الكمية من الوحدة المحددة فقط</legend>
           {lines.map((line, i) => {
             const m = materials.find((m) => m.id === line.id);
             return (
-              <div key={i} className="grid grid-cols-[minmax(0,1fr)_100px_36px] items-end gap-2">
+              <div key={i} className="border-b border-border/60 pb-2">
+              <div className="grid grid-cols-[minmax(0,1fr)_100px_44px] items-end gap-2">
                 <div>
                   <Label className="mb-1.5 block text-xs">الخامة {i + 1}</Label>
                   <Select
@@ -262,6 +328,15 @@ export function PieceCostEditor({
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
+              </div>
+              {m && !readOnly && (
+                <QuantityHelper
+                  key={`${line.id}`}
+                  unit={m.unit}
+                  index={i}
+                  onUse={(quantity) => setLines((v) => v.map((l, index) => (index === i ? { ...l, quantity } : l)))}
+                />
+              )}
               </div>
             );
           })}
@@ -331,11 +406,20 @@ export function PieceCostEditor({
                 تحديث التفاصيل
               </Button>
             )}
-            <Button variant="ghost" disabled={pending} onClick={onClose}>
+            <Button variant="ghost" disabled={pending} onClick={requestClose}>
               إلغاء
             </Button>
           </div>
         )}
+        <RouteLeaveGuard dirty={dirty && !committed} />
+        <UnsavedChangesDialog
+          open={prompt}
+          pending={pending}
+          canSave={total !== null && !conflict && !committed && !dataUnavailable}
+          onSave={() => { setPrompt(false); void save(); }}
+          onDiscard={() => { setPrompt(false); onClose(); }}
+          onContinue={() => setPrompt(false)}
+        />
       </DialogContent>
     </Dialog>
   );

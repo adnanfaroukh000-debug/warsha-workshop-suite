@@ -1,15 +1,21 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Calculator, ClipboardList, RefreshCw } from "lucide-react";
+import { Calculator, ClipboardList, RefreshCw, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { costingKey, listPieceRecipes } from "@/lib/piece-cost-api";
+import { costingKey, listCostMaterials, listPieceRecipes } from "@/lib/piece-cost-api";
 import { FictionalPriceNotice } from "./fictional-price-notice";
 import { readPdfCatalog, pdfCatalogKey } from "@/lib/pdf-import/catalog";
+import { COST_FILTER_LABELS, countByFilter } from "@/lib/costing-status";
 export function CostingOverview({ companyId }: { companyId: string }) {
   const catalog=useQuery({queryKey:pdfCatalogKey(companyId),queryFn:({signal})=>readPdfCatalog(companyId,signal),retry:false});
   const q = useQuery({
     queryKey: costingKey(companyId, "recipes"),
     queryFn: ({ signal }) => listPieceRecipes(companyId, signal),
+    retry: false,
+  });
+  const materials = useQuery({
+    queryKey: costingKey(companyId, "materials"),
+    queryFn: ({ signal }) => listCostMaterials(companyId, signal),
     retry: false,
   });
   if (q.isError || catalog.isError)
@@ -22,27 +28,53 @@ export function CostingOverview({ companyId }: { companyId: string }) {
       </div>
     );
   if (q.isPending || catalog.isPending) return <p role="status">جارٍ تحميل ملخص التكلفة…</p>;
+  const counts = countByFilter(catalog.data.pieces.map((p) => p.key), q.data);
   const stats = [
-    { label: "قطع حُسبت تكلفتها", value: q.data.length, icon: Calculator },
-    { label: "قطع لم تُحسب بعد", value: Math.max(0,catalog.data.pieces.length - q.data.length), icon: ClipboardList },
-    {
-      label: "قطع تغيّرت خاماتها منذ الحفظ",
-      value: q.data.filter((r) => r.materials_changed).length,
-      icon: RefreshCw,
-    },
+    { filter: "calculated" as const, icon: Calculator },
+    { filter: "missing" as const, icon: ClipboardList },
+    { filter: "changed" as const, icon: RefreshCw },
   ];
+  const noMaterials = materials.isSuccess && materials.data.length === 0;
+  const noRecipes = q.data.length === 0;
   return (
     <>
       <div className="mb-5"><FictionalPriceNotice /></div>
+      {(noMaterials || noRecipes) && (
+        <section aria-label="الخطوات التالية" className="mb-6 border-s-2 border-brass bg-card p-5">
+          <h2 className="mb-3 font-semibold">ابدأ من هنا</h2>
+          <ol className="space-y-3 text-sm">
+            {noMaterials && (
+              <li className="flex flex-wrap items-center gap-2">
+                <span>1. أضف خامات بأسعار وحداتها الفعلية.</span>
+                <Link to="/cost-materials" className="inline-flex min-h-10 items-center font-semibold text-primary underline-offset-4 hover:underline">دليل تكلفة الخامات</Link>
+              </li>
+            )}
+            {noRecipes && (
+              <li className="flex flex-wrap items-center gap-2">
+                <span>{noMaterials ? "2." : "1."} احسب تكلفة أول قطعة من تفاصيل الخامات والمصنعية.</span>
+                <Link to="/price-list" search={{ status: "missing" }} className="inline-flex min-h-10 items-center font-semibold text-primary underline-offset-4 hover:underline">القطع التي لم تُحسب بعد</Link>
+              </li>
+            )}
+          </ol>
+        </section>
+      )}
       <div className="grid gap-4 sm:grid-cols-3">
         {stats.map((s) => (
-          <div key={s.label} className="border-t-2 border-brass bg-card p-5">
+          <Link
+            key={s.filter}
+            to="/price-list"
+            search={{ status: s.filter }}
+            aria-label={`${COST_FILTER_LABELS[s.filter]}: ${counts[s.filter]} — عرض القطع`}
+            className="group block border-t-2 border-brass bg-card p-5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <s.icon className="mb-5 h-5 w-5 text-brass" />
-            <p className="text-sm text-muted-foreground">{s.label}</p>
-            <p className="mt-2 text-3xl font-bold">{s.value}</p>
-          </div>
+            <p className="text-sm text-muted-foreground">{COST_FILTER_LABELS[s.filter]}</p>
+            <p className="mt-2 text-3xl font-bold">{counts[s.filter]}</p>
+            <span className="mt-3 inline-flex items-center gap-1 text-xs text-primary">عرض القطع <ChevronLeft className="h-3 w-3" /></span>
+          </Link>
         ))}
       </div>
+      <p className="mt-3 text-xs text-muted-foreground">«حُسبت» تعني تفاصيل تصنيع محفوظة؛ التكلفة المستوردة من PDF إجمالي مستقل لا يُحتسب هنا.</p>
       <div className="mt-8 flex flex-wrap gap-3">
         <Button asChild>
           <Link to="/price-list">القطع والأسعار والتكلفة</Link>
