@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JotunAccount } from "./jotun-account";
@@ -68,5 +68,25 @@ describe("Jotun account", () => {
     fireEvent.click(screen.getByRole("button", { name: "عكس الحركة رقم 2" }));
     fireEvent.click(screen.getByRole("button", { name: "مراجعة العكس" }));
     expect(screen.getByText(/3 أحرف/)).toBeInTheDocument(); expect(submitWrite).not.toHaveBeenCalled();
+  });
+  it("statement refresh failure during an unknown outcome keeps the captured entry and retries the identical request", async () => {
+    vi.mocked(readAccount).mockResolvedValue({ ...empty, initialized: true, balance_piastres: 0, version: 1, opening_date: "2026-11-01", entries: [entry] });
+    vi.mocked(submitWrite).mockRejectedValueOnce(new Error("timeout")).mockResolvedValueOnce({ ...entry, id: "e2", ordinal: 2, kind: "invoice" as const });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><JotunAccount companyId="c" companyName="Synthetic" /></QueryClientProvider>);
+    await screen.findByText("تسجيل حركة");
+    fireEvent.change(screen.getByLabelText("رقم الفاتورة"), { target: { value: "INV-9" } });
+    fireEvent.change(screen.getByLabelText("تاريخ المستند"), { target: { value: "2026-11-02" } });
+    fireEvent.change(screen.getByLabelText("إجمالي الفاتورة (ج.م)"), { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: "مراجعة الحركة" }));
+    fireEvent.click(screen.getByRole("button", { name: "تأكيد التسجيل" }));
+    await screen.findByText(/يُرسل الطلب نفسه/);
+    vi.mocked(readAccount).mockRejectedValueOnce(new Error("offline"));
+    await act(async () => { await client.refetchQueries(); });
+    await screen.findByText(/آخر قراءة ناجحة/);
+    expect(screen.getByRole("button", { name: "تنزيل Excel" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "إعادة محاولة الطلب نفسه" }));
+    await waitFor(() => expect(submitWrite).toHaveBeenCalledTimes(2));
+    const [a, b] = vi.mocked(submitWrite).mock.calls; expect(b![1]).toEqual(a![1]);
   });
 });

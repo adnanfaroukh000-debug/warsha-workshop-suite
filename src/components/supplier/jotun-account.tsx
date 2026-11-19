@@ -14,7 +14,7 @@ import { readAccount, submitWrite, supplierKey, type LedgerWrite } from "@/lib/s
 import { KIND_LABELS, balanceLabel, dateError, type Direction, type LedgerEntry, type SupplierAccount } from "@/lib/supplier/model";
 import { statementSheet } from "@/lib/supplier/sheet";
 import { downloadBlob, safeFilename, sheetToXlsxBlob } from "@/lib/projects/report-sheets";
-import { useFinanceIdentity } from "@/lib/projects/identity";
+import { useFinanceIdentity, useFinanceRead } from "@/lib/projects/identity";
 
 const sel = "min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm";
 const signed = (p: number) => (p > 0 ? "+" : p < 0 ? "−" : "") + formatListPrice(Math.abs(p));
@@ -63,9 +63,14 @@ export function JotunAccount({ companyId, companyName }: { companyId: string; co
   const [moreAvailable, setMoreAvailable] = useState<boolean | null>(null);
   const { token, isCurrent } = useFinanceIdentity();
   useEffect(() => { setOlder([]); setMoreAvailable(null); }, [q.data?.version]);
+  const gate = useFinanceRead(q);
   if (q.isPending) return <p role="status">جارٍ تحميل حساب جوتن…</p>;
-  if (q.isError) return <div role="alert" className="flex flex-wrap items-center gap-3 border border-border p-4 text-sm"><span>{q.error.message}</span><Button size="sm" variant="outline" onClick={() => void q.refetch()}>إعادة المحاولة</Button></div>;
-  const acc = q.data;
+  if (gate.denied) return <p role="alert" className="border border-border p-4 text-sm">لم تعد تملك صلاحية عرض حساب جوتن؛ أُخفيت القيم وجارٍ التحقق من الجلسة.</p>;
+  // A transient refresh failure keeps the last good statement (and any unresolved captured write) mounted, dated, with exports off.
+  if (q.isError && !gate.data) return <div role="alert" className="flex flex-wrap items-center gap-3 border border-border p-4 text-sm"><span>{q.error.message}</span><Button size="sm" variant="outline" onClick={() => void q.refetch()}>إعادة المحاولة</Button></div>;
+  const loaded = gate.data;
+  if (!loaded) return <p role="status">جارٍ تحميل حساب جوتن…</p>;
+  const acc: SupplierAccount = loaded;
   const entries = [...acc.entries, ...older];
   const hasMore = moreAvailable ?? acc.has_more;
   async function loadOlder() {
@@ -75,12 +80,13 @@ export function JotunAccount({ companyId, companyName }: { companyId: string; co
   }
   return (
     <div className="print-report space-y-6">
+      {gate.stale && <div role="alert" className="print:hidden flex flex-wrap items-center gap-3 border border-border p-3 text-sm"><span>تعذّر تحديث الكشف؛ المعروض آخر قراءة ناجحة {formatDateTime(new Date(gate.updatedAt).toISOString())}. الطباعة والتصدير معطّلان حتى تنجح القراءة.</span><Button size="sm" variant="outline" onClick={() => void q.refetch()}>إعادة المحاولة</Button></div>}
       <p className="print:hidden border-s-2 border-brass ps-3 text-sm text-muted-foreground">سجل داخلي لحساب المورد جوتن فقط: فواتير الشراء والمدفوعات المسددة والرصيد. لا يرتبط بأي حساب رسمي لجوتن ولا ينفّذ تحويلات بنكية، ولا يغيّر أسعار الخامات أو تكاليف المشاريع.</p>
       {!acc.initialized ? <OpeningForm companyId={companyId} acc={acc} /> : (
         <>
           <BalanceCard acc={acc} />
           <EntryForm companyId={companyId} acc={acc} />
-          <Statement companyId={companyId} companyName={companyName} acc={acc} entries={entries} />
+          <Statement companyId={companyId} companyName={companyName} acc={acc} entries={entries} stale={gate.stale} />
           {hasMore && <Button variant="outline" className="print:hidden min-h-11" disabled={loadingOlder} onClick={() => void loadOlder()}>{loadingOlder && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}عرض حركات أقدم</Button>}
           {olderError && <p role="alert" className="text-sm">تعذّر تحميل الحركات الأقدم؛ حاول مرة أخرى.</p>}
         </>
@@ -193,7 +199,7 @@ function EntryForm({ companyId, acc }: { companyId: string; acc: SupplierAccount
   );
 }
 
-function Statement({ companyId, companyName, acc, entries }: { companyId: string; companyName: string; acc: SupplierAccount; entries: LedgerEntry[] }) {
+function Statement({ companyId, companyName, acc, entries, stale }: { companyId: string; companyName: string; acc: SupplierAccount; entries: LedgerEntry[]; stale: boolean }) {
   const [target, setTarget] = useState<LedgerEntry | null>(null); const [reason, setReason] = useState(""); const [reasonError, setReasonError] = useState(false);
   const w = useLedgerWrite(companyId, () => { setTarget(null); setReason(""); });
   const { token, isCurrent } = useFinanceIdentity(); const [exporting, setExporting] = useState(false); const [exportError, setExportError] = useState(false);
@@ -205,8 +211,8 @@ function Statement({ companyId, companyName, acc, entries }: { companyId: string
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-bold">كشف الحساب</h2>
         <div className="print:hidden flex flex-wrap gap-2">
-          <Button variant="outline" className="min-h-11" onClick={() => { if (isCurrent(token)) window.print(); }}><Printer className="h-4 w-4" aria-hidden="true" />طباعة / حفظ PDF</Button>
-          <Button variant="outline" className="min-h-11" disabled={exporting} onClick={async () => { const t = token; setExporting(true); setExportError(false);
+          <Button variant="outline" className="min-h-11" disabled={stale} onClick={() => { if (!stale && isCurrent(token)) window.print(); }}><Printer className="h-4 w-4" aria-hidden="true" />طباعة / حفظ PDF</Button>
+          <Button variant="outline" className="min-h-11" disabled={exporting || stale} onClick={async () => { const t = token; setExporting(true); setExportError(false);
             try { const blob = await sheetToXlsxBlob(statementSheet(acc, entries, companyName), "كشف جوتن"); if (alive.current && isCurrent(t)) downloadBlob(blob, safeFilename(`كشف حساب جوتن إصدار ${acc.version}`)); }
             catch { if (alive.current) setExportError(true); } finally { if (alive.current) setExporting(false); } }}>
             {exporting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />}تنزيل Excel</Button>
