@@ -183,6 +183,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => { stopped = true; window.clearInterval(timer); document.removeEventListener("visibilitychange", foreground); window.removeEventListener("focus", foreground); };
   }, [status, current, user, refresh, clear]);
 
+  // Any financial read denied with a structured authorization/identity error re-verifies the session immediately
+  // (clearing caches/drafts through refresh) instead of waiting for the next 45s heartbeat.
+  useEffect(() => {
+    if (status !== "ready") return;
+    let fired = false;
+    return client.getQueryCache().subscribe((e) => {
+      if (fired || e.type !== "updated" || e.action.type !== "error") return;
+      const code = (e.action.error as { code?: string } | null)?.code;
+      if (code === "FORBIDDEN" || code === "NOT_AUTHENTICATED") { fired = true; void refresh(); }
+    });
+  }, [status, client, refresh]);
+
   const value: SessionState = {
     status,
     verificationStatus,

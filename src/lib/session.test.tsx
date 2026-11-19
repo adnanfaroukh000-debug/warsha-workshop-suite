@@ -95,3 +95,16 @@ it.each(['NOT_AUTHENTICATED','IDENTITY_MISMATCH'])('structured %s clears private
  render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
  await screen.findByText('error:'); expect(screen.getByLabelText('draft')).toHaveValue('');
 });
+it('a structured FORBIDDEN finance read re-verifies the session immediately and clears cached finance data',async()=>{
+ const q=setupHeartbeat(); render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
+ await screen.findByText('ready:owner'); const before=vi.mocked(bootstrapSession).mock.calls.length; q.setQueryData(['finance','x'],7);
+ await act(async()=>{ await q.fetchQuery({queryKey:['denied'],queryFn:async()=>{throw Object.assign(new Error('x'),{code:'FORBIDDEN'});},retry:false}).catch(()=>{}); });
+ await waitFor(()=>expect(vi.mocked(bootstrapSession).mock.calls.length).toBeGreaterThan(before));
+ expect(q.getQueryData(['finance','x'])).toBeUndefined();
+});
+it('a transient read failure does not re-verify the session',async()=>{
+ const q=setupHeartbeat(); render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
+ await screen.findByText('ready:owner'); const before=vi.mocked(bootstrapSession).mock.calls.length;
+ await act(async()=>{ await q.fetchQuery({queryKey:['net'],queryFn:async()=>{throw new Error('offline');},retry:false}).catch(()=>{}); });
+ expect(vi.mocked(bootstrapSession).mock.calls.length).toBe(before);
+});
