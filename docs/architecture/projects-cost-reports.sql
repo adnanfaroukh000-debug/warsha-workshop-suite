@@ -19,7 +19,9 @@ grant select on public.projects to authenticated;
 grant all on public.projects to service_role;
 alter table public.projects enable row level security;
 create policy project_finance_select on public.projects for select to authenticated using(public.has_company_role(company_id,array['owner','accountant']::public.app_role[]));
-create index projects_recent on public.projects(company_id,updated_at desc,id);
+create index projects_recent on public.projects(company_id,updated_at desc,id desc);
+create index projects_created_by on public.projects(company_id,created_by);
+create index projects_updated_by on public.projects(company_id,updated_by);
 
 create table public.project_revisions (
  company_id uuid not null, project_id uuid not null, version integer not null check(version between 1 and 2147483646),
@@ -33,8 +35,8 @@ create table public.project_revisions (
  selling_known_piastres bigint not null check(selling_known_piastres between 0 and 9007199254740991),
  selling_unknown_count integer not null check(selling_unknown_count between 0 and 200),
  selling_total_piastres bigint check(selling_total_piastres between 0 and 9007199254740991),
- fingerprint text not null check(fingerprint ~ '^[a-f0-9]{32}$'),
- request_id uuid not null, request_hash text not null check(request_hash ~ '^[a-f0-9]{32}$'),
+ fingerprint text not null check(fingerprint ~ '^[a-f0-9]{64}$'),
+ request_id uuid not null, request_hash text not null check(request_hash ~ '^[a-f0-9]{64}$'),
  actor_id uuid not null, created_at timestamptz not null default clock_timestamp(),
  check((cost_unknown_count=0)=(cost_total_piastres is not null) and (cost_total_piastres is null or cost_total_piastres=cost_known_piastres)),
  check((selling_unknown_count=0)=(selling_total_piastres is not null) and (selling_total_piastres is null or selling_total_piastres=selling_known_piastres)),
@@ -42,6 +44,7 @@ create table public.project_revisions (
  foreign key(company_id,project_id) references public.projects(company_id,id),
  foreign key(company_id,actor_id) references public.company_members(company_id,user_id)
 );
+create index project_revisions_actor on public.project_revisions(company_id,actor_id);
 revoke all on public.project_revisions from public,anon,authenticated;
 grant select on public.project_revisions to authenticated;
 grant all on public.project_revisions to service_role;
@@ -81,7 +84,7 @@ declare l jsonb; k integer; q bigint; src text; pc jsonb; uc bigint; us bigint; 
  if _lines is null or jsonb_typeof(_lines)<>'array' or jsonb_array_length(_lines) not between 1 and 200 then perform public._fail('INVALID_INPUT','أضف من قطعة إلى 200 قطعة'); end if;
  for l in select value from jsonb_array_elements(_lines) loop
   if jsonb_typeof(l)<>'object' or exists(select 1 from jsonb_object_keys(l) x where x not in ('item_key','quantity','cost_source'))
-   or jsonb_typeof(l->'item_key')<>'number' or coalesce(l->>'item_key','') !~ '^[1-9][0-9]{0,8}$'
+   or jsonb_typeof(l->'item_key')<>'number' or coalesce(l->>'item_key','') !~ '^[1-9][0-9]{0,9}$' or (l->>'item_key')::numeric>2147483647
    or jsonb_typeof(l->'quantity')<>'number' or coalesce(l->>'quantity','') !~ '^[1-9][0-9]{0,5}$'
    or coalesce(l->>'cost_source','') not in ('recipe','declared_pdf','unknown') then perform public._fail('INVALID_INPUT','سطر المشروع غير صالح'); end if;
   k:=(l->>'item_key')::integer; q:=(l->>'quantity')::bigint; src:=l->>'cost_source';
@@ -104,7 +107,7 @@ declare l jsonb; k integer; q bigint; src text; pc jsonb; uc bigint; us bigint; 
    'unit_selling_piastres',us,'line_selling_piastres',us*q,'selling_version',(pc->>'selling_version')::integer,'selling_basis',pc->>'selling_basis'));
  end loop;
  return jsonb_build_object('lines',output,'cost_known_piastres',ck::bigint,'cost_unknown_count',cu,'cost_total_piastres',case when cu=0 then ck::bigint end,
-  'selling_known_piastres',sk::bigint,'selling_unknown_count',su,'selling_total_piastres',case when su=0 then sk::bigint end,'fingerprint',md5(output::text));
+  'selling_known_piastres',sk::bigint,'selling_unknown_count',su,'selling_total_piastres',case when su=0 then sk::bigint end,'fingerprint',encode(sha256(convert_to(output::text,'UTF8')),'hex'));
 end $$;
 revoke all on function public._project_resolve(uuid,jsonb) from public,anon,authenticated;
 
@@ -124,8 +127,8 @@ declare h text; existing public.project_revisions; head public.projects; res jso
  perform public._costing_lock(_company);
  if _project is null or _request is null or _expected_version is null or _expected_version<0 or _expected_version>=2147483646
   or nm is null or char_length(nm) not between 1 and 120 or (nt is not null and char_length(nt)>2000)
-  or (_supplier is not null and _supplier<>'jotun') or _fingerprint is null or _fingerprint !~ '^[a-f0-9]{32}$' then perform public._fail('INVALID_INPUT','بيانات المشروع غير صالحة'); end if;
- h:=md5(jsonb_build_object('project',_project,'expected',_expected_version,'name',nm,'notes',nt,'supplier',_supplier,'lines',_lines,'fingerprint',_fingerprint)::text);
+  or (_supplier is not null and _supplier<>'jotun') or _fingerprint is null or _fingerprint !~ '^[a-f0-9]{64}$' then perform public._fail('INVALID_INPUT','بيانات المشروع غير صالحة'); end if;
+ h:=encode(sha256(convert_to(jsonb_build_object('project',_project,'expected',_expected_version,'name',nm,'notes',nt,'supplier',_supplier,'lines',_lines,'fingerprint',_fingerprint)::text,'UTF8')),'hex');
  select * into existing from public.project_revisions x where x.company_id=_company and x.request_id=_request;
  if found then
   if existing.project_id=_project and existing.actor_id=auth.uid() and existing.request_hash=h then return public._project_revision_json(existing)||jsonb_build_object('replayed',true); end if;
@@ -148,13 +151,13 @@ declare h text; existing public.project_revisions; head public.projects; res jso
  return public._project_revision_json(rev)||jsonb_build_object('replayed',false);
 end $$;
 
-create function public.list_projects(_company uuid,_before timestamptz default null,_limit integer default 50) returns jsonb language plpgsql stable security definer set search_path='' as $$ begin
+create function public.list_projects(_company uuid,_before_at timestamptz default null,_before_id uuid default null,_limit integer default 50) returns jsonb language plpgsql stable security definer set search_path='' as $$ begin
  perform public._require_role(_company,array['owner','accountant']::public.app_role[]);
- if _limit is null or _limit not between 1 and 100 then perform public._fail('INVALID_INPUT','حد القائمة غير صالح'); end if;
+ if _limit is null or _limit not between 1 and 100 or ((_before_at is null)<>(_before_id is null)) then perform public._fail('INVALID_INPUT','حد القائمة غير صالح'); end if;
  return coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'version',p.version,'updated_at',p.updated_at,'name',r.name,'supplier_key',r.supplier_key,
   'line_count',jsonb_array_length(r.lines),'cost_total_piastres',r.cost_total_piastres,'cost_known_piastres',r.cost_known_piastres,'cost_unknown_count',r.cost_unknown_count,
-  'selling_total_piastres',r.selling_total_piastres,'selling_known_piastres',r.selling_known_piastres,'selling_unknown_count',r.selling_unknown_count) order by p.updated_at desc,p.id)
-  from (select * from public.projects x where x.company_id=_company and (_before is null or x.updated_at<_before) order by x.updated_at desc,x.id limit _limit) p
+  'selling_total_piastres',r.selling_total_piastres,'selling_known_piastres',r.selling_known_piastres,'selling_unknown_count',r.selling_unknown_count) order by p.updated_at desc,p.id desc)
+  from (select * from public.projects x where x.company_id=_company and (_before_at is null or (x.updated_at,x.id)<(_before_at,_before_id)) order by x.updated_at desc,x.id desc limit _limit) p
   join public.project_revisions r on r.company_id=p.company_id and r.project_id=p.id and r.version=p.version),'[]');
 end $$;
 
@@ -174,8 +177,8 @@ create function public.piece_cost_report(_company uuid,_item_key integer) return
  return public._project_piece(_company,_item_key)||jsonb_build_object('company_id',_company,'observed_at',statement_timestamp());
 end $$;
 
-revoke all on function public.preview_project(uuid,jsonb),public.save_project_revision(uuid,uuid,integer,uuid,text,text,text,jsonb,text),public.list_projects(uuid,timestamptz,integer),public.get_project_revision(uuid,uuid,integer),public.piece_cost_report(uuid,integer) from public,anon,authenticated;
-grant execute on function public.preview_project(uuid,jsonb),public.save_project_revision(uuid,uuid,integer,uuid,text,text,text,jsonb,text),public.list_projects(uuid,timestamptz,integer),public.get_project_revision(uuid,uuid,integer),public.piece_cost_report(uuid,integer) to authenticated;
+revoke all on function public.preview_project(uuid,jsonb),public.save_project_revision(uuid,uuid,integer,uuid,text,text,text,jsonb,text),public.list_projects(uuid,timestamptz,uuid,integer),public.get_project_revision(uuid,uuid,integer),public.piece_cost_report(uuid,integer) from public,anon,authenticated;
+grant execute on function public.preview_project(uuid,jsonb),public.save_project_revision(uuid,uuid,integer,uuid,text,text,text,jsonb,text),public.list_projects(uuid,timestamptz,uuid,integer),public.get_project_revision(uuid,uuid,integer),public.piece_cost_report(uuid,integer) to authenticated;
 
 -- Owner activity allowlist gains 'project.revision_saved' (name read from audit details). CREATE OR REPLACE keeps the existing ACL.
 create or replace function public.owner_team_activity(_company uuid) returns jsonb

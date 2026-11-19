@@ -32,7 +32,7 @@ describe("xlsx cells", () => {
     expect(text("=HYPERLINK(\"http://x\")")).toEqual({ type: String, value: "=HYPERLINK(\"http://x\")" });
     expect(egp(null)).toEqual({ type: String, value: "غير معروفة" });
     expect(egp(0)).toMatchObject({ type: Number, value: 0 });
-    const rev = { company_id: "c", project_id: "p", version: 1, name: "=1+1", notes: "@cmd", supplier_key: "jotun" as const, fingerprint: "a".repeat(32), created_at: "2026-11-19T00:00:00Z", actor_id: "u",
+    const rev = { company_id: "c", project_id: "p", version: 1, name: "=1+1", notes: "@cmd", supplier_key: "jotun" as const, fingerprint: "a".repeat(64), created_at: "2026-11-19T00:00:00Z", actor_id: "u",
       lines: [parseResolvedLine(line({ name: "+SUM(A1)" }))], cost_known_piastres: 0, cost_unknown_count: 1, cost_total_piastres: null, selling_known_piastres: 152400, selling_unknown_count: 0, selling_total_piastres: 152400 };
     const cells = projectSheet(rev, "شركة").flat().filter(Boolean) as { type?: unknown; value?: unknown }[];
     expect(cells.some((c) => c.type === "Formula")).toBe(false);

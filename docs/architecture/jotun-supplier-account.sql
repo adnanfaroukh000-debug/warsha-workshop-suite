@@ -47,7 +47,7 @@ create table public.supplier_ledger_entries (
  balance_after_piastres bigint not null check(balance_after_piastres between -9007199254740991 and 9007199254740991),
  note text check(note is null or (char_length(note) between 1 and 500 and note=btrim(note))),
  reverses_id uuid, project_id uuid,
- request_id uuid not null, request_hash text not null check(request_hash ~ '^[a-f0-9]{32}$'),
+ request_id uuid not null, request_hash text not null check(request_hash ~ '^[a-f0-9]{64}$'),
  actor_id uuid not null, created_at timestamptz not null default clock_timestamp(),
  primary key(company_id,id),
  unique(company_id,supplier_key,ordinal), unique(company_id,request_id), unique(company_id,reverses_id),
@@ -62,6 +62,10 @@ create table public.supplier_ledger_entries (
  check(kind not in ('adjustment','reversal') or (amount_piastres>0 and note is not null)),
  check(project_id is null or kind in ('invoice','payment'))
 );
+create index supplier_accounts_created_by on public.supplier_accounts(company_id,created_by);
+create index supplier_accounts_updated_by on public.supplier_accounts(company_id,updated_by);
+create index supplier_ledger_actor on public.supplier_ledger_entries(company_id,actor_id);
+create index supplier_ledger_project on public.supplier_ledger_entries(company_id,project_id) where project_id is not null;
 revoke all on public.supplier_accounts,public.supplier_ledger_entries from public,anon,authenticated;
 grant select on public.supplier_accounts,public.supplier_ledger_entries to authenticated;
 grant all on public.supplier_accounts,public.supplier_ledger_entries to service_role;
@@ -132,7 +136,7 @@ language plpgsql security definer set search_path='' as $$ declare h text; r jso
  if _supplier is distinct from 'jotun' or _request is null or _direction is null or _direction not in ('owed','credit') or _amount is null or _amount not between 0 and 10000000000
   or _date is null or _date<date '2000-01-01' or _date>public._supplier_today() or (nt is not null and char_length(nt)>500) then perform public._fail('INVALID_INPUT','بيانات الرصيد الافتتاحي غير صالحة'); end if;
  d:=case when _direction='credit' then -_amount else _amount end;
- h:=md5(jsonb_build_object('op','initialize','supplier','jotun','delta',d,'date',_date,'note',nt)::text);
+ h:=encode(sha256(convert_to(jsonb_build_object('op','initialize','supplier','jotun','delta',d,'date',_date,'note',nt)::text,'UTF8')),'hex');
  r:=public._supplier_replay(_company,_request,h); if r is not null then return r; end if;
  perform 1 from public.supplier_accounts x where x.company_id=_company and x.supplier_key='jotun' for update;
  if found then perform public._fail('CONFLICT','الرصيد الافتتاحي مسجّل بالفعل؛ استخدم تسوية افتتاحية'); end if;
@@ -153,7 +157,7 @@ language plpgsql security definer set search_path='' as $$ declare h text; r jso
  if _project is not null and not exists(select 1 from public.projects p where p.company_id=_company and p.id=_project) then perform public._fail('INVALID_INPUT','المشروع غير موجود في هذه الشركة'); end if;
  -- Server derives the signed movement: invoice increases what we owe, paid payment decreases it.
  d:=case _kind when 'invoice' then _amount when 'payment' then -_amount else case when _direction='credit' then -_amount else _amount end end;
- h:=md5(jsonb_build_object('op',_kind,'supplier','jotun','expected',_expected,'reference',rf,'date',_date,'delta',d,'note',nt,'project',_project)::text);
+ h:=encode(sha256(convert_to(jsonb_build_object('op',_kind,'supplier','jotun','expected',_expected,'reference',rf,'date',_date,'delta',d,'note',nt,'project',_project)::text,'UTF8')),'hex');
  r:=public._supplier_replay(_company,_request,h); if r is not null then return r; end if;
  label:='جوتن — '||case _kind when 'invoice' then 'فاتورة' when 'payment' then 'دفعة مسددة' else 'تسوية افتتاحية' end||coalesce(' '||rf,'');
  return public._supplier_post(_company,_expected,_kind,rf,_date,_amount,d,nt,null,_project,_request,h,label);
@@ -163,7 +167,7 @@ create function public.supplier_reverse(_company uuid,_supplier text,_request uu
 language plpgsql security definer set search_path='' as $$ declare h text; r jsonb; rs text:=btrim(coalesce(_reason,'')); t public.supplier_ledger_entries; begin
  perform public._costing_lock(_company);
  if _supplier is distinct from 'jotun' or _request is null or _expected is null or _expected<1 or _entry is null or char_length(rs) not between 3 and 500 then perform public._fail('INVALID_INPUT','سبب العكس مطلوب'); end if;
- h:=md5(jsonb_build_object('op','reversal','supplier','jotun','expected',_expected,'entry',_entry,'reason',rs)::text);
+ h:=encode(sha256(convert_to(jsonb_build_object('op','reversal','supplier','jotun','expected',_expected,'entry',_entry,'reason',rs)::text,'UTF8')),'hex');
  r:=public._supplier_replay(_company,_request,h); if r is not null then return r; end if;
  select * into t from public.supplier_ledger_entries x where x.company_id=_company and x.supplier_key='jotun' and x.id=_entry;
  if not found then perform public._fail('INVALID_INPUT','الحركة غير موجودة في حساب هذه الشركة'); end if;

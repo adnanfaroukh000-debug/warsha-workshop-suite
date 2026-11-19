@@ -169,3 +169,12 @@
 - [x] «حساب جوتن»: opening once, invoices, paid payments, opening adjustments, reversals, statement, print/Excel
 - [ ] Mocked browser QA desktop/390/320 for Projects, reports and «حساب جوتن» (not run)
 - [ ] Root applies Phase B then Phase C SQL externally (blocked on root)
+
+## Phase B review corrections (checkpoint 11331b7) — done, pending root review/application of SQL
+- [x] Project editor frozen during preview/save/unknown outcome; exact captured retry; synchronous review signature check.
+- [x] Reports/project view hide cached finance data on FORBIDDEN/NOT_AUTHENTICATED, re-verify session, block async export; stale reads dated with print/export disabled; fresh read before export.
+- [x] `list_projects` composite (updated_at,id) cursor + UI paging.
+- [x] SHA-256 (64 hex) fingerprint/request binding for Projects and Jotun ledger.
+- [x] Full positive int32 piece-key validation before cast.
+- [x] SQL tests: real NULL selling + mixed totals, cross-accountant replay CONFLICT, int32 range, equal-timestamp paging.
+- [x] Actor FK covering indexes (projects, revisions, supplier account/ledger).

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FolderOpen, Loader2, Plus, Printer, FileSpreadsheet, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,10 +10,10 @@ import { RouteLeaveGuard, UnsavedChangesDialog } from "@/components/app/unsaved-
 import { readPdfCatalog, pdfCatalogKey } from "@/lib/pdf-import/catalog";
 import { formatDateTime } from "@/lib/format";
 import { formatListPrice } from "@/lib/price-list";
-import { getProjectRevision, listProjects, previewProject, projectsKey, saveProjectRevision, type SaveRequest } from "@/lib/projects/api";
+import { type ProjectCursor, getProjectRevision, listProjects, previewProject, projectsKey, saveProjectRevision, type SaveRequest } from "@/lib/projects/api";
 import { COST_SOURCES, COST_SOURCE_LABELS, SUPPLIER_OPTIONS, draftFromRevision, draftSignature, emptyDraft, supplierLabel, validateDraft, type CostSource, type ProjectDraft, type ProjectPreview, type ProjectRevision } from "@/lib/projects/model";
 import { projectSheet, safeFilename, sheetToXlsxBlob, downloadBlob } from "@/lib/projects/report-sheets";
-import { useFinanceIdentity } from "@/lib/projects/identity";
+import { useFinanceIdentity, useFinanceRead, isAuthDenial, blockIdentity } from "@/lib/projects/identity";
 import { ResolvedLines, TotalsBlock } from "./resolved-lines";
 import { JotunAccountLink } from "@/components/supplier/jotun-link";
 
@@ -28,7 +28,11 @@ export function ProjectsModule({ companyId, companyName }: { companyId: string; 
 }
 
 function ProjectList({ companyId, onOpen, onNew }: { companyId: string; onOpen: (id: string) => void; onNew: () => void }) {
-  const q = useQuery({ queryKey: projectsKey(companyId, "list"), queryFn: ({ signal }) => listProjects(companyId, signal) });
+  const q = useInfiniteQuery({
+    queryKey: projectsKey(companyId, "list"), initialPageParam: null as ProjectCursor | null,
+    queryFn: ({ signal, pageParam }) => listProjects(companyId, pageParam, signal), getNextPageParam: (last) => last.next,
+  });
+  const items = q.data?.pages.flatMap((p) => p.items);
   return (
     <section aria-label="المشاريع المحفوظة" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -37,16 +41,16 @@ function ProjectList({ companyId, onOpen, onNew }: { companyId: string; onOpen: 
       </div>
       {q.isPending && <p role="status">جارٍ تحميل المشاريع…</p>}
       {q.isError && <div role="alert" className="flex flex-wrap items-center gap-3 border border-border p-4 text-sm"><span>{q.error.message}</span><Button size="sm" variant="outline" onClick={() => void q.refetch()}>إعادة المحاولة</Button></div>}
-      {q.data && q.data.length === 0 && (
+      {items && items.length === 0 && (
         <div className="flex flex-col items-center gap-3 border border-dashed border-border px-6 py-14 text-center">
           <FolderOpen className="h-8 w-8 text-brass" aria-hidden="true" />
           <p className="font-semibold">لا توجد مشاريع محفوظة بعد</p>
           <p className="text-sm text-muted-foreground">أنشئ مشروعًا وأضف القطع والكميات واختر مصدر تكلفة كل قطعة.</p>
         </div>
       )}
-      {q.data && q.data.length > 0 && (
+      {items && items.length > 0 && (
         <ul className="divide-y divide-border border border-border">
-          {q.data.map((p) => (
+          {items.map((p) => (
             <li key={p.id}>
               <button type="button" onClick={() => onOpen(p.id)} className="flex w-full flex-wrap items-center gap-x-6 gap-y-1 p-4 text-start hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring">
                 <span className="min-w-0 flex-1 font-semibold"><bdi>{p.name}</bdi></span>
@@ -57,6 +61,7 @@ function ProjectList({ companyId, onOpen, onNew }: { companyId: string; onOpen: 
           ))}
         </ul>
       )}
+      {q.hasNextPage && <Button variant="outline" className="min-h-11" disabled={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>{q.isFetchingNextPage && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}عرض مشاريع أقدم</Button>}
     </section>
   );
 }
@@ -64,20 +69,27 @@ function ProjectList({ companyId, onOpen, onNew }: { companyId: string; onOpen: 
 function ProjectView({ companyId, companyName, id, version, onVersion, onBack, onEdit }: { companyId: string; companyName: string; id: string; version: number | null; onVersion: (v: number | null) => void; onBack: () => void; onEdit: (r: ProjectRevision) => void }) {
   const q = useQuery({ queryKey: projectsKey(companyId, "revision", id, version ?? "head"), queryFn: ({ signal }) => getProjectRevision(companyId, id, version, signal) });
   const { token, isCurrent } = useFinanceIdentity();
+  const gate = useFinanceRead(q);
   const [exporting, setExporting] = useState(false); const [exportError, setExportError] = useState<string | null>(null);
   const alive = useRef(true); useEffect(() => () => { alive.current = false; }, []);
-  async function exportXlsx(r: ProjectRevision) {
+  async function exportXlsx() {
     const t = token; setExporting(true); setExportError(null);
-    try { const blob = await sheetToXlsxBlob(projectSheet(r, companyName), "مشروع"); if (alive.current && isCurrent(t)) downloadBlob(blob, safeFilename(`مشروع ${r.name} إصدار ${r.version}`)); }
+    try {
+      // Fresh authorized read immediately before generating the file.
+      const fresh = await q.refetch();
+      if (fresh.isError && isAuthDenial(fresh.error)) { blockIdentity(t); return; }
+      const r = fresh.data; if (fresh.isError || !r || !isCurrent(t)) { if (alive.current) setExportError("تعذّر التحقق من البيانات الآن؛ لم يُنشأ الملف."); return; }
+      const blob = await sheetToXlsxBlob(projectSheet(r, companyName), "مشروع"); if (alive.current && isCurrent(t)) downloadBlob(blob, safeFilename(`مشروع ${r.name} إصدار ${r.version}`)); }
     catch { if (alive.current) setExportError("تعذّر إنشاء ملف Excel؛ لم يُرفع أي شيء، حاول مرة أخرى."); }
     finally { if (alive.current) setExporting(false); }
   }
-  const r = q.data;
+  const r = gate.data;
   return (
     <section aria-label="تفاصيل المشروع" className="space-y-5">
       <Button variant="ghost" className="min-h-11" onClick={onBack}>العودة إلى المشاريع</Button>
       {q.isPending && <p role="status">جارٍ تحميل الإصدار…</p>}
-      {q.isError && <div role="alert" className="flex flex-wrap items-center gap-3 border border-border p-4 text-sm"><span>{q.error.message}</span><Button size="sm" variant="outline" onClick={() => void q.refetch()}>إعادة المحاولة</Button></div>}
+      {gate.denied && <p role="alert" className="border border-border p-4 text-sm">لم تعد تملك صلاحية عرض بيانات المشروع؛ أُخفيت القيم وجارٍ التحقق من الجلسة.</p>}
+      {q.isError && !gate.denied && <div role="alert" className="flex flex-wrap items-center gap-3 border border-border p-4 text-sm"><span>{gate.stale ? `تعذّر تحديث البيانات؛ المعروض آخر قراءة ناجحة ${formatDateTime(new Date(gate.updatedAt).toISOString())}. التصدير والطباعة معطّلان حتى تنجح القراءة.` : q.error.message}</span><Button size="sm" variant="outline" onClick={() => void q.refetch()}>إعادة المحاولة</Button></div>}
       {r && (
         <>
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -87,8 +99,8 @@ function ProjectView({ companyId, companyName, id, version, onVersion, onBack, o
               {r.notes && <p className="mt-2 whitespace-pre-wrap text-sm"><bdi>{r.notes}</bdi></p>}
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" className="min-h-11" asChild><Link to="/reports/project/$projectId" params={{ projectId: r.project_id }} search={{ v: r.version }}><Printer className="h-4 w-4" aria-hidden="true" />طباعة / حفظ PDF</Link></Button>
-              <Button variant="outline" className="min-h-11" disabled={exporting} onClick={() => void exportXlsx(r)}>{exporting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />}تنزيل Excel</Button>
+              <Button variant="outline" className="min-h-11" asChild disabled={gate.stale}><Link aria-disabled={gate.stale} onClick={(e) => { if (gate.stale) e.preventDefault(); }} to="/reports/project/$projectId" params={{ projectId: r.project_id }} search={{ v: r.version }}><Printer className="h-4 w-4" aria-hidden="true" />طباعة / حفظ PDF</Link></Button>
+              <Button variant="outline" className="min-h-11" disabled={exporting || gate.stale} onClick={() => void exportXlsx()}>{exporting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />}تنزيل Excel</Button>
               <Button className="min-h-11" onClick={() => onEdit(r)}>تعديل كإصدار جديد</Button>
             </div>
           </div>
@@ -124,22 +136,30 @@ export function ProjectEditor({ companyId, projectId, baseVersion, initial, onCa
   const sig = draftSignature(draft);
   const dirty = sig !== draftSignature(initial);
   const registered = useMemo(() => new Set(catalog.data?.pieces.map((p) => p.key) ?? []), [catalog.data]);
-  // Any edit after review invalidates the captured proposal (a fresh request is built on next review).
-  useEffect(() => { if (review && review.draftSig !== sig) setReview(null); }, [sig, review]);
-
-  const update = (fn: (d: ProjectDraft) => ProjectDraft) => { setDraft(fn); setMessage(null); };
+  const sigRef = useRef(sig); sigRef.current = sig;
+  // Editing is frozen while a preview/save is in flight and after an attempt with an unknown outcome, so the exact
+  // captured retry (request UUID + fingerprint + payload) is preserved until the server reconciles it.
+  const frozen = busy !== null || review?.attempted === true;
+  const update = (fn: (d: ProjectDraft) => ProjectDraft) => {
+    if (frozen) return;
+    setDraft(fn); setMessage(null);
+    // An edit after an unattempted review invalidates that proposal; a fresh request is built on next review.
+    setReview((r) => (r && !r.attempted ? null : r));
+  };
   async function runPreview() {
     const v = validateDraft(draft, registered); if (!v.ok) { setErrors(v.errors); return; }
-    setErrors([]); setBusy("preview"); setMessage(null); const t = token;
+    setErrors([]); setBusy("preview"); setMessage(null); const t = token; const startSig = sig;
     try {
       const preview = await previewProject(companyId, v.lines);
       if (!alive.current || !isCurrent(t)) return;
-      setReview({ preview, draftSig: sig, attempted: false, request: { company: companyId, project: projectId, expectedVersion: baseVersion, requestId: crypto.randomUUID(), name: v.name, notes: v.notes, supplier: draft.supplier, lines: v.lines, fingerprint: preview.fingerprint } });
+      if (sigRef.current !== startSig) { setMessage("تغيّرت البيانات أثناء المراجعة؛ راجع من جديد."); return; }
+      setReview({ preview, draftSig: startSig, attempted: false, request: { company: companyId, project: projectId, expectedVersion: baseVersion, requestId: crypto.randomUUID(), name: v.name, notes: v.notes, supplier: draft.supplier, lines: v.lines, fingerprint: preview.fingerprint } });
     } catch (e) { if (alive.current && isCurrent(t)) setMessage((e as Error).message); }
     finally { if (alive.current) setBusy(null); }
   }
   async function save() {
     if (!review || busy) return;
+    if (review.draftSig !== sigRef.current) { if (!review.attempted) setReview(null); setMessage("المراجعة لا تطابق البيانات الحالية؛ راجع من جديد قبل الحفظ."); return; }
     const t = token; const attempt = review; setBusy("save"); setMessage(null);
     try {
       const rev = await saveProjectRevision(attempt.request);
@@ -163,6 +183,8 @@ export function ProjectEditor({ companyId, projectId, baseVersion, initial, onCa
         <h2 className="text-xl font-bold">{baseVersion ? `إصدار جديد بعد الإصدار ${baseVersion}` : "مشروع جديد"}</h2>
         <Button variant="ghost" className="min-h-11" disabled={busy === "save"} onClick={() => (dirty ? setConfirmLeave(true) : onCancel())}>إلغاء</Button>
       </div>
+      {review?.attempted && <p role="status" className="border-s-2 border-brass ps-3 text-sm">التعديل مقفل حتى تتأكد نتيجة محاولة الحفظ السابقة؛ أعد المحاولة لإرسال الطلب نفسه تمامًا.</p>}
+      <fieldset disabled={frozen} aria-label="بيانات المشروع" className="m-0 min-w-0 space-y-5 border-0 p-0">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5"><Label htmlFor="project-name">اسم المشروع</Label><Input id="project-name" maxLength={120} value={draft.name} onChange={(e) => update((d) => ({ ...d, name: e.target.value }))} /></div>
         <div className="space-y-1.5"><Label htmlFor="project-supplier">المورد</Label>
@@ -194,6 +216,7 @@ export function ProjectEditor({ companyId, projectId, baseVersion, initial, onCa
         ))}
         <Button variant="outline" className="min-h-11" disabled={!catalog.data || draft.lines.length >= 200} onClick={() => update((d) => ({ ...d, lines: [...d.lines, { item_key: null, quantity: "1", cost_source: null }] }))}><Plus className="h-4 w-4" aria-hidden="true" />إضافة قطعة</Button>
         <p className="text-xs text-muted-foreground">يظهر المصدران منفصلين: «تفاصيل التصنيع المحسوبة» بأسعار الخامات الحالية، و«تكلفة مستوردة من PDF» إجمالي مُعلن. لا نختار أحدهما تلقائيًا.</p>
+      </fieldset>
       </fieldset>
       {errors.length > 0 && <ul role="alert" className="list-disc space-y-1 ps-5 text-sm">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
       {message && <p role="alert" className="text-sm">{message}</p>}

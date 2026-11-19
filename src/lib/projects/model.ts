@@ -80,9 +80,11 @@ function totals(r: Record<string, unknown>, lines?: ResolvedLine[]): Totals {
   return t;
 }
 function lines(v: unknown): ResolvedLine[] { if (!Array.isArray(v) || v.length < 1 || v.length > MAX_LINES) throw bad(); return v.map(parseResolvedLine); }
+/** SHA-256 hex (64 lowercase hex chars), matching the SQL CHECK. */
+export function fingerprint(v: unknown): string { if (typeof v !== "string" || !/^[a-f0-9]{64}$/.test(v)) throw bad(); return v; }
 export function parsePreview(v: unknown, company: string): ProjectPreview {
   const r = obj(v); if (r["company_id"] !== company) throw bad("بيانات شركة غير صالحة");
-  const l = lines(r["lines"]); const fp = str(r["fingerprint"], 32); if (!/^[a-f0-9]{32}$/.test(fp)) throw bad();
+  const l = lines(r["lines"]); const fp = fingerprint(r["fingerprint"]);
   return { ...totals(r, l), company_id: company, lines: l, fingerprint: fp, observed_at: date(r["observed_at"]) };
 }
 export function parseRevision(v: unknown, company: string, project?: string): ProjectRevision {
@@ -90,7 +92,7 @@ export function parseRevision(v: unknown, company: string, project?: string): Pr
   const l = lines(r["lines"]);
   const history = r["history"] === undefined ? undefined : (Array.isArray(r["history"]) ? r["history"] : []).map((h) => { const x = obj(h); return { version: int(x["version"], 1, 2147483647), created_at: date(x["created_at"]), name: str(x["name"], 120) }; });
   return { ...totals(r, l), company_id: company, project_id: str(r["project_id"], 64), version: int(r["version"], 1, 2147483647), name: str(r["name"], 120), notes: r["notes"] === null ? null : str(r["notes"]), supplier_key: supplier(r["supplier_key"]), lines: l,
-    fingerprint: str(r["fingerprint"], 32), created_at: date(r["created_at"]), actor_id: str(r["actor_id"], 64),
+    fingerprint: fingerprint(r["fingerprint"]), created_at: date(r["created_at"]), actor_id: str(r["actor_id"], 64),
     ...(r["head_version"] !== undefined ? { head_version: int(r["head_version"], 1, 2147483647) } : {}), ...(history ? { history } : {}), ...(typeof r["replayed"] === "boolean" ? { replayed: r["replayed"] } : {}) };
 }
 export function parseSummary(v: unknown): ProjectSummary {

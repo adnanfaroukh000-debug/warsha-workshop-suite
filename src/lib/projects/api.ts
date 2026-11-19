@@ -7,9 +7,16 @@ async function rpc(name: string, args: Record<string, unknown>, signal?: AbortSi
   let q = externalSupabase.rpc(name, args); if (signal) q = q.abortSignal(signal);
   const { data, error } = await q; if (error) throw safeError(error); return data as unknown;
 }
-export async function listProjects(company: string, signal?: AbortSignal) {
-  const d = await rpc("list_projects", { _company: company, _limit: 100 }, signal);
-  if (!Array.isArray(d)) throw new Error("تعذّر تأكيد قائمة المشاريع"); return d.map(parseSummary);
+export const PROJECT_PAGE = 50;
+/** Composite (updated_at, id) cursor; the raw server timestamp string keeps microsecond precision. */
+export type ProjectCursor = { at: string; id: string };
+export async function listProjects(company: string, cursor: ProjectCursor | null, signal?: AbortSignal) {
+  const d = await rpc("list_projects", { _company: company, _before_at: cursor?.at ?? null, _before_id: cursor?.id ?? null, _limit: PROJECT_PAGE }, signal);
+  if (!Array.isArray(d) || d.length > PROJECT_PAGE) throw new Error("تعذّر تأكيد قائمة المشاريع");
+  const items = d.map(parseSummary);
+  const last = d[d.length - 1] as { updated_at?: unknown; id?: unknown } | undefined;
+  const next: ProjectCursor | null = d.length === PROJECT_PAGE && last && typeof last.updated_at === "string" && typeof last.id === "string" ? { at: last.updated_at, id: last.id } : null;
+  return { items, next };
 }
 export async function getProjectRevision(company: string, project: string, version: number | null, signal?: AbortSignal) {
   return parseRevision(await rpc("get_project_revision", { _company: company, _project: project, _version: version }, signal), company, project);

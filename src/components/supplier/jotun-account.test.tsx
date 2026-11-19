@@ -6,7 +6,7 @@ import { readAccount, submitWrite } from "@/lib/supplier/api";
 import { safeError } from "@/lib/safe-errors";
 const state = vi.hoisted(() => ({ role: "owner" }));
 vi.mock("@/lib/session", () => ({ useSession: () => ({ status: "ready", current: { company_id: "c" }, user: { id: "u" }, effectiveRole: state.role }), permissions: (r: string) => ({ seeFinance: ["owner", "accountant"].includes(r) }) }));
-vi.mock("@/lib/projects/api", () => ({ projectsKey: (...a: unknown[]) => ["projects", ...a], listProjects: vi.fn(async () => []) }));
+vi.mock("@/lib/projects/api", () => ({ projectsKey: (...a: unknown[]) => ["projects", ...a], listProjects: vi.fn(async () => ({ items: [], next: null })) }));
 vi.mock("@/lib/supplier/api", async (o) => ({ ...(await o<object>()), readAccount: vi.fn(), submitWrite: vi.fn() }));
 const empty = { company_id: "c", initialized: false, balance_piastres: null, version: 0, opening_date: null, entries: [], has_more: false, observed_at: "2026-11-19T10:00:00Z", today: "2026-11-19" };
 const entry = { id: "e1", ordinal: 1, kind: "opening" as const, reference: null, document_date: "2026-11-01", amount_piastres: 0, delta_piastres: 0, balance_after_piastres: 0, note: null, reverses_id: null, reversed_by: null, project_id: null, created_at: "t" };

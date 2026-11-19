@@ -10,20 +10,26 @@ import { getProjectRevision, projectsKey } from "@/lib/projects/api";
 import { parsePieceReport, supplierLabel, type RecipeEvidence } from "@/lib/projects/model";
 import { downloadBlob, pieceSheet, projectSheet, safeFilename, sheetToXlsxBlob } from "@/lib/projects/report-sheets";
 import type { SheetData } from "write-excel-file/universal";
-import { useFinanceIdentity } from "@/lib/projects/identity";
+import { useFinanceIdentity, useFinanceRead, isAuthDenial, blockIdentity } from "@/lib/projects/identity";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { ResolvedLines, TotalsBlock, money } from "./resolved-lines";
 
-function ReportActions({ build, filename }: { build: () => SheetData; filename: string }) {
+/** Exports always re-read with the current authorization first; a stale (last-good) view cannot print or export. */
+function ReportActions<T>({ q, build, filename, stale }: { q: UseQueryResult<T, Error>; build: (d: T) => SheetData; filename: string; stale: boolean }) {
   const { token, isCurrent } = useFinanceIdentity();
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   const alive = useRef(true); useEffect(() => () => { alive.current = false; }, []);
   return (
     <div className="print:hidden space-y-2">
       <div className="flex flex-wrap gap-2">
-        <Button className="min-h-11" onClick={() => { if (isCurrent(token)) window.print(); }}><Printer className="h-4 w-4" aria-hidden="true" />طباعة / حفظ PDF</Button>
-        <Button variant="outline" className="min-h-11" disabled={busy} onClick={async () => {
+        <Button className="min-h-11" disabled={stale} onClick={() => { if (!stale && isCurrent(token)) window.print(); }}><Printer className="h-4 w-4" aria-hidden="true" />طباعة / حفظ PDF</Button>
+        <Button variant="outline" className="min-h-11" disabled={busy || stale} onClick={async () => {
           const t = token; setBusy(true); setErr(null);
-          try { const blob = await sheetToXlsxBlob(build(), "تقرير"); if (alive.current && isCurrent(t)) downloadBlob(blob, safeFilename(filename)); }
+          try {
+            const fresh = await q.refetch();
+            if (fresh.isError && isAuthDenial(fresh.error)) { blockIdentity(t); return; }
+            if (fresh.isError || fresh.data === undefined || !isCurrent(t)) { if (alive.current) setErr("تعذّر التحقق من البيانات الآن؛ لم يُنشأ الملف."); return; }
+            const blob = await sheetToXlsxBlob(build(fresh.data), "تقرير"); if (alive.current && isCurrent(t)) downloadBlob(blob, safeFilename(filename)); }
           catch { if (alive.current) setErr("تعذّر إنشاء ملف Excel؛ حاول مرة أخرى."); } finally { if (alive.current) setBusy(false); }
         }}>{busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />}تنزيل Excel</Button>
       </div>
@@ -48,16 +54,21 @@ function RecipeDetail({ r, label }: { r: RecipeEvidence; label: string }) {
   );
 }
 
+const Denied = () => <p role="alert" className="border border-border p-4 text-sm">لم تعد تملك صلاحية عرض هذا التقرير؛ أُخفيت القيم وجارٍ التحقق من الجلسة.</p>;
+const StaleNote = ({ at, retry }: { at: number; retry: () => unknown }) => <div role="alert" className="print:hidden flex flex-wrap items-center gap-3 border border-border p-3 text-sm"><span>تعذّر تحديث التقرير؛ المعروض آخر قراءة ناجحة {formatDateTime(new Date(at).toISOString())}. الطباعة والتصدير معطّلان حتى تنجح القراءة.</span><Button size="sm" variant="outline" onClick={() => void retry()}>إعادة المحاولة</Button></div>;
 const Status = ({ q }: { q: { isPending: boolean; isError: boolean; error: Error | null; refetch: () => unknown } }) => q.isPending ? <p role="status">جارٍ تحميل التقرير…</p> : q.isError ? <div role="alert" className="flex flex-wrap items-center gap-3 border border-border p-4 text-sm"><span>{q.error?.message}</span><Button size="sm" variant="outline" onClick={() => void q.refetch()}>إعادة المحاولة</Button></div> : null;
 
 export function ProjectReport({ companyId, companyName, projectId, version }: { companyId: string; companyName: string; projectId: string; version: number | null }) {
   const q = useQuery({ queryKey: projectsKey(companyId, "revision", projectId, version ?? "head"), queryFn: ({ signal }) => getProjectRevision(companyId, projectId, version, signal) });
-  const r = q.data;
+  const gate = useFinanceRead(q);
+  if (gate.denied) return <Denied />;
+  const r = gate.data;
   if (!r) return <Status q={q} />;
   const fictional = r.lines.some((l) => l.selling_basis === "fictional_default");
   return (
     <article className="print-report space-y-5" aria-label="تقرير تكلفة مشروع">
-      <ReportActions build={() => projectSheet(r, companyName)} filename={`مشروع ${r.name} إصدار ${r.version}`} />
+      {gate.stale && <StaleNote at={gate.updatedAt} retry={q.refetch} />}
+      <ReportActions q={q} stale={gate.stale} build={(d) => projectSheet(d, companyName)} filename={`مشروع ${r.name} إصدار ${r.version}`} />
       <header className="space-y-1">
         <p className="text-xs text-muted-foreground"><bdi>{companyName}</bdi> · تقرير داخلي</p>
         <h2 className="text-2xl font-bold"><bdi>{r.name}</bdi></h2>
@@ -78,11 +89,14 @@ export function PieceReportView({ companyId, companyName, itemKey }: { companyId
     queryKey: ["piece-cost-report", companyId, itemKey],
     queryFn: async ({ signal }) => { const { data, error } = await externalSupabase.rpc("piece_cost_report", { _company: companyId, _item_key: itemKey }).abortSignal(signal); if (error) throw safeError(error); return parsePieceReport(data, companyId, itemKey); },
   });
-  const p = q.data;
+  const gate = useFinanceRead(q);
+  if (gate.denied) return <Denied />;
+  const p = gate.data;
   if (!p) return <Status q={q} />;
   return (
     <article className="print-report space-y-5" aria-label="تقرير تكلفة قطعة">
-      <ReportActions build={() => pieceSheet(p, companyName)} filename={`تقرير ${p.name}`} />
+      {gate.stale && <StaleNote at={gate.updatedAt} retry={q.refetch} />}
+      <ReportActions q={q} stale={gate.stale} build={(d) => pieceSheet(d, companyName)} filename={`تقرير ${p.name}`} />
       <header className="space-y-1">
         <p className="text-xs text-muted-foreground"><bdi>{companyName}</bdi> · تقرير داخلي · قُرئ {formatDateTime(p.observed_at)}</p>
         <h2 className="text-2xl font-bold"><bdi>{p.name}</bdi></h2>

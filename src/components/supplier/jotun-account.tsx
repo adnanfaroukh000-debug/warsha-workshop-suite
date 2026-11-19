@@ -142,7 +142,7 @@ function EntryForm({ companyId, acc }: { companyId: string; acc: SupplierAccount
   const [kind, setKind] = useState<Kind>("invoice"); const [reference, setReference] = useState(""); const [date, setDate] = useState(""); const [amount, setAmount] = useState("");
   const [direction, setDirection] = useState<Direction | null>(null); const [note, setNote] = useState(""); const [project, setProject] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
-  const projects = useQuery({ queryKey: projectsKey(companyId, "list"), queryFn: ({ signal }) => listProjects(companyId, signal), retry: false });
+  const projects = useQuery({ queryKey: projectsKey(companyId, "list", "first-page"), queryFn: ({ signal }) => listProjects(companyId, null, signal).then((r) => r.items), retry: false });
   const reset = () => { setReference(""); setDate(""); setAmount(""); setDirection(null); setNote(""); setProject(""); };
   const w = useLedgerWrite(companyId, reset);
   const dirty = reference !== "" || date !== "" || amount !== "" || note !== "" || project !== "" || direction !== null;
