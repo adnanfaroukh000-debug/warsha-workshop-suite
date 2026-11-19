@@ -126,6 +126,12 @@ it('persistent denial with unchanged bootstrap re-checks once, then shows explic
  await act(async()=>{ screen.getByRole('button',{name:'retry'}).click(); }); await screen.findByText('ready:owner');
  expect(vi.mocked(bootstrapSession).mock.calls.length).toBe(before+2); expect(screen.getByText('denied:no')).toBeInTheDocument();
 });
+it('piece report and PDF catalog denials are registered protected reads',async()=>{
+ const q=setupHeartbeat(); render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
+ await screen.findByText('ready:owner'); const before=vi.mocked(bootstrapSession).mock.calls.length;
+ await act(async()=>{ await deny(q,['piece-cost-report','c',3]); });
+ await waitFor(()=>expect(vi.mocked(bootstrapSession).mock.calls.length).toBe(before+1));
+});
 it('unregistered, other-company and other-user denials are ignored and keep drafts',async()=>{
  const q=setupHeartbeat(); render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
  await screen.findByText('ready:owner'); const before=vi.mocked(bootstrapSession).mock.calls.length;

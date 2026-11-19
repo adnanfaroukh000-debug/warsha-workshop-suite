@@ -13,7 +13,9 @@ import type { AppRole, Membership } from "@/lib/warsha-types";
 import { heartbeat } from "@/lib/team-activity";
 
 /** Registered protected query namespaces: [namespace, company, (user, role)?...]. */
-const PROTECTED_NAMESPACES = new Set(["projects", "supplier-account", "price-list-prices", "piece-costing", "price-notifications", "owner-team"]);
+const PROTECTED_NAMESPACES = new Set(["projects", "supplier-account", "price-list-prices", "piece-costing", "price-notifications", "owner-team", "piece-cost-report", "pdf-piece-catalog",
+  // Older company-scoped business pages (finance and quantities).
+  "audit", "material-finance", "materials", "movement-costs", "movements", "product-finance", "products", "recipe-items", "sales", "work-order-costs", "work-orders"]);
 const USER_SCOPED = new Set(["price-notifications", "owner-team"]);
 export function isProtectedKey(key: readonly unknown[], company: string, user: string): boolean {
   if (!PROTECTED_NAMESPACES.has(String(key[0])) || key[1] !== company) return false;
