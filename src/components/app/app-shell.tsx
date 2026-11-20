@@ -73,7 +73,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: (() => void) | undefined }) 
   }
 
   return (
-    <div className="flex h-full flex-col gap-6 px-4 py-6">
+    <div className="flex min-h-full flex-col gap-6 px-4 py-6">
       <div className="px-2">
         <Brand />
       </div>
@@ -188,7 +188,9 @@ export function AppShell({
           className="w-72 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&>button]:text-sidebar-accent-foreground [&>button]:opacity-90"
         >
           <SheetTitle className="sr-only">القائمة</SheetTitle>
-          <SidebarBody onNavigate={() => setOpen(false)} />
+          <div className="h-full overflow-y-auto overscroll-contain">
+            <SidebarBody onNavigate={() => setOpen(false)} />
+          </div>
         </SheetContent>
       </Sheet>
 

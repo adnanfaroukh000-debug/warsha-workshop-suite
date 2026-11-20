@@ -50,7 +50,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const access = financeAccess(client);
   access.managed = true;
   const recheckUsed = useRef(new Set<string>());
-  const [deniedIdentity, setDeniedIdentity] = useState<string | null>(null);
+  const [deniedReads, setDeniedReads] = useState<{ identity: string; queries: ReadonlySet<string> } | null>(null);
   const generation = useRef(0);
   const [epoch, setEpoch] = useState(0);
   const clear = useCallback(() => {
@@ -202,21 +202,44 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // Attached before child query effects. Identity is installed synchronously at bootstrap completion,
   // so even a fast first query is tracked, without accepting pre-bootstrap/stale fetches.
   const identity = status === "ready" && current && user ? identityKey({ company: current.company_id, user: user.id, role: current.effective_role, revision: current.membership_revision ?? "" }) : null;
-  const denied = useCallback((i: FinanceIdentity) => {
+  const denied = useCallback((i: FinanceIdentity, queryHash: string) => {
     const key = identityKey(i);
-    if (recheckUsed.current.has(key)) { setDeniedIdentity(key); return; }
+    if (recheckUsed.current.has(key)) {
+      setDeniedReads(previous => {
+        if (previous?.identity !== key) return { identity: key, queries: new Set([queryHash]) };
+        if (previous.queries.has(queryHash)) return previous;
+        return { identity: key, queries: new Set([...previous.queries, queryHash]) };
+      });
+      return;
+    }
     recheckUsed.current.add(key); void refresh();
   }, [refresh]);
+  const readSucceeded = useCallback((i: FinanceIdentity, queryHash: string) => {
+    const key = identityKey(i);
+    setDeniedReads(previous => {
+      if (previous?.identity !== key || !previous.queries.has(queryHash)) return previous;
+      const queries = new Set(previous.queries);
+      queries.delete(queryHash);
+      return queries.size ? { identity: key, queries } : null;
+    });
+  }, []);
   access.onDenial = denied;
+  access.onReadSuccess = readSucceeded;
   useEffect(() => {
     access.onDenial = denied;
+    access.onReadSuccess = readSucceeded;
     const detach = access.attach();
-    return () => { access.setIdentity(null); access.onDenial = undefined; detach(); };
-  }, [access]);
+    return () => {
+      access.setIdentity(null);
+      access.onDenial = undefined;
+      access.onReadSuccess = undefined;
+      detach();
+    };
+  }, [access, denied, readSucceeded]);
 
   /** Explicit user retry: resets the automatic budget for the current identity, then re-verifies. */
   const explicitRefresh = useCallback(async () => {
-    recheckUsed.current.clear(); setDeniedIdentity(null);
+    recheckUsed.current.clear(); setDeniedReads(null);
     await refresh();
   }, [refresh]);
 
@@ -231,7 +254,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     isRealOwner: current?.role === "owner",
     selectCompany,
     refresh: explicitRefresh,
-    accessDenied: identity !== null && deniedIdentity === identity,
+    accessDenied: identity !== null && deniedReads?.identity === identity,
     refreshCompanyName,
     signOut,
   };

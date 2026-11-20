@@ -22,7 +22,8 @@ export class FinanceAccess {
   private rejected = false;
   private users = 0;
   private detach: (() => void) | undefined;
-  onDenial: ((identity: FinanceIdentity) => void) | undefined;
+  onDenial: ((identity: FinanceIdentity, queryHash: string) => void) | undefined;
+  onReadSuccess: ((identity: FinanceIdentity, queryHash: string) => void) | undefined;
   constructor(private client: QueryClient) {}
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
   snapshot = () => this.generation;
@@ -45,9 +46,10 @@ export class FinanceAccess {
       if (this.starts.get(e.query) !== this.generation) return;
       if (e.action.type === "success" && !e.action.manual) {
         this.starts.delete(e.query); this.authorized.set(e.query, this.generation); this.rejected = false; this.emit();
+        this.onReadSuccess?.(i, e.query.queryHash);
       } else if (e.action.type === "error") {
         this.starts.delete(e.query);
-        if (isAuthDenial(e.action.error)) { this.invalidate(); this.onDenial?.(i); }
+        if (isAuthDenial(e.action.error)) { this.invalidate(); this.onDenial?.(i, e.query.queryHash); }
       }
     });
     return () => { if (--this.users === 0) { this.detach?.(); this.detach = undefined; this.invalidate(); } };

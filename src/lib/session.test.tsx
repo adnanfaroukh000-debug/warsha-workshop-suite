@@ -132,6 +132,33 @@ it.each(['piece-cost-report','pdf-piece-catalog'])('%s denial is registered even
  await act(async()=>{ await deny(q,[namespace,'c',3]); });
  await waitFor(()=>expect(vi.mocked(bootstrapSession).mock.calls.length).toBe(before+1));
 });
+it('clears the retry banner only after fresh successful reads of all persistently denied queries', async () => {
+  const q = setupHeartbeat();
+  const report = ['piece-cost-report', 'c', 3];
+  const ledger = supplierKey('c', 'head');
+  render(<QueryClientProvider client={q}><SessionProvider><Draft/><Denied/></SessionProvider></QueryClientProvider>);
+  await screen.findByText('ready:owner');
+  const before = vi.mocked(bootstrapSession).mock.calls.length;
+  await act(async () => { await deny(q, report); });
+  await screen.findByText('ready:owner');
+  await act(async () => { await deny(q, report); await deny(q, ledger); });
+  expect(screen.getByText('denied:yes')).toBeInTheDocument();
+
+  await act(async () => {
+    q.setQueryData(report, 12550);
+    await q.fetchQuery({ queryKey: ['piece-cost-report', 'c', 4], queryFn: async () => 999 });
+  });
+  expect(screen.getByText('denied:yes')).toBeInTheDocument();
+  await act(async () => {
+    await q.fetchQuery({ queryKey: report, queryFn: async () => 21001, staleTime: 0 });
+  });
+  expect(screen.getByText('denied:yes')).toBeInTheDocument();
+  await act(async () => {
+    await q.fetchQuery({ queryKey: ledger, queryFn: async () => 42 });
+  });
+  expect(screen.getByText('denied:no')).toBeInTheDocument();
+  expect(vi.mocked(bootstrapSession)).toHaveBeenCalledTimes(before + 1);
+});
 it('unregistered, other-company and other-user denials are ignored and keep drafts',async()=>{
  const q=setupHeartbeat(); render(<QueryClientProvider client={q}><SessionProvider><Draft/></SessionProvider></QueryClientProvider>);
  await screen.findByText('ready:owner'); const before=vi.mocked(bootstrapSession).mock.calls.length;
