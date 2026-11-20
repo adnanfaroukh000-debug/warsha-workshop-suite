@@ -12,15 +12,8 @@ import { bootstrapSession } from "@/lib/warsha-api";
 import type { AppRole, Membership } from "@/lib/warsha-types";
 import { heartbeat } from "@/lib/team-activity";
 
-/** Registered protected query namespaces: [namespace, company, (user, role)?...]. */
-const PROTECTED_NAMESPACES = new Set(["projects", "supplier-account", "price-list-prices", "piece-costing", "price-notifications", "owner-team", "piece-cost-report", "pdf-piece-catalog",
-  // Older company-scoped business pages (finance and quantities).
-  "audit", "material-finance", "materials", "movement-costs", "movements", "product-finance", "products", "recipe-items", "sales", "work-order-costs", "work-orders"]);
-const USER_SCOPED = new Set(["price-notifications", "owner-team"]);
-export function isProtectedKey(key: readonly unknown[], company: string, user: string): boolean {
-  if (!PROTECTED_NAMESPACES.has(String(key[0])) || key[1] !== company) return false;
-  return !(USER_SCOPED.has(String(key[0])) && key.length > 2 && key[2] !== user);
-}
+import { financeAccess, identityKey, type FinanceIdentity } from "./projects/finance-access";
+export { isProtectedKey } from "./projects/finance-access";
 
 export type SessionStatus = "loading" | "signed_out" | "needs_verification" | "no_membership" | "error" | "ready";
 
@@ -52,15 +45,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [email, setEmail] = useState<string | null>(null);
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [companyId, setCompanyId] = useState<string | null>(null);
+  const companyRef = useRef(companyId); companyRef.current = companyId;
   const client = useQueryClient();
+  const access = financeAccess(client);
+  access.managed = true;
+  const recheckUsed = useRef(new Set<string>());
+  const [deniedIdentity, setDeniedIdentity] = useState<string | null>(null);
   const generation = useRef(0);
   const [epoch, setEpoch] = useState(0);
   const clear = useCallback(() => {
     generation.current += 1;
+    access.setIdentity(null);
     void client.cancelQueries(); client.clear();
     setVerificationStatus("checking");
     setEpoch((n) => n + 1);
-  }, [client]);
+  }, [client, access]);
 
   const load = useCallback(async (u: User | null) => {
     clear();
@@ -85,6 +84,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setStatus("needs_verification");
         return;
       }
+      const selected = boot.memberships.find(m => m.company_id === companyRef.current) ?? boot.memberships.find(m => !m.is_demo) ?? boot.memberships[0];
+      access.setIdentity(selected ? { company: selected.company_id, user: u.id, role: selected.effective_role, revision: selected.membership_revision ?? "" } : null);
       setMemberships(boot.memberships);
       setStatus(boot.memberships.length === 0 ? "no_membership" : "ready");
     } catch {
@@ -92,7 +93,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setMemberships([]);
       setStatus("error");
     }
-  }, [clear]);
+  }, [clear, access]);
 
   useEffect(() => {
     let cancelled = false;
@@ -128,13 +129,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const selectCompany = useCallback((id: string) => {
     if (!memberships.some((m) => m.company_id === id)) return;
-    clear(); setCompanyId(id);
+    clear();
+    const selected = memberships.find(m => m.company_id === id);
+    if (selected && user) access.setIdentity({ company: id, user: user.id, role: selected.effective_role, revision: selected.membership_revision ?? "" });
+    setCompanyId(id);
     try {
       localStorage.setItem(COMPANY_KEY, id);
     } catch {
       /* private mode */
     }
-  }, [clear, memberships]);
+  }, [clear, memberships, user, access]);
 
   const refresh = useCallback(async () => {
     clear(); setMemberships([]); setStatus("loading");
@@ -195,34 +199,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => { stopped = true; window.clearInterval(timer); document.removeEventListener("visibilitychange", foreground); window.removeEventListener("focus", foreground); };
   }, [status, current, user, refresh, clear]);
 
-  // A protected read (registered financial/team namespace, CURRENT company and user) that the server denies with a
-  // structured authorization/identity error re-verifies once immediately instead of waiting for the 45s heartbeat.
-  // Budget: one automatic re-check per stable identity (user|company|effective role|membership revision) across
-  // loading/ready cycles. If bootstrap returns the same membership and the read is still denied, the protected
-  // screens stay hidden and `accessDenied` offers an explicit retry — no automatic clear/remount loop.
-  // Only errors from fetches STARTED in the current ready identity count; late errors from old tenants/generations,
-  // unregistered queries and transient failures are ignored and never clear drafts.
-  const recheckUsed = useRef(new Set<string>());
-  const [deniedIdentity, setDeniedIdentity] = useState<string | null>(null);
-  const identity = status === "ready" && current && user ? `${user.id}|${current.company_id}|${current.effective_role}|${current.membership_revision ?? ""}` : null;
+  // Attached before child query effects. Identity is installed synchronously at bootstrap completion,
+  // so even a fast first query is tracked, without accepting pre-bootstrap/stale fetches.
+  const identity = status === "ready" && current && user ? identityKey({ company: current.company_id, user: user.id, role: current.effective_role, revision: current.membership_revision ?? "" }) : null;
+  const denied = useCallback((i: FinanceIdentity) => {
+    const key = identityKey(i);
+    if (recheckUsed.current.has(key)) { setDeniedIdentity(key); return; }
+    recheckUsed.current.add(key); void refresh();
+  }, [refresh]);
+  access.onDenial = denied;
   useEffect(() => {
-    if (!identity || !current || !user) return;
-    const company = current.company_id, uid = user.id;
-    const started = new WeakSet<object>(); let active = true;
-    const unsubscribe = client.getQueryCache().subscribe((e) => {
-      if (!active || e.type !== "updated") return;
-      const key = e.query.queryKey;
-      if (!isProtectedKey(key, company, uid)) return;
-      if (e.action.type === "fetch") { started.add(e.query); return; }
-      if (e.action.type !== "error" || !started.has(e.query)) return;
-      started.delete(e.query);
-      const code = (e.action.error as { code?: string } | null)?.code;
-      if (code !== "FORBIDDEN" && code !== "NOT_AUTHENTICATED") return;
-      if (recheckUsed.current.has(identity)) { setDeniedIdentity(identity); return; }
-      recheckUsed.current.add(identity); active = false; void refresh();
-    });
-    return () => { active = false; unsubscribe(); };
-  }, [identity, current, user, client, refresh]);
+    access.onDenial = denied;
+    const detach = access.attach();
+    return () => { access.setIdentity(null); access.onDenial = undefined; detach(); };
+  }, [access]);
 
   /** Explicit user retry: resets the automatic budget for the current identity, then re-verifies. */
   const explicitRefresh = useCallback(async () => {

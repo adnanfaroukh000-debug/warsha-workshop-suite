@@ -60,7 +60,7 @@ const Status = ({ q }: { q: { isPending: boolean; isError: boolean; error: Error
 
 export function ProjectReport({ companyId, companyName, projectId, version }: { companyId: string; companyName: string; projectId: string; version: number | null }) {
   const q = useQuery({ queryKey: projectsKey(companyId, "revision", projectId, version ?? "head"), queryFn: ({ signal }) => getProjectRevision(companyId, projectId, version, signal) });
-  const gate = useFinanceRead(q);
+  const gate = useFinanceRead(q, projectsKey(companyId, "revision", projectId, version ?? "head"));
   if (gate.denied) return <Denied />;
   const r = gate.data;
   if (!r) return <Status q={q} />;
@@ -89,7 +89,7 @@ export function PieceReportView({ companyId, companyName, itemKey }: { companyId
     queryKey: ["piece-cost-report", companyId, itemKey],
     queryFn: async ({ signal }) => { const { data, error } = await externalSupabase.rpc("piece_cost_report", { _company: companyId, _item_key: itemKey }).abortSignal(signal); if (error) throw safeError(error); return parsePieceReport(data, companyId, itemKey); },
   });
-  const gate = useFinanceRead(q);
+  const gate = useFinanceRead(q, ["piece-cost-report", companyId, itemKey]);
   if (gate.denied) return <Denied />;
   const p = gate.data;
   if (!p) return <Status q={q} />;

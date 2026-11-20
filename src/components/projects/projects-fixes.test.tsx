@@ -5,7 +5,7 @@ import { ProjectEditor } from "./projects-module";
 import { ProjectReport } from "./cost-report";
 import { getProjectRevision, previewProject, saveProjectRevision, listProjects } from "@/lib/projects/api";
 import { downloadBlob, sheetToXlsxBlob } from "@/lib/projects/report-sheets";
-import { blockIdentity } from "@/lib/projects/identity";
+import { financeAccess } from "@/lib/projects/finance-access";
 import { externalSupabase } from "@/integrations/external/client";
 
 const state = vi.hoisted(() => ({ user: "u0", refresh: vi.fn(async () => {}) }));
@@ -88,11 +88,12 @@ describe("Report access loss", () => {
     let finish!: (b: Blob) => void;
     vi.mocked(getProjectRevision).mockResolvedValue(revision as never);
     vi.mocked(sheetToXlsxBlob).mockReturnValueOnce(new Promise((r) => { finish = r; }));
-    render(<QueryClientProvider client={client()}><ProjectReport companyId="c" companyName="Synthetic" projectId="p" version={1} /></QueryClientProvider>);
+    const qc = client();
+    render(<QueryClientProvider client={qc}><ProjectReport companyId="c" companyName="Synthetic" projectId="p" version={1} /></QueryClientProvider>);
     await screen.findByText("مشروع تجريبي");
     fireEvent.click(screen.getByRole("button", { name: "تنزيل Excel" }));
     await waitFor(() => expect(sheetToXlsxBlob).toHaveBeenCalled());
-    blockIdentity(`c:${state.user}:owner`);
+    act(() => financeAccess(qc).invalidate());
     await act(async () => { finish(new Blob(["x"])); });
     expect(downloadBlob).not.toHaveBeenCalled();
   });

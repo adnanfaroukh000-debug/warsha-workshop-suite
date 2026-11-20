@@ -32,7 +32,8 @@ function ProjectList({ companyId, onOpen, onNew }: { companyId: string; onOpen: 
     queryKey: projectsKey(companyId, "list"), initialPageParam: null as ProjectCursor | null,
     queryFn: ({ signal, pageParam }) => listProjects(companyId, pageParam, signal), getNextPageParam: (last) => last.next,
   });
-  const items = q.data?.pages.flatMap((p) => p.items);
+  const gate = useFinanceRead(q, projectsKey(companyId, "list"));
+  const items = gate.data?.pages.flatMap((p) => p.items);
   return (
     <section aria-label="المشاريع المحفوظة" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -69,7 +70,7 @@ function ProjectList({ companyId, onOpen, onNew }: { companyId: string; onOpen: 
 function ProjectView({ companyId, companyName, id, version, onVersion, onBack, onEdit }: { companyId: string; companyName: string; id: string; version: number | null; onVersion: (v: number | null) => void; onBack: () => void; onEdit: (r: ProjectRevision) => void }) {
   const q = useQuery({ queryKey: projectsKey(companyId, "revision", id, version ?? "head"), queryFn: ({ signal }) => getProjectRevision(companyId, id, version, signal) });
   const { token, isCurrent } = useFinanceIdentity();
-  const gate = useFinanceRead(q);
+  const gate = useFinanceRead(q, projectsKey(companyId, "revision", id, version ?? "head"));
   const [exporting, setExporting] = useState(false); const [exportError, setExportError] = useState<string | null>(null);
   const alive = useRef(true); useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   async function exportXlsx() {

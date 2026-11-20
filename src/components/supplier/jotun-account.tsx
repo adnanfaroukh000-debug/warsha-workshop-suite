@@ -69,7 +69,7 @@ export function JotunAccount({ companyId, companyName }: { companyId: string; co
   const head = useRef<{ version: number | undefined; gen: number; abort: AbortController | null }>({ version: undefined, gen: 0, abort: null });
   head.current.version = q.data?.version;
   useEffect(() => { head.current.gen++; head.current.abort?.abort(); head.current.abort = null; setOlder([]); setMoreAvailable(null); setLoadingOlder(false); }, [q.data?.version]);
-  const gate = useFinanceRead(q);
+  const gate = useFinanceRead(q, supplierKey(companyId, "head"));
   if (q.isPending) return <p role="status">جارٍ تحميل حساب جوتن…</p>;
   if (gate.denied) return <p role="alert" className="border border-border p-4 text-sm">لم تعد تملك صلاحية عرض حساب جوتن؛ أُخفيت القيم وجارٍ التحقق من الجلسة.</p>;
   // A transient refresh failure keeps the last good statement (and any unresolved captured write) mounted, dated, with exports off.

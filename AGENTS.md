@@ -56,3 +56,4 @@ use the editor.
 - Projects save immutable revisions only after a server preview; saves send the captured fingerprint/expected version/request UUID, so repricing is always an explicit new revision and retries cannot duplicate.
 - Leave guards block while writes are pending; same-route search changes are unblocked only where the dirty row stays visible; editors save against the version captured at draft creation.
 - Supplier ledger is append-only (posting ordinal = account version, server-derived signs, reversal/adjustment instead of edits) so history and running balances are never rewritten.
+- Finance access uses a provider-owned QueryClient-scoped monotonic generation: synchronous protected-query denials invalidate async actions; only a successful read started in the current generation authorizes that query, so recovery never revives old exports.

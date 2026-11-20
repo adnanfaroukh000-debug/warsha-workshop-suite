@@ -1,3 +1,9 @@
+# Current change: finance permission recovery (preview only; no hosted operations)
+- [x] Replace permanent identity blocking with monotonic provider/query generations and fresh-read recovery.
+- [x] Regression tests: same-identity/revision recovery, persistent denial, stale exports, real numeric XLSX after recovery, StrictMode and first-ready protected reads.
+- [x] Intercepted localhost real provider/router piece-report QA at 1280/390/320: same-page refusal hides values/download, one automatic recheck then Arabic explicit retry, fresh 210.01 EGP read and real numeric XLSX inspected; no off-origin traffic or hosted operations.
+- [ ] Final targeted/full locked tests and normal project commit without publishing.
+
 # Current change: Phase A costing UX (preview only; no publication, no SQL/hosted ops)
 - [x] A1 unsaved-change save/discard/continue guard for piece cost window, inline selling price and material draft; in-app navigation + tab-close blocking that yields to identity/session changes
 - [x] A2 copy detailed recipe from another same-company piece into the draft (rebased to current material versions; no selling price; deleted/unit-changed lines named and skipped)
