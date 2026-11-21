@@ -22,7 +22,8 @@ export function createResponsesCall(
   const provider = createOpenAI({
     baseURL: `${config.baseURL.replace(/\/+$/, "").replace(/\/v1$/, "")}/v1`,
     apiKey: config.apiKey,
-    headers: { "Lovable-API-Key": config.apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
+    // Direct OpenAI API: bearer auth only; no Lovable gateway headers.
+    headers: {},
     fetch: async(input,init)=>{try{const response=await runIdFetch.fetch(input,init);upstreamResponse=response.ok?response:response.clone();return response;}catch(e){upstreamError=e;throw e;}finally{resolveHeaders();}},
   });
   const reasoning = config.model !== "openai/chat-latest";
