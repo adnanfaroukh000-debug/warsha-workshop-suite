@@ -1,6 +1,11 @@
 import { externalSupabase } from "@/integrations/external/client";
 import { safeError } from "./safe-errors";
-import { COST_UNITS, EXPENSE_LABELS, type CostUnit, type CostExpenses } from "./costing";
+import {
+  COST_UNITS,
+  EXPENSE_LABELS,
+  type CostUnit,
+  type CostExpenses,
+} from "./costing";
 
 export type CostMaterial = {
   id: string;
@@ -51,7 +56,8 @@ function object(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 function integer(value: unknown, max = 10_000_000_000, min = 0): number {
-  const n = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
+  const n =
+    typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
   if (typeof n !== "number" || !Number.isSafeInteger(n) || n < min || n > max)
     throw new Error("قيمة تكلفة غير صالحة");
   return n;
@@ -61,10 +67,14 @@ function text(value: unknown): string {
   return value;
 }
 function unit(value: unknown): CostUnit {
-  if (!COST_UNITS.includes(value as CostUnit)) throw new Error("وحدة غير صالحة");
+  if (!COST_UNITS.includes(value as CostUnit))
+    throw new Error("وحدة غير صالحة");
   return value as CostUnit;
 }
-export function parseCostMaterial(value: unknown, company: string): CostMaterial {
+export function parseCostMaterial(
+  value: unknown,
+  company: string,
+): CostMaterial {
   const r = object(value);
   if (r["company_id"] !== company || typeof r["referenced"] !== "boolean")
     throw new Error("بيانات شركة غير صالحة");
@@ -77,7 +87,9 @@ export function parseCostMaterial(value: unknown, company: string): CostMaterial
     version: integer(r["version"], 2147483647, 1),
     updated_at: text(r["updated_at"]),
     referenced: r["referenced"],
-    ...(Object.hasOwn(r, "supplier_key") ? { supplier_key: supplierKey(r["supplier_key"]) } : {}),
+    ...(Object.hasOwn(r, "supplier_key")
+      ? { supplier_key: supplierKey(r["supplier_key"]) }
+      : {}),
   };
 }
 function supplierKey(v: unknown): "jotun" | null {
@@ -164,12 +176,29 @@ export async function saveCostMaterial(
   version: number,
   supplier?: "jotun" | null,
 ): Promise<CostMaterial> {
-  const args = { _company: company, _id: id, _name: name, _unit: u, _price: price, _expected_version: version };
+  const args = {
+    _company: company,
+    _id: id,
+    _name: name,
+    _unit: u,
+    _price: price,
+    _expected_version: version,
+  };
   const row = parseCostMaterial(
-    supplier === undefined ? await rpc("set_cost_material", args) : await rpc("set_cost_material_supplier", { ...args, _supplier: supplier }),
+    supplier === undefined
+      ? await rpc("set_cost_material", args)
+      : await rpc("set_cost_material_supplier", {
+          ...args,
+          _supplier: supplier,
+        }),
     company,
   );
-  if (row.id !== id || row.price_piastres !== price || row.version !== version + 1 || (supplier !== undefined && row.supplier_key !== supplier))
+  if (
+    row.id !== id ||
+    row.price_piastres !== price ||
+    row.version !== version + 1 ||
+    (supplier !== undefined && row.supplier_key !== supplier)
+  )
     throw new Error("تعذّر تأكيد الخامة المحفوظة");
   return row;
 }
@@ -185,12 +214,14 @@ export async function savePieceRecipe(
       _company: company,
       _item_key: key,
       _expected_version: version,
-      _lines: lines.map(({ material_id, material_version, quantity_micros, unit }) => ({
-        material_id,
-        material_version,
-        quantity_micros,
-        unit,
-      })),
+      _lines: lines.map(
+        ({ material_id, material_version, quantity_micros, unit }) => ({
+          material_id,
+          material_version,
+          quantity_micros,
+          unit,
+        }),
+      ),
       _expenses: expenses,
     }),
     company,
@@ -199,16 +230,34 @@ export async function savePieceRecipe(
     throw new Error("تعذّر تأكيد التكلفة المحفوظة");
   return row;
 }
-export async function deleteCostMaterial(company: string, id: string, version: number): Promise<void> {
-  const result = object(await rpc("delete_cost_material", { _company: company, _id: id, _expected_version: version }));
-  if (result["company_id"] !== company || result["id"] !== id || result["deleted"] !== true)
+export async function deleteCostMaterial(
+  company: string,
+  id: string,
+  version: number,
+): Promise<void> {
+  const result = object(
+    await rpc("delete_cost_material", {
+      _company: company,
+      _id: id,
+      _expected_version: version,
+    }),
+  );
+  if (
+    result["company_id"] !== company ||
+    result["id"] !== id ||
+    result["deleted"] !== true
+  )
     throw new Error("تعذّر تأكيد حذف الخامة؛ حدّث القائمة قبل المحاولة مجددًا");
 }
 export async function listCostPriceEvents(
   company: string,
   signal?: AbortSignal,
 ): Promise<PriceEvent[]> {
-  const data = await rpc("list_cost_price_events", { _company: company }, signal);
+  const data = await rpc(
+    "list_cost_price_events",
+    { _company: company },
+    signal,
+  );
   if (!Array.isArray(data)) throw new Error("تعذّر تحميل سجل الأسعار");
   return data.map((value) => {
     const r = object(value);

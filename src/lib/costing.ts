@@ -32,7 +32,8 @@ export type PieceCostResult = {
 };
 
 function assertWhole(n: number, label: string) {
-  if (!Number.isInteger(n) || n < 0) throw new Error(`${label} must be a non-negative integer`);
+  if (!Number.isInteger(n) || n < 0)
+    throw new Error(`${label} must be a non-negative integer`);
 }
 
 export function computePieceCost(input: PieceCostInput): PieceCostResult {
@@ -48,7 +49,10 @@ export function computePieceCost(input: PieceCostInput): PieceCostResult {
   assertWhole(input.otherOverheadPiastres, "otherOverheadPiastres");
   assertWhole(input.sellingPricePiastres, "sellingPricePiastres");
 
-  const overhead = input.packagingPiastres + input.transportPiastres + input.otherOverheadPiastres;
+  const overhead =
+    input.packagingPiastres +
+    input.transportPiastres +
+    input.otherOverheadPiastres;
   const unitCost = materials + input.laborPiastres + overhead;
   const profit = input.sellingPricePiastres - unitCost;
   return {
@@ -58,7 +62,10 @@ export function computePieceCost(input: PieceCostInput): PieceCostResult {
     unitCostPiastres: unitCost,
     sellingPricePiastres: input.sellingPricePiastres,
     expectedProfitPiastres: profit,
-    marginRatio: input.sellingPricePiastres > 0 ? profit / input.sellingPricePiastres : null,
+    marginRatio:
+      input.sellingPricePiastres > 0
+        ? profit / input.sellingPricePiastres
+        : null,
   };
 }
 
@@ -67,7 +74,11 @@ export function computePieceCost(input: PieceCostInput): PieceCostResult {
  * Taking the whole remaining stock returns the whole remaining value, so no piastre is lost.
  * Mirrors public._pool_share in the database draft.
  */
-export function poolShare(valuePiastres: number, qty: number, stock: number): number {
+export function poolShare(
+  valuePiastres: number,
+  qty: number,
+  stock: number,
+): number {
   if (stock <= 0 || qty <= 0) return 0;
   if (qty >= stock) return valuePiastres;
   return Math.round((valuePiastres * qty) / stock);
@@ -89,13 +100,23 @@ export function parseEgpToPiastres(raw: string): number | null {
 
 /** Parse a whole-unit quantity; null if not a non-negative integer. */
 export function parseWholeQty(raw: string): number | null {
-  const normalized = raw.trim().replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+  const normalized = raw
+    .trim()
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
   if (!/^\d{1,7}$/.test(normalized)) return null;
   return Number(normalized);
 }
 
 /** Cost catalog quantities: explicit units, millionths, no inferred conversions. */
-export const COST_UNITS = ["piece", "board", "linear_m", "m2", "m3", "kg", "litre"] as const;
+export const COST_UNITS = [
+  "piece",
+  "board",
+  "linear_m",
+  "m2",
+  "m3",
+  "kg",
+  "litre",
+] as const;
 export type CostUnit = (typeof COST_UNITS)[number];
 export const COST_UNIT_LABELS: Record<CostUnit, string> = {
   piece: "قطعة",
@@ -150,13 +171,16 @@ export function computeDetailedCost(
     )
       throw new Error("كمية أو سعر غير صالح");
     // Round each line half-up to a piastre, exactly like PostgreSQL numeric round.
-    total += (BigInt(line.quantity_micros) * BigInt(line.price_piastres) + 500_000n) / 1_000_000n;
+    total +=
+      (BigInt(line.quantity_micros) * BigInt(line.price_piastres) + 500_000n) /
+      1_000_000n;
   }
   for (const value of Object.values(expenses)) {
     if (!Number.isSafeInteger(value) || value < 0 || value > limit)
       throw new Error("مصروف غير صالح");
     total += BigInt(value);
   }
-  if (total > BigInt(limit)) throw new Error("إجمالي التكلفة يتجاوز الحد المسموح");
+  if (total > BigInt(limit))
+    throw new Error("إجمالي التكلفة يتجاوز الحد المسموح");
   return Number(total);
 }

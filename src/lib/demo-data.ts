@@ -53,12 +53,60 @@ export type DemoSale = {
 };
 
 export const DEMO_MATERIALS: DemoMaterial[] = [
-  { id: "m1", name: "خشب زان", unit: "متر", stock: 99, minStock: 20, avgUnitCost: 9980, stockValue: 988020 },
-  { id: "m2", name: "لوح MDF ‏18 مم", unit: "لوح", stock: 27, minStock: 5, avgUnitCost: 78000, stockValue: 2106000 },
-  { id: "m3", name: "قماش كتان", unit: "متر", stock: 63, minStock: 15, avgUnitCost: 12000, stockValue: 756000 },
-  { id: "m4", name: "دهان لاكيه", unit: "لتر", stock: 31, minStock: 10, avgUnitCost: 21000, stockValue: 651000 },
-  { id: "m5", name: "مفصلات ومسامير", unit: "علبة", stock: 17, minStock: 5, avgUnitCost: 6000, stockValue: 102000 },
-  { id: "m6", name: "ورق ذهب", unit: "دفتر", stock: 4, minStock: 10, avgUnitCost: 15000, stockValue: 60000 },
+  {
+    id: "m1",
+    name: "خشب زان",
+    unit: "متر",
+    stock: 99,
+    minStock: 20,
+    avgUnitCost: 9980,
+    stockValue: 988020,
+  },
+  {
+    id: "m2",
+    name: "لوح MDF ‏18 مم",
+    unit: "لوح",
+    stock: 27,
+    minStock: 5,
+    avgUnitCost: 78000,
+    stockValue: 2106000,
+  },
+  {
+    id: "m3",
+    name: "قماش كتان",
+    unit: "متر",
+    stock: 63,
+    minStock: 15,
+    avgUnitCost: 12000,
+    stockValue: 756000,
+  },
+  {
+    id: "m4",
+    name: "دهان لاكيه",
+    unit: "لتر",
+    stock: 31,
+    minStock: 10,
+    avgUnitCost: 21000,
+    stockValue: 651000,
+  },
+  {
+    id: "m5",
+    name: "مفصلات ومسامير",
+    unit: "علبة",
+    stock: 17,
+    minStock: 5,
+    avgUnitCost: 6000,
+    stockValue: 102000,
+  },
+  {
+    id: "m6",
+    name: "ورق ذهب",
+    unit: "دفتر",
+    stock: 4,
+    minStock: 10,
+    avgUnitCost: 15000,
+    stockValue: 60000,
+  },
 ];
 
 export const DEMO_PRODUCTS: DemoProduct[] = [
@@ -116,10 +164,42 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
 ];
 
 export const DEMO_WORK_ORDERS: DemoWorkOrder[] = [
-  { id: "w1", no: 1, product: "برواز مرآة زان مذهّب", qty: 4, status: "completed", due: "2026-10-15", totalCost: 342000 },
-  { id: "w2", no: 2, product: "كونسول مدخل MDF", qty: 3, status: "completed", due: "2026-11-04", totalCost: 534000 },
-  { id: "w3", no: 3, product: "بوف كتان مبطّن", qty: 5, status: "working", due: "2026-11-19", totalCost: 445000 },
-  { id: "w4", no: 4, product: "برواز مرآة زان مذهّب", qty: 2, status: "queued", due: "2026-11-26", totalCost: 171000 },
+  {
+    id: "w1",
+    no: 1,
+    product: "برواز مرآة زان مذهّب",
+    qty: 4,
+    status: "completed",
+    due: "2026-10-15",
+    totalCost: 342000,
+  },
+  {
+    id: "w2",
+    no: 2,
+    product: "كونسول مدخل MDF",
+    qty: 3,
+    status: "completed",
+    due: "2026-11-04",
+    totalCost: 534000,
+  },
+  {
+    id: "w3",
+    no: 3,
+    product: "بوف كتان مبطّن",
+    qty: 5,
+    status: "working",
+    due: "2026-11-19",
+    totalCost: 445000,
+  },
+  {
+    id: "w4",
+    no: 4,
+    product: "برواز مرآة زان مذهّب",
+    qty: 2,
+    status: "queued",
+    due: "2026-11-26",
+    totalCost: 171000,
+  },
 ];
 
 export const DEMO_SALES: DemoSale[] = [

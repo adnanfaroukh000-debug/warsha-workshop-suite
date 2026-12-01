@@ -14,17 +14,32 @@ export function createResponsesCall(
   instructions?: string,
   options?: { output: Output.Output; maxOutputTokens: number },
 ) {
-  const runIdFetch = createLovableAiGatewayRunIdFetch(getLovableAiGatewayRunId(request));
-  let upstreamResponse:Response|undefined;
-  let upstreamError:unknown;
-  let resolveHeaders:()=>void=()=>{};
-  const headersReady=new Promise<void>(resolve=>{resolveHeaders=resolve;});
+  const runIdFetch = createLovableAiGatewayRunIdFetch(
+    getLovableAiGatewayRunId(request),
+  );
+  let upstreamResponse: Response | undefined;
+  let upstreamError: unknown;
+  let resolveHeaders: () => void = () => {};
+  const headersReady = new Promise<void>((resolve) => {
+    resolveHeaders = resolve;
+  });
   const provider = createOpenAI({
     baseURL: `${config.baseURL.replace(/\/+$/, "").replace(/\/v1$/, "")}/v1`,
     apiKey: config.apiKey,
     // Direct OpenAI API: bearer auth only; no Lovable gateway headers.
     headers: {},
-    fetch: async(input,init)=>{try{const response=await runIdFetch.fetch(input,init);upstreamResponse=response.ok?response:response.clone();return response;}catch(e){upstreamError=e;throw e;}finally{resolveHeaders();}},
+    fetch: async (input, init) => {
+      try {
+        const response = await runIdFetch.fetch(input, init);
+        upstreamResponse = response.ok ? response : response.clone();
+        return response;
+      } catch (e) {
+        upstreamError = e;
+        throw e;
+      } finally {
+        resolveHeaders();
+      }
+    },
   });
   const reasoning = config.model !== "openai/chat-latest";
   const result = streamText({
@@ -53,10 +68,13 @@ export function createResponsesCall(
   return {
     result,
     headersReady,
-    getUpstreamResponse:()=>upstreamResponse,
-    getUpstreamError:()=>upstreamError,
-    getRunId:runIdFetch.getRunId,
+    getUpstreamResponse: () => upstreamResponse,
+    getUpstreamError: () => upstreamError,
+    getRunId: runIdFetch.getRunId,
     response: () =>
-      withLovableAiGatewayRunIdHeader(result.toUIMessageStreamResponse({ sendReasoning: true }), runIdFetch),
+      withLovableAiGatewayRunIdHeader(
+        result.toUIMessageStreamResponse({ sendReasoning: true }),
+        runIdFetch,
+      ),
   };
 }

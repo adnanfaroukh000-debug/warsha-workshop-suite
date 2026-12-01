@@ -1,5 +1,7 @@
+import { translate } from "./language";
+
 export function pageHead(title: string, description: string) {
-  const full = `${title} | ورشة`;
+  const full = `${title} | ${translate("ورشة")}`;
   return {
     meta: [
       { title: full },

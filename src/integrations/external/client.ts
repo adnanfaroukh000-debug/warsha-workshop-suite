@@ -12,7 +12,8 @@
 import { createClient } from "@supabase/supabase-js";
 
 export const EXTERNAL_SUPABASE_URL = "https://fxctkjlqezszkybwxlad.supabase.co";
-export const EXTERNAL_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_BPCijfC3i4g_8bk0pz4kgQ_mCRslXWc";
+export const EXTERNAL_SUPABASE_PUBLISHABLE_KEY =
+  "sb_publishable_BPCijfC3i4g_8bk0pz4kgQ_mCRslXWc";
 
 function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith("sb_publishable_") || value.startsWith("sb_secret_");
@@ -23,12 +24,19 @@ function isNewSupabaseApiKey(value: string): boolean {
 function createExternalFetch(supabaseKey: string): typeof fetch {
   return (input, init) => {
     const headers = new Headers(
-      typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined,
+      typeof Request !== "undefined" && input instanceof Request
+        ? input.headers
+        : undefined,
     );
     if (init?.headers) {
-      new Headers(init.headers).forEach((value, key) => headers.set(key, value));
+      new Headers(init.headers).forEach((value, key) =>
+        headers.set(key, value),
+      );
     }
-    if (isNewSupabaseApiKey(supabaseKey) && headers.get("Authorization") === `Bearer ${supabaseKey}`) {
+    if (
+      isNewSupabaseApiKey(supabaseKey) &&
+      headers.get("Authorization") === `Bearer ${supabaseKey}`
+    ) {
       headers.delete("Authorization");
     }
     headers.set("apikey", supabaseKey);
@@ -36,11 +44,15 @@ function createExternalFetch(supabaseKey: string): typeof fetch {
   };
 }
 
-export const externalSupabase = createClient(EXTERNAL_SUPABASE_URL, EXTERNAL_SUPABASE_PUBLISHABLE_KEY, {
-  global: { fetch: createExternalFetch(EXTERNAL_SUPABASE_PUBLISHABLE_KEY) },
-  auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-    storageKey: "warsha-external-auth",
+export const externalSupabase = createClient(
+  EXTERNAL_SUPABASE_URL,
+  EXTERNAL_SUPABASE_PUBLISHABLE_KEY,
+  {
+    global: { fetch: createExternalFetch(EXTERNAL_SUPABASE_PUBLISHABLE_KEY) },
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      storageKey: "warsha-external-auth",
+    },
   },
-});
+);

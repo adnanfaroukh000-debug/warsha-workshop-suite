@@ -6,12 +6,26 @@
 
 export function csvCell(value: string | number | null | undefined): string {
   let s = value === null || value === undefined ? "" : String(value);
-  if (/^[\s\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e]*[=+\-@]/.test(s) || /^[\t\r\n]/.test(s)) s = `'${s}`;
+  const firstSignificant = Array.from(s).find(
+    (ch) =>
+      ch.charCodeAt(0) > 31 && !/[\s\u007f\u200b-\u200f\u202a-\u202e]/.test(ch),
+  );
+  if (
+    (firstSignificant && "=+-@".includes(firstSignificant)) ||
+    /^[\t\r\n]/.test(s)
+  )
+    s = "'" + s;
   return `"${s.replace(/"/g, '""')}"`;
 }
 
-export function toCsv(headers: string[], rows: (string | number | null)[][]): string {
-  const lines = [headers.map(csvCell).join(","), ...rows.map((r) => r.map(csvCell).join(","))];
+export function toCsv(
+  headers: string[],
+  rows: (string | number | null)[][],
+): string {
+  const lines = [
+    headers.map(csvCell).join(","),
+    ...rows.map((r) => r.map(csvCell).join(",")),
+  ];
   // BOM so Excel opens the file as UTF-8 and Arabic renders correctly.
   return "﻿" + lines.join("\r\n");
 }

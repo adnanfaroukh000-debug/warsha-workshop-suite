@@ -12,8 +12,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * ورشة design system: midnight navy ink, warm copper/brass accents, ivory canvas.
- * Editorial business dashboard — restrained color, generous spacing, Cairo type.
+ * ورشة uses the Intersect Studio logo's burgundy, black and near-white.
+ * Keep status colors separate from the brand palette.
  */
 
 @theme inline {
@@ -71,57 +71,57 @@
 }
 
 :root {
-  --overlay: oklch(0.18 0.03 266 / 55%);
+  --brand-burgundy: #7a1c3e;
+  --brand-black: #000;
+  --brand-white: #fefefe;
+  --overlay: rgb(0 0 0 / 55%);
   --radius: 0.75rem;
-  /* ivory canvas, midnight ink */
-  --background: oklch(0.974 0.007 92);
-  --foreground: oklch(0.25 0.045 264);
-  --card: oklch(0.993 0.004 92);
-  --card-foreground: oklch(0.25 0.045 264);
-  --popover: oklch(0.993 0.004 92);
-  --popover-foreground: oklch(0.25 0.045 264);
-  /* deep midnight navy primary */
-  --primary: oklch(0.32 0.065 264);
-  --primary-foreground: oklch(0.97 0.01 92);
-  --primary-soft: oklch(0.93 0.018 264);
-  --secondary: oklch(0.945 0.01 92);
-  --secondary-foreground: oklch(0.3 0.04 264);
-  --muted: oklch(0.945 0.008 92);
-  --muted-foreground: oklch(0.51 0.025 264);
-  --accent: oklch(0.935 0.03 75);
-  --accent-foreground: oklch(0.38 0.07 60);
-  /* warm copper / brass */
-  --brass: oklch(0.58 0.11 58);
-  --brass-foreground: oklch(0.98 0.01 90);
-  --brass-soft: oklch(0.935 0.035 72);
+  --background: #f8f5f6;
+  --foreground: #21191d;
+  --card: var(--brand-white);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: var(--brand-burgundy);
+  --primary-foreground: var(--brand-white);
+  --primary-soft: #f3e5ea;
+  --secondary: #f1ecee;
+  --secondary-foreground: #352830;
+  --muted: var(--secondary);
+  --muted-foreground: #63565d;
+  --accent: var(--primary-soft);
+  --accent-foreground: #5b1630;
+  /* Preserve the shared accent utilities used by existing pages. */
+  --brass: var(--primary);
+  --brass-foreground: var(--primary-foreground);
+  --brass-soft: var(--primary-soft);
   /* restrained green for realized gains only */
   --gain: oklch(0.52 0.1 162);
   --gain-soft: oklch(0.94 0.03 162);
   --destructive: oklch(0.55 0.19 27);
   --destructive-foreground: oklch(0.985 0.01 27);
-  --border: oklch(0.902 0.012 92);
-  --input: oklch(0.878 0.014 92);
-  --ring: oklch(0.58 0.11 58);
-  --chart-1: oklch(0.38 0.07 264);
-  --chart-2: oklch(0.58 0.11 58);
-  --chart-3: oklch(0.52 0.1 162);
-  --chart-4: oklch(0.72 0.08 85);
-  --chart-5: oklch(0.6 0.06 210);
-  /* deep midnight sidebar with brass highlight */
-  --sidebar: oklch(0.185 0.04 266);
-  --sidebar-foreground: oklch(0.85 0.015 264);
-  --sidebar-muted: oklch(0.63 0.025 264);
-  --sidebar-primary: oklch(0.7 0.12 62);
-  --sidebar-primary-foreground: oklch(0.18 0.03 266);
-  --sidebar-accent: oklch(0.25 0.045 266);
-  --sidebar-accent-foreground: oklch(0.97 0.01 264);
-  --sidebar-border: oklch(0.29 0.04 266);
-  --sidebar-ring: oklch(0.7 0.12 62);
+  --border: #e4dade;
+  --input: #958791;
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --chart-2: #b45372;
+  --chart-3: var(--gain);
+  --chart-4: #937087;
+  --chart-5: #484047;
+  --sidebar: var(--brand-black);
+  --sidebar-foreground: #eee7ea;
+  --sidebar-muted: #bcb1b7;
+  --sidebar-primary: #f4bdcf;
+  --sidebar-primary-foreground: var(--brand-black);
+  --sidebar-accent: var(--primary);
+  --sidebar-accent-foreground: var(--brand-white);
+  --sidebar-border: #493741;
+  --sidebar-ring: var(--sidebar-primary);
 
-  --shadow-soft: 0 1px 2px oklch(0.25 0.045 264 / 4%), 0 4px 16px -6px oklch(0.25 0.045 264 / 8%);
-  --shadow-lift: 0 2px 4px oklch(0.25 0.045 264 / 5%), 0 16px 40px -16px oklch(0.25 0.045 264 / 18%);
-  --gradient-banner: linear-gradient(90deg, var(--brass-soft), oklch(0.965 0.02 80));
-  --gradient-hero: radial-gradient(120% 90% at 85% 0%, oklch(0.28 0.06 266) 0%, oklch(0.185 0.04 266) 55%, oklch(0.15 0.035 266) 100%);
+  --shadow-soft: 0 1px 2px rgb(27 14 20 / 4%), 0 4px 16px -6px rgb(27 14 20 / 8%);
+  --shadow-lift: 0 2px 4px rgb(27 14 20 / 5%), 0 16px 40px -16px rgb(27 14 20 / 18%);
+  --gradient-banner: linear-gradient(90deg, var(--primary-soft), var(--background));
+  --gradient-hero: radial-gradient(120% 90% at 85% 0%, #461226 0%, #130b10 55%, var(--sidebar) 100%);
 }
 
 @layer base {

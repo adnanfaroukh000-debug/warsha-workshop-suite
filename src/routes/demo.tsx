@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Calculator, FlaskConical, Search, X } from "lucide-react";
 import { BrandMark } from "@/components/app/brand";
+import { LanguageSwitch } from "@/components/app/language-switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PRICE_LIST, formatListPrice } from "@/lib/price-list";
@@ -12,11 +13,15 @@ import { pageHead } from "@/lib/seo";
 import { DEMO_SELLING_PIASTRES } from "@/lib/fictional-selling-prices";
 import { FictionalPriceNotice } from "@/components/price-list/fictional-price-notice";
 import { DemoNotifications } from "@/components/notifications/demo-notifications";
+import { translate as tr, useLanguage } from "@/lib/language";
+
 export const Route = createFileRoute("/demo")({
   head: () =>
     pageHead(
-      "ورشة — عرض التكلفة الخيالي",
-      "عرض للقراءة فقط لأسعار بيع وتكاليف تصنيع خيالية، وليس أسعار الملف أو بيانات شركة حقيقية.",
+      tr("ورشة — عرض التكلفة الخيالي"),
+      tr(
+        "عرض للقراءة فقط لأسعار بيع وتكاليف تصنيع خيالية، وليس أسعار الملف أو بيانات شركة حقيقية.",
+      ),
     ),
   component: DemoPage,
 });
@@ -52,7 +57,7 @@ function syntheticRecipe(key: number): PieceRecipe | undefined {
     lines: [
       {
         material_id: "demo-wood",
-        material_name: "خشب توضيحي",
+        material_name: tr("خشب توضيحي"),
         unit: "m2",
         material_version: 1,
         quantity_micros: 1250000,
@@ -60,7 +65,7 @@ function syntheticRecipe(key: number): PieceRecipe | undefined {
       },
       {
         material_id: "demo-finish",
-        material_name: "دهان توضيحي",
+        material_name: tr("دهان توضيحي"),
         unit: "litre",
         material_version: 1,
         quantity_micros: 500000,
@@ -75,6 +80,7 @@ function syntheticRecipe(key: number): PieceRecipe | undefined {
   };
 }
 function DemoPage() {
+  useLanguage();
   const [search, setSearch] = useState("");
   const [detail, setDetail] = useState<number | null>(null);
   const selling = (key: number) => DEMO_SELLING_PIASTRES[key - 1] ?? 0;
@@ -86,42 +92,56 @@ function DemoPage() {
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 bg-sidebar p-6 lg:block">
         <div className="flex items-center gap-3">
           <BrandMark />
-          <span className="text-2xl font-bold text-sidebar-foreground">ورشة</span>
+          <span className="text-2xl font-bold text-sidebar-foreground">
+            {tr("ورشة")}
+          </span>
         </div>
         <div className="mt-12 flex items-center gap-3 border-s-2 border-sidebar-primary py-3 ps-4 text-sm text-sidebar-accent-foreground">
           <Calculator className="h-5 w-5 text-sidebar-primary" />
-          القطع والأسعار والتكلفة
+          {tr("القطع والأسعار والتكلفة")}
         </div>
         <p className="mt-8 text-xs leading-relaxed text-sidebar-muted">
-          أداة داخلية · بيانات خيالية للقراءة فقط
+          {tr("أداة داخلية · بيانات خيالية للقراءة فقط")}
         </p>
       </aside>
       <div className="min-w-0 flex-1">
         <header className="flex items-center justify-between border-b border-border px-4 py-4 sm:px-8">
-          <span className="font-bold">ورشة — عرض توضيحي</span>
-          <DemoNotifications />
+          <span className="font-bold">{tr("ورشة — عرض توضيحي")}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <LanguageSwitch />
+            <DemoNotifications />
+          </div>
           <Button asChild variant="outline" size="sm">
-            <Link to="/auth">تسجيل الدخول</Link>
+            <Link to="/auth">{tr("تسجيل الدخول")}</Link>
           </Button>
         </header>
-        <div role="status" className="banner-warm flex items-start gap-2 px-4 py-3 text-xs sm:px-8">
+        <div
+          role="status"
+          className="banner-warm flex items-start gap-2 px-4 py-3 text-xs sm:px-8"
+        >
           <FlaskConical className="h-4 w-4 shrink-0" />
-          كل الأسعار والتكاليف هنا خيالية، وليست أسعار الملف الأصلي أو سجلات شركة.
+          {tr(
+            "كل الأسعار والتكاليف هنا خيالية، وليست أسعار الملف الأصلي أو سجلات شركة.",
+          )}
         </div>
         <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
-          <h1 className="text-2xl font-bold">القطع والأسعار والتكلفة</h1>
-          <div className="mt-4"><FictionalPriceNotice /></div>
+          <h1 className="text-2xl font-bold">
+            {tr("القطع والأسعار والتكلفة")}
+          </h1>
+          <div className="mt-4">
+            <FictionalPriceNotice />
+          </div>
           <p className="mt-2 text-sm text-muted-foreground">
-            سعر البيع وتكلفة التصنيع — لكل قطعة، بشكل مستقل.
+            {tr("سعر البيع وتكلفة التصنيع — لكل قطعة، بشكل مستقل.")}
           </p>
           <div className="my-7 grid grid-cols-3 gap-3 border-y border-border py-5">
             {[
-              ["حُسبت تكلفتها", 18],
-              ["لم تُحسب بعد", 8],
-              ["تغيّرات الخامات", 0],
+              [tr("حُسبت تكلفتها"), 18],
+              [tr("لم تُحسب بعد"), 8],
+              [tr("تغيّرات الخامات"), 0],
             ].map(([label, value]) => (
               <div key={label}>
-                <p className="text-xs text-muted-foreground">{label}</p>
+                <p className="text-xs text-muted-foreground">{tr(label)}</p>
                 <p className="mt-2 text-2xl font-bold">{value}</p>
               </div>
             ))}
@@ -130,14 +150,19 @@ function DemoPage() {
             <Search className="absolute start-3 top-3 h-4 w-4 text-muted-foreground" />
             <Input
               className="ps-9 pe-10"
-              aria-label="بحث باسم المنتج"
-              placeholder="بحث باسم المنتج"
+              aria-label={tr("بحث باسم المنتج")}
+              placeholder={tr("بحث باسم المنتج")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
             {search && (
-              <Button variant="ghost" size="icon" aria-label="مسح البحث"
-                className="absolute end-0 top-0" onClick={() => setSearch("")}>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={tr("مسح البحث")}
+                className="absolute end-0 top-0"
+                onClick={() => setSearch("")}
+              >
                 <X className="h-4 w-4" />
               </Button>
             )}
@@ -152,12 +177,19 @@ function DemoPage() {
               </colgroup>
               <thead className="bg-muted text-xs text-muted-foreground">
                 <tr>
-                  {["#", "القطعة", "سعر البيع شامل الربح", "تكلفة القطعة بدون الربح"].map((l) => (
+                  {[
+                    "#",
+                    tr("القطعة"),
+                    tr("سعر البيع شامل الربح"),
+                    tr("تكلفة القطعة بدون الربح"),
+                  ].map((l) => (
                     <th key={l} className="p-2 text-start sm:p-3">
                       {l}
                       {l === "سعر البيع شامل الربح" && (
                         <span className="mt-2 block text-xs font-semibold text-brass">
-                          DEMO · أرقام خيالية للمعاينة، ليست قائمة أسعارك
+                          {tr(
+                            "DEMO · أرقام خيالية للمعاينة، ليست قائمة أسعارك",
+                          )}
                         </span>
                       )}
                     </th>
@@ -167,8 +199,13 @@ function DemoPage() {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.key} className="border-t border-border">
-                    <td className="p-1.5 text-muted-foreground sm:p-3">{r.key}</td>
-                    <th scope="row" className="p-1.5 text-start font-medium sm:p-3">
+                    <td className="p-1.5 text-muted-foreground sm:p-3">
+                      {r.key}
+                    </td>
+                    <th
+                      scope="row"
+                      className="p-1.5 text-start font-medium sm:p-3"
+                    >
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
                         <img
                           alt={r.name}
@@ -189,11 +226,16 @@ function DemoPage() {
                     </td>
                     <td className="p-1.5 sm:p-3">
                       {syntheticRecipe(r.key) ? (
-                        <bdi dir="ltr" className="block font-semibold text-primary">
+                        <bdi
+                          dir="ltr"
+                          className="block font-semibold text-primary"
+                        >
                           {formatListPrice(36688)}
                         </bdi>
                       ) : (
-                        <span className="text-muted-foreground">لم تُحسب بعد</span>
+                        <span className="text-muted-foreground">
+                          {tr("لم تُحسب بعد")}
+                        </span>
                       )}
                       <Button
                         className="mt-2 max-w-full px-1 text-xs sm:px-3"
@@ -201,7 +243,7 @@ function DemoPage() {
                         size="sm"
                         onClick={() => setDetail(r.key)}
                       >
-                        التفاصيل
+                        {tr("التفاصيل")}
                       </Button>
                     </td>
                   </tr>
@@ -211,14 +253,16 @@ function DemoPage() {
           </div>
           {rows.length === 0 && (
             <p role="status" className="py-6 text-center text-muted-foreground">
-              لا توجد منتجات مطابقة للبحث
+              {tr("لا توجد منتجات مطابقة للبحث")}
             </p>
           )}
           <p className="mt-5 text-xs text-muted-foreground">
-            التعديل والحفظ يتطلبان تسجيل الدخول وعضوية المالك أو المحاسب.
+            {tr(
+              "التعديل والحفظ يتطلبان تسجيل الدخول وعضوية المالك أو المحاسب.",
+            )}
           </p>
           <Button asChild variant="ghost" className="mt-4">
-            <Link to="/">الرئيسية</Link>
+            <Link to="/">{tr("الرئيسية")}</Link>
           </Button>
         </main>
       </div>

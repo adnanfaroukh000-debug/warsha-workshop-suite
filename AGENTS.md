@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
+- For each new feature, finish its local repair cycle before starting another feature. Exercise the feature in the isolated preview, run the application and browser regression suites, type-check and build. Fix failures, rerun the affected checks and record the verified outcome in the development PDF.
 - UI is Arabic RTL (`<html dir="rtl">`); use logical Tailwind utilities (`ms-`, `pe-`, `start-`, `end-`, `text-start`) instead of left/right.
 - Money is integer piastres end-to-end; cost math lives in `src/lib/costing.ts` (unit-tested) and must mirror the database functions.
 - Pages wrap their content in `AppShell` (`src/components/app/app-shell.tsx`) rather than a root layout, so auth pages can render without the sidebar.

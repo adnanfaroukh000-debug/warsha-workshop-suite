@@ -1,6 +1,14 @@
 /** Row shapes returned by the external backend (RLS-filtered per the caller's role). */
 
-export type AppRole = "owner" | "accountant" | "warehouse" | "factory";
+export type AppRole =
+  | "owner"
+  | "admin"
+  | "manager"
+  | "accountant"
+  | "auditor"
+  | "viewer"
+  | "warehouse"
+  | "factory";
 export type WorkOrderStatus = "queued" | "working" | "completed";
 export type MovementKind =
   | "material_receive"
@@ -159,6 +167,7 @@ export type Invitation = {
   status: "pending" | "accepted" | "revoked";
   invited_by: string;
   created_at: string;
+  role_change_user_id?: string | null;
 };
 
 export type AuditLog = {
@@ -174,17 +183,27 @@ export type AuditLog = {
 };
 
 export const ROLE_LABELS: Record<AppRole, string> = {
+  admin: "أدمن",
   owner: "المالك",
+  manager: "مدير",
   accountant: "محاسب",
+  auditor: "مراجع",
+  viewer: "مشاهد",
   warehouse: "أمين مخزن",
   factory: "عامل مصنع",
 };
 
 export const ROLE_DESCRIPTIONS: Record<AppRole, string> = {
   owner: "كل الصلاحيات: المالية والمخزون والإنتاج والفريق والتدقيق",
+  admin: "عرض أعضاء الفريق وأدوارهم",
+  manager: "متابعة المشاريع للقراءة فقط",
   accountant: "المالية والتكاليف والتوريد والمبيعات والتقارير",
-  warehouse: "الكميات وتعريف الخامات والصرف وحركات المخزون — بلا أي بيانات مالية",
-  factory: "حساب العامل وحالة نشاطه فقط حاليًا — بلا أسعار أو تكاليف أو إدارة فريق",
+  auditor: "قراءة سجل التدقيق دون التفاصيل المالية",
+  viewer: "عرض نظرة عامة غير مالية",
+  warehouse:
+    "الكميات وتعريف الخامات والصرف وحركات المخزون — بلا أي بيانات مالية",
+  factory:
+    "حساب العامل وحالة نشاطه فقط حاليًا — بلا أسعار أو تكاليف أو إدارة فريق",
 };
 
 export const MOVEMENT_LABELS: Record<MovementKind, string> = {

@@ -6,7 +6,8 @@ describe("new password UX policy", () => {
     expect(newPasswordError("x".repeat(11), "x".repeat(11))).not.toBeNull();
     expect(newPasswordError("x".repeat(12), "x".repeat(12))).toBeNull();
   });
-  it("rejects a short confirmation", () => expect(newPasswordError("x".repeat(12), "x".repeat(11))).not.toBeNull());
+  it("rejects a short confirmation", () =>
+    expect(newPasswordError("x".repeat(12), "x".repeat(11))).not.toBeNull());
   it("rejects differing confirmations and does not trim passwords", () => {
     expect(newPasswordError("x".repeat(12), "y".repeat(12))).not.toBeNull();
     expect(newPasswordError(" xxxxxxxxxxx", "xxxxxxxxxxx ")).not.toBeNull();
