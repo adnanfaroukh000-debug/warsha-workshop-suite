@@ -357,6 +357,10 @@ test("isolated Warsha browser journeys", { timeout: 600000 }, async (tests) => {
           page.on("response", (r) => {
             if (r.status() >= 500) failed.push(r.url());
           });
+          await go("/");
+          const brand = language === "en" ? "Maktabi" : "مكتبي";
+          await page.locator("header").getByText(brand, { exact: true }).waitFor();
+          await page.waitForFunction((name) => document.title.endsWith(" | " + name), brand);
           for (const route of routes) {
             await go("/" + route + "?demoRole=owner");
             await page.locator("main h1").waitFor();

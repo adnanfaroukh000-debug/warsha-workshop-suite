@@ -74,7 +74,7 @@ export async function checkHealth({
 
   const alert = await sendAlert(
     webhook,
-    "Warsha health check failed twice. Open the Warsha monitoring workflow for the run status.",
+    "Maktabi health check failed twice. Open the Maktabi monitoring workflow for the run status.",
   );
   return { state: "unhealthy", alert };
 }
@@ -176,7 +176,7 @@ export async function checkOperationErrors(
   } catch {
     const alert = await sendAlert(
       webhook,
-      "Warsha could not read aggregate operation metrics.",
+      "Maktabi could not read aggregate operation metrics.",
       request,
     );
     return { state: "unavailable", alert };
@@ -184,7 +184,7 @@ export async function checkOperationErrors(
   if (!incidents.length) return { state: "healthy" };
   const alert = await sendAlert(
     webhook,
-    "Warsha operations over 15 minutes. " + incidents.join(" "),
+    "Maktabi operations over 15 minutes. " + incidents.join(" "),
     request,
   );
   return { state: "unhealthy", alert };
@@ -207,7 +207,7 @@ if (
         const target = endpoint(webhookUrl, { local, label: "Alert webhook" });
         const status = await sendAlert(
           target,
-          "Warsha monitoring delivery test.",
+          "Maktabi monitoring delivery test.",
         );
         console.log("Test alert delivery: " + status);
         if (status !== "sent") process.exitCode = 1;

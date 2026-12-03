@@ -49,7 +49,7 @@ import { translate as tr, useLanguage } from "@/lib/language";
 export const Route = createFileRoute("/_authenticated/inventory")({
   head: () =>
     pageHead(
-      tr("المخزون — رابط محفوظ في ورشة"),
+      tr("المخزون — رابط محفوظ في مكتبي"),
       tr("رابط المخزون السابق ينتقل إلى قائمة القطع والتكلفة الداخلية."),
     ),
   beforeLoad: () => {

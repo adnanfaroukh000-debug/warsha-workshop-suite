@@ -23,7 +23,7 @@ export const Route = createFileRoute("/auth")({
   head: () =>
     pageHead(
       tr("تسجيل الدخول"),
-      tr("ادخل إلى ورشتك أو فعّل حسابك باستخدام دعوة."),
+      tr("ادخل إلى مكتبي أو فعّل حسابك باستخدام دعوة."),
     ),
   component: AuthPage,
 });
@@ -79,7 +79,7 @@ function AuthPage() {
           password,
         });
         if (error) throw error;
-        toast.success(tr("أهلاً بك في ورشة"));
+        toast.success(tr("أهلاً بك في مكتبي"));
       } else if (mode === "signup") {
         const { error } = await externalSupabase.auth.signUp({
           email: email.trim(),
@@ -166,7 +166,7 @@ function AuthPage() {
             <BrandMarkLight className="h-12 w-12" />
           </Link>
           <h1 className="mt-4 text-2xl font-extrabold tracking-tight">
-            {tr("ورشة")}
+            {tr("مكتبي")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {tr("كل قطعة، حسابها واضح")}

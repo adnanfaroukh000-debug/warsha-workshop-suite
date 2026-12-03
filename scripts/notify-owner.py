@@ -1,4 +1,4 @@
-"""Send a Warsha monitoring alert to the workshop owner's mailbox."""
+"""Send a Maktabi monitoring alert to the workshop owner's mailbox."""
 from email.message import EmailMessage
 import os
 import smtplib
@@ -10,20 +10,20 @@ OWNER = "adnan.faroukh000@gmail.com"
 
 def notification(sender, event, total=1):
     subjects = {
-        "test": "اختبار تنبيهات ورشة",
-        "incident": "ورشة — تنبيه تشغيل",
-        "alert": "ورشة — تنبيهات جديدة للمالك",
+        "test": "اختبار تنبيهات مكتبي",
+        "incident": "مكتبي — تنبيه تشغيل",
+        "alert": "مكتبي — تنبيهات جديدة للمالك",
     }
     msg = EmailMessage()
     msg["From"] = sender
     msg["To"] = OWNER
     msg["Subject"] = subjects[event]
     msg.set_content(
-        "هذه رسالة اختبار لوصول تنبيهات ورشة إلى المالك."
+        "هذه رسالة اختبار لوصول تنبيهات مكتبي إلى المالك."
         if event == "test" else
         f"عدد التنبيهات الجديدة في صندوق المالك: {total}. افتح تنبيهات المالك في المعاينة المشتركة للاطلاع عليها."
         if event == "alert" else
-        "رصدت مراقبة ورشة عطلاً أو بطئًا أو تعذّر إكمال الفحص. راجع سجل المراقبة لمعرفة العملية والوقت."
+        "رصدت مراقبة مكتبي عطلاً أو بطئًا أو تعذّر إكمال الفحص. راجع سجل المراقبة لمعرفة العملية والوقت."
     )
     return msg
 

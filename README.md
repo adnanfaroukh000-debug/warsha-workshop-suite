@@ -1,4 +1,4 @@
-# ورشة (Warsha)
+# مكتبي (Maktabi)
 
 Arabic RTL internal company costing tool: the original 26 pieces show editable selling price including profit and detailed calculated manufacturing cost excluding profit. No storefront, checkout, customer orders, or profit/margin KPI. Legacy inventory/production/sales records are preserved; their old routes redirect to costing.
 

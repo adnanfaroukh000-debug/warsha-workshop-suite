@@ -4,6 +4,6 @@ import { translate as tr } from "@/lib/language";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/_authenticated/customers")({
-  head: () => pageHead(tr("العملاء"), tr("ورشة")),
+  head: () => pageHead(tr("العملاء"), tr("مكتبي")),
   component: () => <SectionPage path="/customers" />,
 });

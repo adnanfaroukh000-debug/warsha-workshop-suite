@@ -58,7 +58,7 @@ export function Brand() {
       <BrandMark />
       <div className="leading-tight">
         <div className="text-xl font-extrabold tracking-tight text-sidebar-accent-foreground">
-          {tr("ورشة")}
+          {tr("مكتبي")}
         </div>
         <div className="text-[11px] font-medium text-sidebar-muted">
           {tr("كل قطعة، حسابها واضح")}

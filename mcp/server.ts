@@ -24,7 +24,7 @@ const server = new McpServer(
   { name: "warsha-preview", version: "1.0.0" },
   {
     instructions:
-      "Read-only Warsha preview. All business records are synthetic starting data; each browser tab keeps its own edits. Monetary fields ending in _piastres are integer Egyptian piastres. A null amount means unknown.",
+      "Read-only Maktabi preview. All business records are synthetic starting data; each browser tab keeps its own edits. Monetary fields ending in _piastres are integer Egyptian piastres. A null amount means unknown.",
   },
 );
 
@@ -68,16 +68,16 @@ async function readPreview(
     ...filters,
     _company: previewCompanyId,
   });
-  if (error) throw new Error("تعذّرت قراءة بيانات ورشة التجريبية.");
+  if (error) throw new Error("تعذّرت قراءة بيانات مكتبي التجريبية.");
   return data;
 }
 
 server.registerTool(
   "warsha_preview_status",
   {
-    title: "حالة معاينة ورشة",
+    title: "حالة معاينة مكتبي",
     description:
-      "Check the fixed loopback URL for the isolated Warsha preview. Does not contact a deployed site.",
+      "Check the fixed loopback URL for the isolated Maktabi preview. Does not contact a deployed site.",
     inputSchema: z.strictObject({}),
     annotations,
   },
@@ -183,7 +183,7 @@ server.registerTool(
 server.registerTool(
   "warsha_search_pieces",
   {
-    title: "بحث في قطع وأسعار ورشة",
+    title: "بحث في قطع وأسعار مكتبي",
     description:
       "Search the synthetic catalog by piece name. Returns sample sale price, its basis (saved override, fictional default, or missing), known cost, and cost source separately.",
     inputSchema: z.strictObject({

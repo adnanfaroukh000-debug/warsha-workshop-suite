@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_authenticated/overview")({
     pageHead(
       tr("نظرة عامة"),
       tr(
-        "القطع المحسوبة والتكاليف المفقودة وتغيّرات الخامات في أداة ورشة الداخلية.",
+        "القطع المحسوبة والتكاليف المفقودة وتغيّرات الخامات في أداة مكتبي الداخلية.",
       ),
     ),
   component: Overview,

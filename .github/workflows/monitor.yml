@@ -1,4 +1,4 @@
-name: Warsha availability monitor
+name: Maktabi availability monitor
 
 on:
   schedule:
@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Check Warsha availability
+      - name: Check Maktabi availability
         env:
           WARSHA_MONITOR_URL: ${{ vars.WARSHA_MONITOR_URL }}
           WARSHA_ALERT_WEBHOOK: ${{ secrets.WARSHA_ALERT_WEBHOOK }}

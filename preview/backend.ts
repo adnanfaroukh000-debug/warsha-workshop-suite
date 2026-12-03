@@ -107,7 +107,7 @@ export function confirmPreviewEmail(email: string) {
 }
 const company = {
   company_id: companyId,
-  company_name: "ورشة التجريبية",
+  company_name: "مكتبي التجريبي",
   is_demo: false,
   role,
   effective_role: role,

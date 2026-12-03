@@ -41,7 +41,7 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 $form = [Windows.Forms.Form]::new()
-$form.Text = 'ورشة | إعداد بريد المالك'
+$form.Text = 'مكتبي | إعداد بريد المالك'
 $form.ClientSize = [Drawing.Size]::new(550,385)
 $form.Font = [Drawing.Font]::new('Segoe UI',11)
 $form.StartPosition = 'CenterScreen'
@@ -56,7 +56,7 @@ function Add-Row([string]$Type,[string]$Text,[int]$Top,[int]$Height) {
     return $control
 }
 $recipient = Add-Row Label 'بريد المالك المستلم: adnan.faroukh000@gmail.com' 14 31
-$senderLabel = Add-Row Label 'حساب Gmail الذي سيرسل تنبيهات ورشة' 55 29
+$senderLabel = Add-Row Label 'حساب Gmail الذي سيرسل تنبيهات مكتبي' 55 29
 $sender = Add-Row TextBox 'adnan.faroukh000@gmail.com' 84 34
 $sender.RightToLeft = 'No'
 $passwordLabel = Add-Row Label 'كلمة مرور التطبيقات الخاصة بحساب المُرسل' 128 29
@@ -94,7 +94,7 @@ $submit.Add_Click({
         $password.Clear()
         $password.Enabled = $false
         $sender.Enabled = $false
-        $status.Text = 'قبل Gmail رسالة «اختبار تنبيهات ورشة» وتفعّل إرسال التنبيهات. راجع صندوق بريد المالك ومجلد الرسائل غير المرغوب فيها.'
+        $status.Text = 'قبل Gmail رسالة «اختبار تنبيهات مكتبي» وتفعّل إرسال التنبيهات. راجع صندوق بريد المالك ومجلد الرسائل غير المرغوب فيها.'
     } catch {
         if ($accepted) { $status.Text = 'قبل Gmail رسالة الاختبار، لكن تعذّر حفظ الإعداد محليًا.' }
         else {

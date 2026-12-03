@@ -8,7 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { notifyPreviewOwner } from "@/lib/owner-alert";
@@ -91,19 +91,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
-        { title: tr("ورشة — كل قطعة، حسابها واضح") },
+        { title: tr("مكتبي — كل قطعة، حسابها واضح") },
         {
           name: "description",
           content: tr(
-            "ورشة: أداة داخلية لحساب تكلفة القطع من الخامات والمصنعية والمصاريف وحفظ سعر البيع بشكل مستقل.",
+            "مكتبي: أداة داخلية لحساب تكلفة القطع من الخامات والمصنعية والمصاريف وحفظ سعر البيع بشكل مستقل.",
           ),
         },
         { name: "robots", content: "noindex, nofollow" },
-        { property: "og:title", content: tr("ورشة — كل قطعة، حسابها واضح") },
+        { property: "og:title", content: tr("مكتبي — كل قطعة، حسابها واضح") },
         {
           property: "og:description",
           content: tr(
-            "ورشة: أداة داخلية لحساب تكلفة القطع من الخامات والمصنعية والمصاريف وحفظ سعر البيع بشكل مستقل.",
+            "مكتبي: أداة داخلية لحساب تكلفة القطع من الخامات والمصنعية والمصاريف وحفظ سعر البيع بشكل مستقل.",
           ),
         },
         { property: "og:type", content: "website" },
@@ -155,7 +155,14 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const language = useLanguage();
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+  const previousLanguage = useRef(language);
   useEffect(restoreLanguage, []);
+  useEffect(() => {
+    if (language === previousLanguage.current) return;
+    previousLanguage.current = language;
+    void router.invalidate();
+  }, [language, router]);
   useEffect(() => {
     if (import.meta.env.MODE !== "warsha-isolated") return;
     const notify = () => notifyPreviewOwner("runtime");

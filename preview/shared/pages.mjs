@@ -44,7 +44,8 @@ export function documentPage(title, body, en = false) {
     (en ? "ltr" : "rtl") +
     '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' +
     esc(title) +
-    " | Warsha</title><style>" +
+    (en ? " | Maktabi" : " | مكتبي") +
+    "</title><style>" +
     style +
     "</style><body>" +
     body +
@@ -56,7 +57,7 @@ export function login(en = false, msg = "") {
   return documentPage(
     t("الدخول للتجربة المشتركة", "Shared workshop sign-in"),
     "<header><strong>" +
-      t("ورشة · المعاينة المشتركة", "Warsha · Shared preview") +
+      t("مكتبي · المعاينة المشتركة", "Maktabi · Shared preview") +
       "</strong></header><main><article><h1>" +
       t("تسجيل الدخول", "Sign in") +
       "</h1><p>" +
@@ -612,7 +613,7 @@ export function screen(
   return documentPage(
     title,
     "<header><strong>" +
-      t("ورشة · المعاينة المشتركة", "Warsha · Shared preview") +
+      t("مكتبي · المعاينة المشتركة", "Maktabi · Shared preview") +
       "</strong><span>" +
       esc(
         {

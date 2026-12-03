@@ -291,7 +291,7 @@ export function AppShell({
               <Menu className="h-5 w-5" />
             </Button>
             <span className="text-base font-bold lg:hidden">
-              {current?.company_name ?? "ورشة"}
+              {current?.company_name ?? tr("مكتبي")}
             </span>
             <span className="ms-auto inline-flex items-center gap-2">
               <LanguageSwitch />

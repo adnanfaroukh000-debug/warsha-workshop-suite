@@ -18,7 +18,7 @@ import { translate as tr, useLanguage } from "@/lib/language";
 export const Route = createFileRoute("/demo")({
   head: () =>
     pageHead(
-      tr("ورشة — عرض التكلفة الخيالي"),
+      tr("مكتبي — عرض التكلفة الخيالي"),
       tr(
         "عرض للقراءة فقط لأسعار بيع وتكاليف تصنيع خيالية، وليس أسعار الملف أو بيانات شركة حقيقية.",
       ),
@@ -93,7 +93,7 @@ function DemoPage() {
         <div className="flex items-center gap-3">
           <BrandMark />
           <span className="text-2xl font-bold text-sidebar-foreground">
-            {tr("ورشة")}
+            {tr("مكتبي")}
           </span>
         </div>
         <div className="mt-12 flex items-center gap-3 border-s-2 border-sidebar-primary py-3 ps-4 text-sm text-sidebar-accent-foreground">
@@ -106,7 +106,7 @@ function DemoPage() {
       </aside>
       <div className="min-w-0 flex-1">
         <header className="flex items-center justify-between border-b border-border px-4 py-4 sm:px-8">
-          <span className="font-bold">{tr("ورشة — عرض توضيحي")}</span>
+          <span className="font-bold">{tr("مكتبي — عرض توضيحي")}</span>
           <div className="flex flex-wrap items-center gap-2">
             <LanguageSwitch />
             <DemoNotifications />

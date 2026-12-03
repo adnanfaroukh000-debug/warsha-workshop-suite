@@ -5,12 +5,12 @@ import { LanguageSwitch } from "@/components/app/language-switch";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/lib/session";
 import { pageHead } from "@/lib/seo";
-import { translate as tr, useLanguage } from "@/lib/language";
+import { translate as tr, translateIn, useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/")({
   head: () =>
     pageHead(
-      tr("ورشة — التسعير والتكلفة الداخلية"),
+      tr("مكتبي — التسعير والتكلفة الداخلية"),
       tr(
         "أداة داخلية للشركة لحساب تكلفة تصنيع القطعة من الخامات والمصنعية والمصاريف، وحفظ سعر البيع بشكل مستقل.",
       ),
@@ -18,20 +18,21 @@ export const Route = createFileRoute("/")({
   component: Landing,
 });
 function Landing() {
-  useLanguage();
+  const language = useLanguage();
+  const tr = (text: string) => translateIn(language, text);
   const { status } = useSession();
   return (
     <div className="min-h-screen bg-background">
       <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-7">
         <div className="flex items-center gap-3">
           <BrandMark />
-          <span className="text-2xl font-bold">{tr("ورشة")}</span>
+          <span className="text-2xl font-bold">{tr("مكتبي")}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <LanguageSwitch />
           <Button asChild variant="outline">
             <Link to={status === "ready" ? "/overview" : "/auth"}>
-              {status === "ready" ? tr("الدخول إلى ورشتك") : tr("تسجيل الدخول")}
+              {status === "ready" ? tr("الدخول إلى مكتبي") : tr("تسجيل الدخول")}
             </Link>
           </Button>
         </div>
@@ -39,7 +40,7 @@ function Landing() {
       <main className="mx-auto max-w-5xl px-5 py-14">
         <Calculator className="mb-8 h-10 w-10 text-brass" />
         <h1 className="max-w-2xl text-4xl font-bold leading-snug">
-          {tr("ورشة — التسعير والتكلفة")}
+          {tr("مكتبي — التسعير والتكلفة")}
         </h1>
         <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
           {tr(
@@ -82,7 +83,7 @@ function Landing() {
         </div>
       </main>
       <footer className="border-t border-border px-5 py-5 text-center text-xs text-muted-foreground">
-        {tr("ورشة · استخدام داخلي للشركة · جنيه مصري")}
+        {tr("مكتبي · استخدام داخلي للشركة · جنيه مصري")}
       </footer>
     </div>
   );

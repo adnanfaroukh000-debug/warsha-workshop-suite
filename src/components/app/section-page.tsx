@@ -36,7 +36,7 @@ export function SectionPage({ path }: { path: SectionPath }) {
   const section = navForRole(effectiveRole).find((item) => item.to === path);
   if (status !== "ready" || !section)
     return (
-      <AppShell title={tr("ورشة")}>
+      <AppShell title={tr("مكتبي")}>
         <p role="status">
           {tr("القائمة تعرض الأقسام المتاحة لصلاحيات حسابك.")}
         </p>

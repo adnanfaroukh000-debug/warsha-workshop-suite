@@ -63,7 +63,7 @@ test("repeated outages send one alert with no response content or URL", async ()
     assert.deepEqual(result, { state: "unhealthy", alert: "sent" });
     assert.equal(reads, 2);
     assert.equal(alerts.length, 1);
-    assert.match(alerts[0].text, /^Warsha health check failed twice/);
+    assert.match(alerts[0].text, /^Maktabi health check failed twice/);
     assert.doesNotMatch(JSON.stringify(alerts), /private|https?:/i);
   });
 });
@@ -126,7 +126,7 @@ test("operation alerts contain only bounded aggregate errors", async () => {
     900000,
   );
   assert.deepEqual(alerts, [
-    "Warsha operations over 15 minutes. Price save: 9 requests, 3 HTTP 5xx, 0 at or above 2000 ms, 8 timed, max 80 ms.",
+    "Maktabi operations over 15 minutes. Price save: 9 requests, 3 HTTP 5xx, 0 at or above 2000 ms, 8 timed, max 80 ms.",
   ]);
   assert.deepEqual(
     await checkOperationErrors({ ...settings, threshold: 4 }, fakeRequest),
@@ -231,7 +231,7 @@ test("manual delivery test sends only its fixed message to the configured local 
       },
     );
     assert.match(stdout, /Test alert delivery: sent/);
-    assert.deepEqual(messages, [{ text: "Warsha monitoring delivery test." }]);
+    assert.deepEqual(messages, [{ text: "Maktabi monitoring delivery test." }]);
   } finally {
     receiver.close();
     await once(receiver, "close");

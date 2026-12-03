@@ -345,7 +345,7 @@ export function openWorkshop(filename) {
           break;
         }
         case "alertTest":
-          alert("تنبيه اختبار من مراقبة ورشة.");
+          alert("تنبيه اختبار من مراقبة مكتبي.");
           break;
       }
       for (const field of ["sales", "actual", "paid"]) {

@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function FullScreenLoader({
-  label = tr("جارٍ تحميل ورشتك…"),
+  label = tr("جارٍ تحميل مكتبي…"),
 }: {
   label?: string;
 }) {
@@ -57,7 +57,7 @@ function CenteredCard({ children }: { children: React.ReactNode }) {
         <div className="mb-8 flex flex-col items-center text-center">
           <BrandMarkLight className="h-12 w-12" />
           <h1 className="mt-4 text-2xl font-extrabold tracking-tight">
-            {tr("ورشة")}
+            {tr("مكتبي")}
           </h1>
         </div>
         <div className="surface p-6 text-center sm:p-8">{children}</div>

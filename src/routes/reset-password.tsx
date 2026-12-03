@@ -22,7 +22,7 @@ export const Route = createFileRoute("/reset-password")({
   head: () =>
     pageHead(
       tr("تعيين كلمة مرور جديدة"),
-      tr("عيّن كلمة مرور جديدة لحسابك في ورشة."),
+      tr("عيّن كلمة مرور جديدة لحسابك في مكتبي."),
     ),
   component: ResetPassword,
 });

@@ -44,10 +44,14 @@ export function useLanguage() {
 }
 
 export function translate<T>(value: T, ...values: unknown[]): T {
+  return translateIn(currentLanguage(), value, ...values);
+}
+
+export function translateIn<T>(language: Language, value: T, ...values: unknown[]): T {
   if (typeof value !== "string") return value;
   const key = value.trim().replace(/\s+/g, " ");
   const rendered =
-    currentLanguage() === "en" && Object.hasOwn(ENGLISH, key)
+    language === "en" && Object.hasOwn(ENGLISH, key)
       ? value.replace(value.trim(), ENGLISH[key]!)
       : value;
   return (

@@ -1,4 +1,4 @@
-/** Contextual English labels for Warsha. Arabic source text is the fallback. */
+/** Contextual English labels for Maktabi. Arabic source text is the fallback. */
 export const ENGLISH: Readonly<Record<string, string>> = {
   "لتسجيل سند جديد، اختر تاريخ اليوم.":
     "Select today’s date to record a cash transaction.",
@@ -430,18 +430,18 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "عدت إلى صلاحيات المالك الكاملة": "Owner permissions restored",
   "تعذّر إنهاء التجربة": "Could not end role preview",
   "وضع تجربة الصلاحيات — ترى التطبيق الآن بدور «":
-    "Role preview: you’re viewing Warsha as “",
+    "Role preview: you’re viewing Maktabi as “",
   "إنهاء التجربة": "Exit role preview",
   القائمة: "Menu",
   "فتح القائمة": "Open menu",
-  ورشة: "Warsha",
+  مكتبي: "Maktabi",
   "شركة تجريبية": "Demo company",
   "لا يزال الخادم يرفض عرض بيانات مالية لهذا الحساب بعد إعادة التحقق؛ أُخفيت القيم والتصدير.":
     "The server is still denying access to financial data. Amounts and exports are hidden.",
   "إعادة التحقق": "Recheck access",
   "تسجيل الخروج ثم الدخول": "Sign out and sign back in",
   "تعذّر التحقق من العضوية الآن؛ سنعيد المحاولة أثناء فتح الموقع. بياناتك غير المحفوظة باقية، وحالة الاتصال غير مؤكدة.":
-    "We couldn’t verify your membership. We’ll retry while Warsha is open. Your unsaved work is still here.",
+    "We couldn’t verify your membership. We’ll retry while Maktabi is open. Your unsaved work is still here.",
   "كل قطعة، حسابها واضح": "Know the cost of every piece",
   "تفاصيل تكلفة القطع": "Piece costing details",
   "ج.م": "EGP",
@@ -633,7 +633,7 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "استيراد PDF بالذكاء الاصطناعي": "AI PDF Import",
   "مراجعة أسعار وتكلفة PDF": "Review PDF prices and costs",
   "يُرسل محتوى الملف إلى Lovable AI لاستخراجه؛ التطبيق لا يخزّن PDF الأصلي. لا تتغير بيانات الشركة إلا بعد تأكيدك. التكلفة المستوردة مستقلة عن تفاصيل التصنيع.":
-    "The PDF is sent to OpenAI to extract its rows. Warsha does not keep the original file. Company data changes only after you confirm. Imported costs stay separate from manufacturing details.",
+    "The PDF is sent to OpenAI to extract its rows. Maktabi does not keep the original file. Company data changes only after you confirm. Imported costs stay separate from manufacturing details.",
   "PDF — حتى 8 ميجابايت و20 صفحة": "PDF — Up to 8 MB and 20 pages",
   "اختر PDF لا يتجاوز 8 ميجابايت.": "Select a PDF up to 8 MB.",
   "تحليل بالذكاء الاصطناعي": "Analyze PDF",
@@ -1028,7 +1028,7 @@ export const ENGLISH: Readonly<Record<string, string>> = {
     "Could not load projects. You can post without linking one.",
   "سبب التسوية": "Reason for adjustment",
   "المبلغ يُدخل يدويًا كما في المستند الفعلي؛ لا نحسب ضرائب ولا أسعارًا ولا نصنّفه كإيراد. الخادم يحدد إشارة الحركة.":
-    "Enter the actual document amount. Warsha determines the sign and does not calculate tax or treat the entry as revenue.",
+    "Enter the actual document amount. Maktabi determines the sign and does not calculate tax or treat the entry as revenue.",
   "مراجعة الحركة": "Review entry",
   "تاريخ المستند: {0}": "Document date: {0}",
   "إصدار الحساب المتوقع: {0}": "Expected account revision: {0}",
@@ -1346,7 +1346,7 @@ export const ENGLISH: Readonly<Record<string, string>> = {
     "A pending invitation already exists for this email",
   "تعذّر إتمام الطلب؛ حاول مرة أخرى":
     "Could not complete the request. Please retry.",
-  "{0} | ورشة": "{0} | Warsha",
+  "{0} | مكتبي": "{0} | Maktabi",
   "تعذّر تسجيل الخروج؛ حاول مجددًا": "Could not sign out. Try again.",
   "تعذّر تحديث اسم الشركة": "Could not refresh the company name",
   "لا توجد شركة محددة": "Select a company first",
@@ -1426,9 +1426,9 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "الكمية الناتجة تتجاوز الحد المسموح":
     "The calculated quantity exceeds the limit",
   "تسجيل الدخول": "Sign in",
-  "ادخل إلى ورشتك أو أنشئ حساباً جديداً.":
-    "Sign in to Warsha or activate an account.",
-  "أهلاً بك في ورشة": "Welcome to Warsha",
+  "ادخل إلى مكتبي أو أنشئ حساباً جديداً.":
+    "Sign in to Maktabi or activate an account.",
+  "أهلاً بك في مكتبي": "Welcome to Maktabi",
   "خدمة التسجيل لا تقبل هذا البريد حاليًا. تواصل مع مسؤول الموقع.":
     "Registration is unavailable for this email. Contact the site administrator.",
   "البريد الإلكتروني أو كلمة المرور غير صحيحة": "Incorrect email or password",
@@ -1456,13 +1456,13 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "استكشف النسخة التجريبية": "Explore the demo",
   "بلا حساب — بيانات توضيحية للقراءة فقط.":
     "Read-only sample data. No account needed.",
-  "ورشة — عرض التكلفة الخيالي": "Warsha — Sample costing",
+  "مكتبي — عرض التكلفة الخيالي": "Maktabi — Sample costing",
   "عرض للقراءة فقط لأسعار بيع وتكاليف تصنيع خيالية، وليس أسعار الملف أو بيانات شركة حقيقية.":
     "A read-only demo with sample selling prices and manufacturing costs.",
   "دهان توضيحي": "Sample paint",
   "أداة داخلية · بيانات خيالية للقراءة فقط":
     "Internal tool · Read-only sample data",
-  "ورشة — عرض توضيحي": "Warsha Demo",
+  "مكتبي — عرض توضيحي": "Maktabi Demo",
   "كل الأسعار والتكاليف هنا خيالية، وليست أسعار الملف الأصلي أو سجلات شركة.":
     "All prices and costs shown here are fictional.",
   "سعر البيع وتكلفة التصنيع — لكل قطعة، بشكل مستقل.":
@@ -1472,11 +1472,11 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "التعديل والحفظ يتطلبان تسجيل الدخول وعضوية المالك أو المحاسب.":
     "Editing and saving require an owner or accountant account.",
   الرئيسية: "Home",
-  "ورشة — التسعير والتكلفة الداخلية": "Warsha — Pricing and costing",
+  "مكتبي — التسعير والتكلفة الداخلية": "Maktabi — Pricing and costing",
   "أداة داخلية للشركة لحساب تكلفة تصنيع القطعة من الخامات والمصنعية والمصاريف، وحفظ سعر البيع بشكل مستقل.":
     "An internal workspace for manufacturing costs, with separately managed selling prices.",
-  "الدخول إلى ورشتك": "Open Warsha",
-  "ورشة — التسعير والتكلفة": "Warsha — Pricing and Costing",
+  "الدخول إلى مكتبي": "Open Maktabi",
+  "مكتبي — التسعير والتكلفة": "Maktabi — Pricing and Costing",
   "أداة داخلية لفريق الشركة. سعر البيع شامل الربح، وتكلفة تصنيع القطعة محسوبة بشكل مستقل من الخامات والكميات والمصنعية والمصاريف.":
     "An internal workspace for your team. A piece’s manufacturing cost is calculated from materials, quantities, labor and expenses, separately from its selling price.",
   "العرض ببيانات خيالية للقراءة فقط. الدخول للشركة بالدعوة والصلاحيات.":
@@ -1485,11 +1485,11 @@ export const ENGLISH: Readonly<Record<string, string>> = {
     "Owners and accountants can update the company’s saved selling prices.",
   "وصفات مفصلة ووحدات صريحة، مع تكلفة حالية ولقطة محفوظة للمراجعة.":
     "Detailed recipes record units, current costs and the saved cost snapshot.",
-  "ورشة · استخدام داخلي للشركة · جنيه مصري":
-    "Warsha · Internal company use · Egyptian pounds",
+  "مكتبي · استخدام داخلي للشركة · جنيه مصري":
+    "Maktabi · Internal company use · Egyptian pounds",
   "تعيين كلمة مرور جديدة": "Set a new password",
-  "عيّن كلمة مرور جديدة لحسابك في ورشة.":
-    "Set a new password for your Warsha account.",
+  "عيّن كلمة مرور جديدة لحسابك في مكتبي.":
+    "Set a new password for your Maktabi account.",
   "تم تعيين كلمة المرور الجديدة": "New password saved",
   "تعذّر تعيين كلمة المرور": "Could not set the password",
   "كلمة مرور جديدة": "New password",
@@ -1536,7 +1536,7 @@ export const ENGLISH: Readonly<Record<string, string>> = {
     "Manufacturing input prices, separate from stock balances and purchasing.",
   "التكلفة متاحة للمالك والمحاسب فقط.":
     "Costing is available to the owner and accountant only.",
-  "المخزون — رابط محفوظ في ورشة": "Inventory — Warsha legacy link",
+  "المخزون — رابط محفوظ في مكتبي": "Inventory — Maktabi legacy link",
   "رابط المخزون السابق ينتقل إلى قائمة القطع والتكلفة الداخلية.":
     "This old inventory link leads to Pieces, Prices & Costs.",
   "حد التنبيه يجب أن يكون عدداً صحيحاً":
@@ -1557,7 +1557,7 @@ export const ENGLISH: Readonly<Record<string, string>> = {
     "Stock receipt posted and weighted average updated",
   توريد: "Receive",
   "إضافة كمية جديدة بتكلفتها — يُعاد حساب متوسط التكلفة المرجّح تلقائياً.":
-    "Receive a quantity and its cost. Warsha recalculates the weighted average.",
+    "Receive a quantity and its cost. Maktabi recalculates the weighted average.",
   "الكمية الواردة": "Quantity received",
   "رقم الفاتورة أو المورد": "Invoice number or supplier",
   "جارٍ التسجيل…": "Posting…",
@@ -1597,7 +1597,7 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "الرصيد بعد": "Balance after",
   التكلفة: "Cost",
   "متابعة التكلفة": "Costing Overview",
-  "القطع المحسوبة والتكاليف المفقودة وتغيّرات الخامات في أداة ورشة الداخلية.":
+  "القطع المحسوبة والتكاليف المفقودة وتغيّرات الخامات في أداة مكتبي الداخلية.":
     "Saved costs, outstanding costs and material changes.",
   "سعر البيع مستقل عن تكلفة التصنيع؛ الحساب من تفاصيل كل قطعة.":
     "Selling prices are managed separately. Manufacturing costs come from each piece’s breakdown.",
@@ -1607,7 +1607,7 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "أهلًا بك في {0}.": "Welcome to {0}.",
   "أهلًا بك.": "Welcome.",
   "دورك هو «{0}».": "Your role is {0}.",
-  بك: "to Warsha",
+  بك: "to Maktabi",
   "دورك هو «": "Your role is “",
   "القائمة تعرض الأقسام المتاحة لصلاحيات حسابك.":
     "The menu shows the sections your account can access.",
@@ -1629,7 +1629,7 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "جارٍ تحميل قائمة الأسعار…": "Loading the price list…",
   "قائمة الأسعار متاحة للمالك والمحاسب فقط.":
     "The price list is available to the owner and accountant only.",
-  "الإنتاج — رابط محفوظ في ورشة": "Production — Warsha legacy link",
+  "الإنتاج — رابط محفوظ في مكتبي": "Production — Maktabi legacy link",
   "رابط الإنتاج السابق ينتقل إلى قائمة القطع والتكلفة الداخلية.":
     "This old production link leads to Pieces, Prices & Costs.",
   "اختر المنتج": "Choose product",
@@ -1663,7 +1663,7 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   إجراء: "Action",
   بدء: "Start",
   إكمال: "Complete",
-  "المنتجات — رابط محفوظ في ورشة": "Products — Warsha legacy link",
+  "المنتجات — رابط محفوظ في مكتبي": "Products — Maktabi legacy link",
   "رابط المنتجات السابق ينتقل إلى قائمة القطع والتكلفة الداخلية.":
     "This old products link leads to Pieces, Prices & Costs.",
   "قيمة {0} غير صالحة": "Invalid {0}",
@@ -1732,7 +1732,7 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "نسخة محفوظة ثابتة من مشروع داخلي للطباعة أو الحفظ PDF من المتصفح.":
     "Saved project snapshot for printing or saving to PDF in the browser.",
   "نسخة محفوظة ثابتة بقيم وقت الحفظ.": "Snapshot of the values as saved.",
-  "جارٍ تحميل ورشتك…": "Loading your workspace…",
+  "جارٍ تحميل مكتبي…": "Loading your workspace…",
   "أعدنا إرسال رسالة التأكيد": "Confirmation email sent again",
   "تعذّر إعادة الإرسال": "Could not resend the confirmation email",
   "أكّد بريدك الإلكتروني أولاً": "Confirm your email first",
@@ -1748,7 +1748,7 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "تحقق من الدعوة": "Check invitation",
   "تعذّر التحقق من عضويتك؛ حاول مرة أخرى.":
     "Could not verify your membership. Try again.",
-  "المبيعات — رابط محفوظ في ورشة": "Sales — Warsha legacy link",
+  "المبيعات — رابط محفوظ في مكتبي": "Sales — Maktabi legacy link",
   "رابط المبيعات السابق ينتقل إلى قائمة القطع والتكلفة الداخلية.":
     "This old sales link leads to Pieces, Prices & Costs.",
   "سعر البيع غير صالح": "Invalid selling price",
@@ -1806,9 +1806,9 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "حدث خطأ غير متوقع. حاول مرة أخرى أو عُد إلى الصفحة الرئيسية.":
     "Something went wrong. Try again or return home.",
   "حاول مرة أخرى": "Try again",
-  "ورشة — كل قطعة، حسابها واضح": "Warsha — Know the cost of every piece",
-  "ورشة: أداة داخلية لحساب تكلفة القطع من الخامات والمصنعية والمصاريف وحفظ سعر البيع بشكل مستقل.":
-    "Warsha calculates manufacturing costs from materials, labor and expenses and manages selling prices separately.",
+  "مكتبي — كل قطعة، حسابها واضح": "Maktabi — Know the cost of every piece",
+  "مكتبي: أداة داخلية لحساب تكلفة القطع من الخامات والمصنعية والمصاريف وحفظ سعر البيع بشكل مستقل.":
+    "Maktabi calculates manufacturing costs from materials, labor and expenses and manages selling prices separately.",
   مدير: "Manager",
   مراجع: "Auditor",
   مشاهد: "Viewer",
@@ -1826,8 +1826,8 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "الدعوات الإدارية والمالية يحددها المالك. رابط التسجيل:":
     "Only the owner can grant management or finance roles. Registration link:",
   "صفحة التسجيل بالدعوة": "Invitation registration",
-  "ادخل إلى ورشتك أو فعّل حسابك باستخدام دعوة.":
-    "Sign in to Warsha or activate your invited account.",
+  "ادخل إلى مكتبي أو فعّل حسابك باستخدام دعوة.":
+    "Sign in to Maktabi or activate your invited account.",
   "التسجيل يحتاج دعوة سارية للبريد ده من المالك أو الأدمن.":
     "Ask an owner or admin to invite this email address before registering.",
   "التسجيل بالدعوة فقط. استخدم نفس البريد اللي سجّله المالك أو الأدمن في الدعوة، وبعدها أكّد البريد.":
@@ -1838,5 +1838,5 @@ export const ENGLISH: Readonly<Record<string, string>> = {
     "The audit log is available to the owner and auditor only.",
   "تعذّر تحميل سجل التدقيق": "Could not load the audit log",
   "يُرسل محتوى الملف إلى OpenAI لاستخراجه؛ التطبيق لا يخزّن PDF الأصلي. لا تتغير بيانات الشركة إلا بعد تأكيدك. التكلفة المستوردة مستقلة عن تفاصيل التصنيع.":
-    "The PDF is sent to OpenAI to extract rows. Warsha does not keep the original. Company data changes after confirmation. Imported costs are separate from manufacturing details.",
+    "The PDF is sent to OpenAI to extract rows. Maktabi does not keep the original. Company data changes after confirmation. Imported costs are separate from manufacturing details.",
 };

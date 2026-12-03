@@ -58,7 +58,7 @@ import { translate as tr, useLanguage } from "@/lib/language";
 export const Route = createFileRoute("/_authenticated/production")({
   head: () =>
     pageHead(
-      tr("الإنتاج — رابط محفوظ في ورشة"),
+      tr("الإنتاج — رابط محفوظ في مكتبي"),
       tr("رابط الإنتاج السابق ينتقل إلى قائمة القطع والتكلفة الداخلية."),
     ),
   beforeLoad: () => {
