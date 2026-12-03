@@ -3,6 +3,7 @@ import { useId, type ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { translate as tr, useLanguage } from "@/lib/language";
 
 export function Field({
   label,
@@ -17,16 +18,24 @@ export function Field({
   children: ReactNode;
   htmlFor?: string | undefined;
 }) {
+  useLanguage();
   const autoId = useId();
   const id = htmlFor ?? autoId;
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id} className="text-xs font-semibold">
-        {label}
+        {tr(label)}
       </Label>
       {children}
       {hint && (
-        <p className={cn("text-[11px]", error ? "font-medium text-destructive" : "text-muted-foreground")}>{hint}</p>
+        <p
+          className={cn(
+            "text-[11px]",
+            error ? "font-medium text-destructive" : "text-muted-foreground",
+          )}
+        >
+          {tr(hint)}
+        </p>
       )}
     </div>
   );
@@ -47,6 +56,7 @@ export function MoneyInput({
   placeholder?: string;
   autoFocus?: boolean;
 }) {
+  useLanguage();
   const autoId = useId();
   return (
     <div className="relative" dir="ltr">
@@ -59,10 +69,13 @@ export function MoneyInput({
         autoFocus={autoFocus}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={error || undefined}
-        className={cn("num pr-12 text-left", error && "border-destructive focus-visible:ring-destructive")}
+        className={cn(
+          "num pr-12 text-left",
+          error && "border-destructive focus-visible:ring-destructive",
+        )}
       />
       <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
-        ج.م
+        {tr("ج.م")}
       </span>
     </div>
   );
@@ -89,7 +102,10 @@ export function QtyInput({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-invalid={error || undefined}
-      className={cn("num text-left", error && "border-destructive focus-visible:ring-destructive")}
+      className={cn(
+        "num text-left",
+        error && "border-destructive focus-visible:ring-destructive",
+      )}
     />
   );
 }

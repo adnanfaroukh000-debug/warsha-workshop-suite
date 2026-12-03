@@ -14,19 +14,27 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedAdministrationRouteImport } from './routes/_authenticated/administration'
 import { Route as AuthenticatedAuditRouteImport } from './routes/_authenticated/audit'
 import { Route as AuthenticatedCostMaterialsRouteImport } from './routes/_authenticated/cost-materials'
+import { Route as AuthenticatedCustomersRouteImport } from './routes/_authenticated/customers'
 import { Route as AuthenticatedInventoryRouteImport } from './routes/_authenticated/inventory'
 import { Route as AuthenticatedJotunAccountRouteImport } from './routes/_authenticated/jotun-account'
 import { Route as AuthenticatedOverviewRouteImport } from './routes/_authenticated/overview'
+import { Route as AuthenticatedOwnerDashboardRouteImport } from './routes/_authenticated/owner-dashboard'
 import { Route as AuthenticatedPriceChangesRouteImport } from './routes/_authenticated/price-changes'
 import { Route as AuthenticatedPriceListRouteImport } from './routes/_authenticated/price-list'
 import { Route as AuthenticatedProductionRouteImport } from './routes/_authenticated/production'
 import { Route as AuthenticatedProductsRouteImport } from './routes/_authenticated/products'
 import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated/projects'
+import { Route as AuthenticatedPurchasesRouteImport } from './routes/_authenticated/purchases'
 import { Route as AuthenticatedSalesRouteImport } from './routes/_authenticated/sales'
+import { Route as AuthenticatedSellingRouteImport } from './routes/_authenticated/selling'
+import { Route as AuthenticatedSuppliersRouteImport } from './routes/_authenticated/suppliers'
 import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/team'
+import { Route as AuthenticatedTreasuryRouteImport } from './routes/_authenticated/treasury'
 import { Route as ApiPdfAnalysisRouteImport } from './routes/api/pdf-analysis'
+import { Route as AuthenticatedProjectsJotunAccountRouteImport } from './routes/_authenticated/projects_.jotun-account'
 import { Route as AuthenticatedReportsPieceItemKeyRouteImport } from './routes/_authenticated/reports.piece.$itemKey'
 import { Route as AuthenticatedReportsProjectProjectIdRouteImport } from './routes/_authenticated/reports.project.$projectId'
 
@@ -54,6 +62,12 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdministrationRoute =
+  AuthenticatedAdministrationRouteImport.update({
+    id: '/administration',
+    path: '/administration',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAuditRoute = AuthenticatedAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
@@ -65,6 +79,11 @@ const AuthenticatedCostMaterialsRoute =
     path: '/cost-materials',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedCustomersRoute = AuthenticatedCustomersRouteImport.update({
+  id: '/customers',
+  path: '/customers',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedInventoryRoute = AuthenticatedInventoryRouteImport.update({
   id: '/inventory',
   path: '/inventory',
@@ -81,6 +100,12 @@ const AuthenticatedOverviewRoute = AuthenticatedOverviewRouteImport.update({
   path: '/overview',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedOwnerDashboardRoute =
+  AuthenticatedOwnerDashboardRouteImport.update({
+    id: '/owner-dashboard',
+    path: '/owner-dashboard',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPriceChangesRoute =
   AuthenticatedPriceChangesRouteImport.update({
     id: '/price-changes',
@@ -107,9 +132,24 @@ const AuthenticatedProjectsRoute = AuthenticatedProjectsRouteImport.update({
   path: '/projects',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPurchasesRoute = AuthenticatedPurchasesRouteImport.update({
+  id: '/purchases',
+  path: '/purchases',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSalesRoute = AuthenticatedSalesRouteImport.update({
   id: '/sales',
   path: '/sales',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSellingRoute = AuthenticatedSellingRouteImport.update({
+  id: '/selling',
+  path: '/selling',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSuppliersRoute = AuthenticatedSuppliersRouteImport.update({
+  id: '/suppliers',
+  path: '/suppliers',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedTeamRoute = AuthenticatedTeamRouteImport.update({
@@ -117,11 +157,22 @@ const AuthenticatedTeamRoute = AuthenticatedTeamRouteImport.update({
   path: '/team',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTreasuryRoute = AuthenticatedTreasuryRouteImport.update({
+  id: '/treasury',
+  path: '/treasury',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ApiPdfAnalysisRoute = ApiPdfAnalysisRouteImport.update({
   id: '/api/pdf-analysis',
   path: '/api/pdf-analysis',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedProjectsJotunAccountRoute =
+  AuthenticatedProjectsJotunAccountRouteImport.update({
+    id: '/projects_/jotun-account',
+    path: '/projects/jotun-account',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedReportsPieceItemKeyRoute =
   AuthenticatedReportsPieceItemKeyRouteImport.update({
     id: '/reports/piece/$itemKey',
@@ -140,19 +191,27 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/administration': typeof AuthenticatedAdministrationRoute
   '/audit': typeof AuthenticatedAuditRoute
   '/cost-materials': typeof AuthenticatedCostMaterialsRoute
+  '/customers': typeof AuthenticatedCustomersRoute
   '/inventory': typeof AuthenticatedInventoryRoute
   '/jotun-account': typeof AuthenticatedJotunAccountRoute
   '/overview': typeof AuthenticatedOverviewRoute
+  '/owner-dashboard': typeof AuthenticatedOwnerDashboardRoute
   '/price-changes': typeof AuthenticatedPriceChangesRoute
   '/price-list': typeof AuthenticatedPriceListRoute
   '/production': typeof AuthenticatedProductionRoute
   '/products': typeof AuthenticatedProductsRoute
   '/projects': typeof AuthenticatedProjectsRoute
+  '/purchases': typeof AuthenticatedPurchasesRoute
   '/sales': typeof AuthenticatedSalesRoute
+  '/selling': typeof AuthenticatedSellingRoute
+  '/suppliers': typeof AuthenticatedSuppliersRoute
   '/team': typeof AuthenticatedTeamRoute
+  '/treasury': typeof AuthenticatedTreasuryRoute
   '/api/pdf-analysis': typeof ApiPdfAnalysisRoute
+  '/projects/jotun-account': typeof AuthenticatedProjectsJotunAccountRoute
   '/reports/piece/$itemKey': typeof AuthenticatedReportsPieceItemKeyRoute
   '/reports/project/$projectId': typeof AuthenticatedReportsProjectProjectIdRoute
 }
@@ -161,19 +220,27 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/administration': typeof AuthenticatedAdministrationRoute
   '/audit': typeof AuthenticatedAuditRoute
   '/cost-materials': typeof AuthenticatedCostMaterialsRoute
+  '/customers': typeof AuthenticatedCustomersRoute
   '/inventory': typeof AuthenticatedInventoryRoute
   '/jotun-account': typeof AuthenticatedJotunAccountRoute
   '/overview': typeof AuthenticatedOverviewRoute
+  '/owner-dashboard': typeof AuthenticatedOwnerDashboardRoute
   '/price-changes': typeof AuthenticatedPriceChangesRoute
   '/price-list': typeof AuthenticatedPriceListRoute
   '/production': typeof AuthenticatedProductionRoute
   '/products': typeof AuthenticatedProductsRoute
   '/projects': typeof AuthenticatedProjectsRoute
+  '/purchases': typeof AuthenticatedPurchasesRoute
   '/sales': typeof AuthenticatedSalesRoute
+  '/selling': typeof AuthenticatedSellingRoute
+  '/suppliers': typeof AuthenticatedSuppliersRoute
   '/team': typeof AuthenticatedTeamRoute
+  '/treasury': typeof AuthenticatedTreasuryRoute
   '/api/pdf-analysis': typeof ApiPdfAnalysisRoute
+  '/projects/jotun-account': typeof AuthenticatedProjectsJotunAccountRoute
   '/reports/piece/$itemKey': typeof AuthenticatedReportsPieceItemKeyRoute
   '/reports/project/$projectId': typeof AuthenticatedReportsProjectProjectIdRoute
 }
@@ -184,19 +251,27 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/administration': typeof AuthenticatedAdministrationRoute
   '/_authenticated/audit': typeof AuthenticatedAuditRoute
   '/_authenticated/cost-materials': typeof AuthenticatedCostMaterialsRoute
+  '/_authenticated/customers': typeof AuthenticatedCustomersRoute
   '/_authenticated/inventory': typeof AuthenticatedInventoryRoute
   '/_authenticated/jotun-account': typeof AuthenticatedJotunAccountRoute
   '/_authenticated/overview': typeof AuthenticatedOverviewRoute
+  '/_authenticated/owner-dashboard': typeof AuthenticatedOwnerDashboardRoute
   '/_authenticated/price-changes': typeof AuthenticatedPriceChangesRoute
   '/_authenticated/price-list': typeof AuthenticatedPriceListRoute
   '/_authenticated/production': typeof AuthenticatedProductionRoute
   '/_authenticated/products': typeof AuthenticatedProductsRoute
   '/_authenticated/projects': typeof AuthenticatedProjectsRoute
+  '/_authenticated/purchases': typeof AuthenticatedPurchasesRoute
   '/_authenticated/sales': typeof AuthenticatedSalesRoute
+  '/_authenticated/selling': typeof AuthenticatedSellingRoute
+  '/_authenticated/suppliers': typeof AuthenticatedSuppliersRoute
   '/_authenticated/team': typeof AuthenticatedTeamRoute
+  '/_authenticated/treasury': typeof AuthenticatedTreasuryRoute
   '/api/pdf-analysis': typeof ApiPdfAnalysisRoute
+  '/_authenticated/projects_/jotun-account': typeof AuthenticatedProjectsJotunAccountRoute
   '/_authenticated/reports/piece/$itemKey': typeof AuthenticatedReportsPieceItemKeyRoute
   '/_authenticated/reports/project/$projectId': typeof AuthenticatedReportsProjectProjectIdRoute
 }
@@ -207,19 +282,27 @@ export interface FileRouteTypes {
     | '/auth'
     | '/demo'
     | '/reset-password'
+    | '/administration'
     | '/audit'
     | '/cost-materials'
+    | '/customers'
     | '/inventory'
     | '/jotun-account'
     | '/overview'
+    | '/owner-dashboard'
     | '/price-changes'
     | '/price-list'
     | '/production'
     | '/products'
     | '/projects'
+    | '/purchases'
     | '/sales'
+    | '/selling'
+    | '/suppliers'
     | '/team'
+    | '/treasury'
     | '/api/pdf-analysis'
+    | '/projects/jotun-account'
     | '/reports/piece/$itemKey'
     | '/reports/project/$projectId'
   fileRoutesByTo: FileRoutesByTo
@@ -228,19 +311,27 @@ export interface FileRouteTypes {
     | '/auth'
     | '/demo'
     | '/reset-password'
+    | '/administration'
     | '/audit'
     | '/cost-materials'
+    | '/customers'
     | '/inventory'
     | '/jotun-account'
     | '/overview'
+    | '/owner-dashboard'
     | '/price-changes'
     | '/price-list'
     | '/production'
     | '/products'
     | '/projects'
+    | '/purchases'
     | '/sales'
+    | '/selling'
+    | '/suppliers'
     | '/team'
+    | '/treasury'
     | '/api/pdf-analysis'
+    | '/projects/jotun-account'
     | '/reports/piece/$itemKey'
     | '/reports/project/$projectId'
   id:
@@ -250,19 +341,27 @@ export interface FileRouteTypes {
     | '/auth'
     | '/demo'
     | '/reset-password'
+    | '/_authenticated/administration'
     | '/_authenticated/audit'
     | '/_authenticated/cost-materials'
+    | '/_authenticated/customers'
     | '/_authenticated/inventory'
     | '/_authenticated/jotun-account'
     | '/_authenticated/overview'
+    | '/_authenticated/owner-dashboard'
     | '/_authenticated/price-changes'
     | '/_authenticated/price-list'
     | '/_authenticated/production'
     | '/_authenticated/products'
     | '/_authenticated/projects'
+    | '/_authenticated/purchases'
     | '/_authenticated/sales'
+    | '/_authenticated/selling'
+    | '/_authenticated/suppliers'
     | '/_authenticated/team'
+    | '/_authenticated/treasury'
     | '/api/pdf-analysis'
+    | '/_authenticated/projects_/jotun-account'
     | '/_authenticated/reports/piece/$itemKey'
     | '/_authenticated/reports/project/$projectId'
   fileRoutesById: FileRoutesById
@@ -313,6 +412,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/administration': {
+      id: '/_authenticated/administration'
+      path: '/administration'
+      fullPath: '/administration'
+      preLoaderRoute: typeof AuthenticatedAdministrationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/audit': {
       id: '/_authenticated/audit'
       path: '/audit'
@@ -325,6 +431,13 @@ declare module '@tanstack/react-router' {
       path: '/cost-materials'
       fullPath: '/cost-materials'
       preLoaderRoute: typeof AuthenticatedCostMaterialsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/customers': {
+      id: '/_authenticated/customers'
+      path: '/customers'
+      fullPath: '/customers'
+      preLoaderRoute: typeof AuthenticatedCustomersRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/inventory': {
@@ -346,6 +459,13 @@ declare module '@tanstack/react-router' {
       path: '/overview'
       fullPath: '/overview'
       preLoaderRoute: typeof AuthenticatedOverviewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/owner-dashboard': {
+      id: '/_authenticated/owner-dashboard'
+      path: '/owner-dashboard'
+      fullPath: '/owner-dashboard'
+      preLoaderRoute: typeof AuthenticatedOwnerDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/price-changes': {
@@ -383,11 +503,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProjectsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/purchases': {
+      id: '/_authenticated/purchases'
+      path: '/purchases'
+      fullPath: '/purchases'
+      preLoaderRoute: typeof AuthenticatedPurchasesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/sales': {
       id: '/_authenticated/sales'
       path: '/sales'
       fullPath: '/sales'
       preLoaderRoute: typeof AuthenticatedSalesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/selling': {
+      id: '/_authenticated/selling'
+      path: '/selling'
+      fullPath: '/selling'
+      preLoaderRoute: typeof AuthenticatedSellingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/suppliers': {
+      id: '/_authenticated/suppliers'
+      path: '/suppliers'
+      fullPath: '/suppliers'
+      preLoaderRoute: typeof AuthenticatedSuppliersRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/team': {
@@ -397,12 +538,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTeamRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/treasury': {
+      id: '/_authenticated/treasury'
+      path: '/treasury'
+      fullPath: '/treasury'
+      preLoaderRoute: typeof AuthenticatedTreasuryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/pdf-analysis': {
       id: '/api/pdf-analysis'
       path: '/api/pdf-analysis'
       fullPath: '/api/pdf-analysis'
       preLoaderRoute: typeof ApiPdfAnalysisRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/projects_/jotun-account': {
+      id: '/_authenticated/projects_/jotun-account'
+      path: '/projects/jotun-account'
+      fullPath: '/projects/jotun-account'
+      preLoaderRoute: typeof AuthenticatedProjectsJotunAccountRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/reports/piece/$itemKey': {
       id: '/_authenticated/reports/piece/$itemKey'
@@ -422,35 +577,52 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdministrationRoute: typeof AuthenticatedAdministrationRoute
   AuthenticatedAuditRoute: typeof AuthenticatedAuditRoute
   AuthenticatedCostMaterialsRoute: typeof AuthenticatedCostMaterialsRoute
+  AuthenticatedCustomersRoute: typeof AuthenticatedCustomersRoute
   AuthenticatedInventoryRoute: typeof AuthenticatedInventoryRoute
   AuthenticatedJotunAccountRoute: typeof AuthenticatedJotunAccountRoute
   AuthenticatedOverviewRoute: typeof AuthenticatedOverviewRoute
+  AuthenticatedOwnerDashboardRoute: typeof AuthenticatedOwnerDashboardRoute
   AuthenticatedPriceChangesRoute: typeof AuthenticatedPriceChangesRoute
   AuthenticatedPriceListRoute: typeof AuthenticatedPriceListRoute
   AuthenticatedProductionRoute: typeof AuthenticatedProductionRoute
   AuthenticatedProductsRoute: typeof AuthenticatedProductsRoute
   AuthenticatedProjectsRoute: typeof AuthenticatedProjectsRoute
+  AuthenticatedPurchasesRoute: typeof AuthenticatedPurchasesRoute
   AuthenticatedSalesRoute: typeof AuthenticatedSalesRoute
+  AuthenticatedSellingRoute: typeof AuthenticatedSellingRoute
+  AuthenticatedSuppliersRoute: typeof AuthenticatedSuppliersRoute
   AuthenticatedTeamRoute: typeof AuthenticatedTeamRoute
+  AuthenticatedTreasuryRoute: typeof AuthenticatedTreasuryRoute
+  AuthenticatedProjectsJotunAccountRoute: typeof AuthenticatedProjectsJotunAccountRoute
   AuthenticatedReportsPieceItemKeyRoute: typeof AuthenticatedReportsPieceItemKeyRoute
   AuthenticatedReportsProjectProjectIdRoute: typeof AuthenticatedReportsProjectProjectIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdministrationRoute: AuthenticatedAdministrationRoute,
   AuthenticatedAuditRoute: AuthenticatedAuditRoute,
   AuthenticatedCostMaterialsRoute: AuthenticatedCostMaterialsRoute,
+  AuthenticatedCustomersRoute: AuthenticatedCustomersRoute,
   AuthenticatedInventoryRoute: AuthenticatedInventoryRoute,
   AuthenticatedJotunAccountRoute: AuthenticatedJotunAccountRoute,
   AuthenticatedOverviewRoute: AuthenticatedOverviewRoute,
+  AuthenticatedOwnerDashboardRoute: AuthenticatedOwnerDashboardRoute,
   AuthenticatedPriceChangesRoute: AuthenticatedPriceChangesRoute,
   AuthenticatedPriceListRoute: AuthenticatedPriceListRoute,
   AuthenticatedProductionRoute: AuthenticatedProductionRoute,
   AuthenticatedProductsRoute: AuthenticatedProductsRoute,
   AuthenticatedProjectsRoute: AuthenticatedProjectsRoute,
+  AuthenticatedPurchasesRoute: AuthenticatedPurchasesRoute,
   AuthenticatedSalesRoute: AuthenticatedSalesRoute,
+  AuthenticatedSellingRoute: AuthenticatedSellingRoute,
+  AuthenticatedSuppliersRoute: AuthenticatedSuppliersRoute,
   AuthenticatedTeamRoute: AuthenticatedTeamRoute,
+  AuthenticatedTreasuryRoute: AuthenticatedTreasuryRoute,
+  AuthenticatedProjectsJotunAccountRoute:
+    AuthenticatedProjectsJotunAccountRoute,
   AuthenticatedReportsPieceItemKeyRoute: AuthenticatedReportsPieceItemKeyRoute,
   AuthenticatedReportsProjectProjectIdRoute:
     AuthenticatedReportsProjectProjectIdRoute,

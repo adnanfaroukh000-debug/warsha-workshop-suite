@@ -23,7 +23,10 @@ import type {
   WorkOrderCosts,
 } from "@/lib/warsha-types";
 
-function unwrap<T>(data: T | null, error: { message: string; hint?: string | null } | null): T {
+function unwrap<T>(
+  data: T | null,
+  error: { message: string; hint?: string | null } | null,
+): T {
   if (error) {
     throw safeError(error);
   }
@@ -40,7 +43,10 @@ export async function bootstrapSession(): Promise<BootstrapResult> {
 // ---------- company & team ----------
 
 export async function updateCompany(companyId: string, name: string) {
-  const { error } = await externalSupabase.rpc("update_company", { _company: companyId, _name: name });
+  const { error } = await externalSupabase.rpc("update_company", {
+    _company: companyId,
+    _name: name,
+  });
   unwrap(null, error);
 }
 
@@ -54,7 +60,9 @@ export async function listMembers(companyId: string): Promise<CompanyMember[]> {
   return unwrap(data, error) as CompanyMember[];
 }
 
-export async function listInvitations(companyId: string): Promise<Invitation[]> {
+export async function listInvitations(
+  companyId: string,
+): Promise<Invitation[]> {
   const { data, error } = await externalSupabase
     .from("invitations")
     .select("*")
@@ -64,17 +72,31 @@ export async function listInvitations(companyId: string): Promise<Invitation[]> 
   return unwrap(data, error) as Invitation[];
 }
 
-export async function inviteMember(companyId: string, email: string, role: AppRole) {
-  const { error } = await externalSupabase.rpc("invite_member", { _company: companyId, _email: email, _role: role });
+export async function inviteMember(
+  companyId: string,
+  email: string,
+  role: AppRole,
+) {
+  const { error } = await externalSupabase.rpc("invite_member", {
+    _company: companyId,
+    _email: email,
+    _role: role,
+  });
   unwrap(null, error);
 }
 
 export async function revokeInvitation(invitationId: string) {
-  const { error } = await externalSupabase.rpc("revoke_invitation", { _invitation: invitationId });
+  const { error } = await externalSupabase.rpc("revoke_invitation", {
+    _invitation: invitationId,
+  });
   unwrap(null, error);
 }
 
-export async function updateMemberRole(companyId: string, userId: string, role: AppRole) {
+export async function updateMemberRole(
+  companyId: string,
+  userId: string,
+  role: AppRole,
+) {
   const { error } = await externalSupabase.rpc("update_member_role", {
     _company: companyId,
     _user: userId,
@@ -84,12 +106,18 @@ export async function updateMemberRole(companyId: string, userId: string, role: 
 }
 
 export async function revokeMember(companyId: string, userId: string) {
-  const { error } = await externalSupabase.rpc("revoke_member", { _company: companyId, _user: userId });
+  const { error } = await externalSupabase.rpc("revoke_member", {
+    _company: companyId,
+    _user: userId,
+  });
   unwrap(null, error);
 }
 
 export async function setRolePreview(companyId: string, role: AppRole | null) {
-  const { error } = await externalSupabase.rpc("set_role_preview", { _company: companyId, _role: role ?? "owner" });
+  const { error } = await externalSupabase.rpc("set_role_preview", {
+    _company: companyId,
+    _role: role ?? "owner",
+  });
   unwrap(null, error);
 }
 
@@ -109,7 +137,9 @@ export async function listMaterials(companyId: string): Promise<RawMaterial[]> {
   return unwrap(data, error) as RawMaterial[];
 }
 
-export async function listMaterialFinance(companyId: string): Promise<RawMaterialFinance[]> {
+export async function listMaterialFinance(
+  companyId: string,
+): Promise<RawMaterialFinance[]> {
   const { data, error } = await externalSupabase
     .from("raw_material_finance")
     .select("*")
@@ -117,7 +147,12 @@ export async function listMaterialFinance(companyId: string): Promise<RawMateria
   return unwrap(data, error) as RawMaterialFinance[];
 }
 
-export async function createMaterial(companyId: string, name: string, unit: string, minStock: number) {
+export async function createMaterial(
+  companyId: string,
+  name: string,
+  unit: string,
+  minStock: number,
+) {
   const { error } = await externalSupabase.rpc("create_raw_material", {
     _company: companyId,
     _name: name,
@@ -127,7 +162,12 @@ export async function createMaterial(companyId: string, name: string, unit: stri
   unwrap(null, error);
 }
 
-export async function updateMaterial(materialId: string, name: string, unit: string, minStock: number) {
+export async function updateMaterial(
+  materialId: string,
+  name: string,
+  unit: string,
+  minStock: number,
+) {
   const { error } = await externalSupabase.rpc("update_raw_material", {
     _material: materialId,
     _name: name,
@@ -137,7 +177,12 @@ export async function updateMaterial(materialId: string, name: string, unit: str
   unwrap(null, error);
 }
 
-export async function receiveMaterial(materialId: string, qty: number, unitCostPiastres: number, note: string) {
+export async function receiveMaterial(
+  materialId: string,
+  qty: number,
+  unitCostPiastres: number,
+  note: string,
+) {
   const { error } = await externalSupabase.rpc("receive_material", {
     _material: materialId,
     _qty: qty,
@@ -147,7 +192,11 @@ export async function receiveMaterial(materialId: string, qty: number, unitCostP
   unwrap(null, error);
 }
 
-export async function issueMaterial(materialId: string, qty: number, reason: string) {
+export async function issueMaterial(
+  materialId: string,
+  qty: number,
+  reason: string,
+) {
   const { error } = await externalSupabase.rpc("issue_material", {
     _material: materialId,
     _qty: qty,
@@ -167,12 +216,19 @@ export async function listProducts(companyId: string): Promise<Product[]> {
   return unwrap(data, error) as Product[];
 }
 
-export async function listProductFinance(companyId: string): Promise<ProductFinance[]> {
-  const { data, error } = await externalSupabase.from("product_finance").select("*").eq("company_id", companyId);
+export async function listProductFinance(
+  companyId: string,
+): Promise<ProductFinance[]> {
+  const { data, error } = await externalSupabase
+    .from("product_finance")
+    .select("*")
+    .eq("company_id", companyId);
   return unwrap(data, error) as ProductFinance[];
 }
 
-export async function listRecipeItems(companyId: string): Promise<ProductRecipeItem[]> {
+export async function listRecipeItems(
+  companyId: string,
+): Promise<ProductRecipeItem[]> {
   const { data, error } = await externalSupabase
     .from("product_recipe_items")
     .select("*")
@@ -229,7 +285,9 @@ export async function listWorkOrders(companyId: string): Promise<WorkOrder[]> {
   return unwrap(data, error) as WorkOrder[];
 }
 
-export async function listWorkOrderCosts(companyId: string): Promise<WorkOrderCosts[]> {
+export async function listWorkOrderCosts(
+  companyId: string,
+): Promise<WorkOrderCosts[]> {
   const { data, error } = await externalSupabase
     .from("work_order_costs")
     .select("*")
@@ -257,12 +315,16 @@ export async function createWorkOrder(
 }
 
 export async function startWorkOrder(workOrderId: string) {
-  const { error } = await externalSupabase.rpc("start_work_order", { _work_order: workOrderId });
+  const { error } = await externalSupabase.rpc("start_work_order", {
+    _work_order: workOrderId,
+  });
   unwrap(null, error);
 }
 
 export async function completeWorkOrder(workOrderId: string) {
-  const { error } = await externalSupabase.rpc("complete_work_order", { _work_order: workOrderId });
+  const { error } = await externalSupabase.rpc("complete_work_order", {
+    _work_order: workOrderId,
+  });
   unwrap(null, error);
 }
 
@@ -301,7 +363,9 @@ export async function recordSale(
 
 // ---------- stock movements & audit ----------
 
-export async function listMovements(companyId: string): Promise<StockMovement[]> {
+export async function listMovements(
+  companyId: string,
+): Promise<StockMovement[]> {
   const { data, error } = await externalSupabase
     .from("stock_movements")
     .select("*")
@@ -311,7 +375,9 @@ export async function listMovements(companyId: string): Promise<StockMovement[]>
   return unwrap(data, error) as StockMovement[];
 }
 
-export async function listMovementCosts(companyId: string): Promise<StockMovementCost[]> {
+export async function listMovementCosts(
+  companyId: string,
+): Promise<StockMovementCost[]> {
   const { data, error } = await externalSupabase
     .from("stock_movement_costs")
     .select("*")
@@ -327,4 +393,42 @@ export async function listAuditLogs(companyId: string): Promise<AuditLog[]> {
     .order("created_at", { ascending: false })
     .limit(500);
   return unwrap(data, error) as AuditLog[];
+}
+
+export type AuditActivity = Pick<
+  AuditLog,
+  "id" | "company_id" | "actor_email" | "action" | "entity" | "created_at"
+>;
+export async function listAuditorActivity(
+  companyId: string,
+): Promise<AuditActivity[]> {
+  const { data, error } = await externalSupabase.rpc("auditor_activity", {
+    _company: companyId,
+  });
+  if (error) throw safeError(error);
+  if (
+    !Array.isArray(data) ||
+    data.some(
+      (row) =>
+        !row ||
+        row.company_id !== companyId ||
+        !Number.isSafeInteger(row.id) ||
+        (row.actor_email !== null && typeof row.actor_email !== "string") ||
+        typeof row.action !== "string" ||
+        typeof row.entity !== "string" ||
+        typeof row.created_at !== "string",
+    )
+  ) {
+    throw new Error("تعذّر تحميل سجل التدقيق");
+  }
+  return data.map(
+    ({ id, company_id, actor_email, action, entity, created_at }) => ({
+      id,
+      company_id,
+      actor_email,
+      action,
+      entity,
+      created_at,
+    }),
+  );
 }

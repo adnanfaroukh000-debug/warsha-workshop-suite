@@ -1,3 +1,4 @@
+import { shouldBlockLeave } from "@/lib/unsaved-changes";
 import { useEffect, useRef } from "react";
 import { useBlocker, useRouter } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useSession } from "@/lib/session";
+import { translate as tr, useLanguage, currentLanguage } from "@/lib/language";
 
 /** Accessible save / discard / continue prompt for unsaved financial drafts. */
 export function UnsavedChangesDialog({
@@ -25,25 +27,54 @@ export function UnsavedChangesDialog({
   onContinue: () => void;
   pending?: boolean;
 }) {
+  useLanguage();
   return (
-    <AlertDialog open={open} onOpenChange={(o) => { if (!o) onContinue(); }}>
-      <AlertDialogContent dir="rtl" className="max-w-[calc(100vw-2rem)] sm:max-w-md">
-        <AlertDialogTitle>لديك تعديلات غير محفوظة</AlertDialogTitle>
+    <AlertDialog
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) onContinue();
+      }}
+    >
+      <AlertDialogContent
+        dir={currentLanguage() === "ar" ? "rtl" : "ltr"}
+        className="max-w-[calc(100vw-2rem)] sm:max-w-md"
+      >
+        <AlertDialogTitle>{tr("لديك تعديلات غير محفوظة")}</AlertDialogTitle>
         <AlertDialogDescription>
           {pending
-            ? "لم تُحسم نتيجة الحفظ بعد؛ لا يمكن المغادرة أو التجاهل الآن. ارجع للنموذج لانتظار النتيجة أو لإعادة المحاولة بالطلب نفسه."
-            : "إذا تابعت دون حفظ ستُفقد التعديلات في هذه الخانات فقط. لا يُحفظ شيء تلقائيًا."}
+            ? tr(
+                "لم تُحسم نتيجة الحفظ بعد؛ لا يمكن المغادرة أو التجاهل الآن. ارجع للنموذج لانتظار النتيجة أو لإعادة المحاولة بالطلب نفسه.",
+              )
+            : tr(
+                "إذا تابعت دون حفظ ستُفقد التعديلات في هذه الخانات فقط. لا يُحفظ شيء تلقائيًا.",
+              )}
         </AlertDialogDescription>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="ghost" className="min-h-11" onClick={onContinue} autoFocus>
-            {pending ? "الرجوع لحسم الحفظ / إعادة المحاولة" : "متابعة التحرير"}
+          <Button
+            variant="ghost"
+            className="min-h-11"
+            onClick={onContinue}
+            autoFocus
+          >
+            {pending
+              ? tr("الرجوع لحسم الحفظ / إعادة المحاولة")
+              : tr("متابعة التحرير")}
           </Button>
-          <Button variant="outline" className="min-h-11" disabled={pending} onClick={onDiscard}>
-            تجاهل التعديلات
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={pending}
+            onClick={onDiscard}
+          >
+            {tr("تجاهل التعديلات")}
           </Button>
           {onSave && (
-            <Button className="min-h-11" disabled={pending || !canSave} onClick={onSave}>
-              {pending ? "جارٍ الحفظ…" : "حفظ"}
+            <Button
+              className="min-h-11"
+              disabled={pending || !canSave}
+              onClick={onSave}
+            >
+              {pending ? tr("جارٍ الحفظ…") : tr("حفظ")}
             </Button>
           )}
         </div>
@@ -60,31 +91,41 @@ export function UnsavedChangesDialog({
  * never blocks once the session is no longer ready, and owners remount drafts per identity.
  * Renders nothing outside a router (unit tests).
  */
-export type LeaveGuardProps = { dirty: boolean; pending?: boolean; allowSameRouteSearch?: boolean };
-export function shouldBlockLeave(
-  s: { ready: boolean; dirty: boolean; pending: boolean; allowSameRouteSearch: boolean },
-  currentPath: string | undefined,
-  nextPath: string | undefined,
-): boolean {
-  if (!s.ready) return false;
-  if (s.pending) return true;
-  if (!s.dirty) return false;
-  return !(s.allowSameRouteSearch && currentPath !== undefined && currentPath === nextPath);
-}
+export type LeaveGuardProps = {
+  dirty: boolean;
+  pending?: boolean;
+  allowSameRouteSearch?: boolean;
+};
 export function RouteLeaveGuard(props: LeaveGuardProps) {
   const router = useRouter({ warn: false });
   if (!router) return null;
   return <Blocker {...props} />;
 }
-function Blocker({ dirty, pending = false, allowSameRouteSearch = false }: LeaveGuardProps) {
+function Blocker({
+  dirty,
+  pending = false,
+  allowSameRouteSearch = false,
+}: LeaveGuardProps) {
   const session = useSession();
-  const state = useRef({ ready: session.status === "ready", dirty, pending, allowSameRouteSearch });
+  const state = useRef({
+    ready: session.status === "ready",
+    dirty,
+    pending,
+    allowSameRouteSearch,
+  });
   useEffect(() => {
-    state.current = { ready: session.status === "ready", dirty, pending, allowSameRouteSearch };
+    state.current = {
+      ready: session.status === "ready",
+      dirty,
+      pending,
+      allowSameRouteSearch,
+    };
   });
   const blocker = useBlocker({
-    shouldBlockFn: ({ current, next }) => shouldBlockLeave(state.current, current.pathname, next.pathname),
-    enableBeforeUnload: () => state.current.ready && (state.current.dirty || state.current.pending),
+    shouldBlockFn: ({ current, next }) =>
+      shouldBlockLeave(state.current, current.pathname, next.pathname),
+    enableBeforeUnload: () =>
+      state.current.ready && (state.current.dirty || state.current.pending),
     withResolver: true,
   });
   useEffect(() => {
@@ -96,7 +137,9 @@ function Blocker({ dirty, pending = false, allowSameRouteSearch = false }: Leave
     <UnsavedChangesDialog
       open={blocker.status === "blocked" && session.status === "ready"}
       pending={pending}
-      onDiscard={() => { if (!state.current.pending) blocker.proceed?.(); }}
+      onDiscard={() => {
+        if (!state.current.pending) blocker.proceed?.();
+      }}
       onContinue={() => blocker.reset?.()}
     />
   );

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { computePieceCost, parseEgpToPiastres, parseWholeQty, poolShare } from "./costing";
+import {
+  computePieceCost,
+  parseEgpToPiastres,
+  parseWholeQty,
+  poolShare,
+} from "./costing";
 
 describe("computePieceCost", () => {
   it("unit cost = materials + labor + overhead; profit = price − cost; margin = profit / revenue", () => {

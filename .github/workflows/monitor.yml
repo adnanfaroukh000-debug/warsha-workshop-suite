@@ -1,0 +1,50 @@
+name: Maktabi availability monitor
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+    inputs:
+      test_alert:
+        description: Send a test message to the configured alert recipient
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: warsha-availability
+  cancel-in-progress: false
+
+jobs:
+  availability:
+    if: ${{ inputs.test_alert || vars.WARSHA_MONITOR_URL != '' || vars.WARSHA_LOG_PROJECT_REF != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check Maktabi availability
+        env:
+          WARSHA_MONITOR_URL: ${{ vars.WARSHA_MONITOR_URL }}
+          WARSHA_ALERT_WEBHOOK: ${{ secrets.WARSHA_ALERT_WEBHOOK }}
+          WARSHA_TEST_ALERT: ${{ inputs.test_alert }}
+          WARSHA_OWNER_SMTP_HOST: ${{ vars.WARSHA_OWNER_SMTP_HOST }}
+          WARSHA_LOG_PROJECT_REF: ${{ vars.WARSHA_LOG_PROJECT_REF }}
+          WARSHA_LOG_READ_TOKEN: ${{ secrets.WARSHA_LOG_READ_TOKEN }}
+        run: node scripts/check-health.mjs
+      - name: Notify the workshop owner by email
+        if: ${{ (failure() || inputs.test_alert) && vars.WARSHA_OWNER_SMTP_HOST != '' }}
+        env:
+          WARSHA_OWNER_SMTP_HOST: ${{ vars.WARSHA_OWNER_SMTP_HOST }}
+          WARSHA_OWNER_SMTP_PORT: ${{ vars.WARSHA_OWNER_SMTP_PORT }}
+          WARSHA_OWNER_SMTP_USER: ${{ secrets.WARSHA_OWNER_SMTP_USER }}
+          WARSHA_OWNER_SMTP_PASSWORD: ${{ secrets.WARSHA_OWNER_SMTP_PASSWORD }}
+          ALERT_KIND: ${{ inputs.test_alert && 'test' || 'incident' }}
+        run: python3 scripts/notify-owner.py "$ALERT_KIND"

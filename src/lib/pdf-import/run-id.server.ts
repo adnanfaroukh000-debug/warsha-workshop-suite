@@ -29,7 +29,9 @@ export function createLovableAiGatewayRunIdFetch(initialRunId?: string) {
 
       try {
         const response = await fetch(input, { ...init, headers });
-        publishRunId(response.headers.get(LOVABLE_AIG_RUN_ID_HEADER) ?? undefined);
+        publishRunId(
+          response.headers.get(LOVABLE_AIG_RUN_ID_HEADER) ?? undefined,
+        );
         return response;
       } catch (error) {
         publishRunId(undefined);
@@ -45,7 +47,10 @@ export function getLovableAiGatewayRunId(request: Request) {
   return request.headers.get(LOVABLE_AIG_RUN_ID_HEADER)?.trim() || undefined;
 }
 
-export function getLovableAiGatewayResponseHeaders(providerHeaders: HeadersInit | undefined, init?: HeadersInit) {
+export function getLovableAiGatewayResponseHeaders(
+  providerHeaders: HeadersInit | undefined,
+  init?: HeadersInit,
+) {
   const headers = new Headers(init);
   const exposedHeaders = new Set(
     (headers.get("Access-Control-Expose-Headers") ?? "")
@@ -68,7 +73,10 @@ export function getLovableAiGatewayResponseHeaders(providerHeaders: HeadersInit 
   });
 
   if (exposedHeaders.size > 0) {
-    headers.set("Access-Control-Expose-Headers", Array.from(exposedHeaders).join(", "));
+    headers.set(
+      "Access-Control-Expose-Headers",
+      Array.from(exposedHeaders).join(", "),
+    );
   }
 
   return headers;
@@ -85,7 +93,10 @@ export async function withLovableAiGatewayRunIdHeader(
 ) {
   if (!response.body) {
     const runId = gateway.getRunId();
-    const headers = getLovableAiGatewayResponseHeaders(undefined, response.headers);
+    const headers = getLovableAiGatewayResponseHeaders(
+      undefined,
+      response.headers,
+    );
     new Headers(init).forEach((value, name) => headers.set(name, value));
     if (runId) headers.set(LOVABLE_AIG_RUN_ID_HEADER, runId);
     return new Response(response.body, {
@@ -97,8 +108,14 @@ export async function withLovableAiGatewayRunIdHeader(
 
   const reader = response.body.getReader();
   const firstChunk = reader.read();
-  const runId = options.waitForUpstreamHeaders === false ? gateway.getRunId() : await gateway.waitForRunId();
-  const headers = getLovableAiGatewayResponseHeaders(undefined, response.headers);
+  const runId =
+    options.waitForUpstreamHeaders === false
+      ? gateway.getRunId()
+      : await gateway.waitForRunId();
+  const headers = getLovableAiGatewayResponseHeaders(
+    undefined,
+    response.headers,
+  );
   new Headers(init).forEach((value, name) => headers.set(name, value));
   if (runId) headers.set(LOVABLE_AIG_RUN_ID_HEADER, runId);
 

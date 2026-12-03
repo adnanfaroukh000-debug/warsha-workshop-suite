@@ -1,53 +1,61 @@
-const LOCALE = "ar-EG-u-nu-latn";
-
-const egp = new Intl.NumberFormat(LOCALE, {
-  style: "currency",
-  currency: "EGP",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-const int = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
-const pct = new Intl.NumberFormat(LOCALE, { style: "percent", maximumFractionDigits: 1 });
-
 import { piastresToDecimal } from "./money";
+import { currentLanguage } from "./language";
+
+function createFormatters(locale: string) {
+  const cairoDate = {
+    timeZone: "Africa/Cairo",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  } as const;
+  return {
+    egp: new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: "EGP",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }),
+    int: new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }),
+    pct: new Intl.NumberFormat(locale, {
+      style: "percent",
+      maximumFractionDigits: 1,
+    }),
+    date: new Intl.DateTimeFormat(locale, cairoDate),
+    dateTime: new Intl.DateTimeFormat(locale, {
+      ...cairoDate,
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  };
+}
+
+const formats = {
+  ar: createFormatters("ar-EG-u-nu-latn"),
+  en: createFormatters("en-EG"),
+};
 
 export function formatEgp(piastres: number): string {
   // Exact decimal string input: no floating-point cent drift for large integer piastres.
-  return egp.format(piastresToDecimal(piastres) as unknown as number);
+  return formats[currentLanguage()].egp.format(
+    piastresToDecimal(piastres) as unknown as number,
+  );
 }
 
 export function formatInt(n: number): string {
-  return int.format(n);
+  return formats[currentLanguage()].int.format(n);
 }
 
 export function formatPercent(ratio: number | null): string {
-  return ratio === null ? "—" : pct.format(ratio);
+  return ratio === null ? "—" : formats[currentLanguage()].pct.format(ratio);
 }
-
-const dateFmt = new Intl.DateTimeFormat(LOCALE, {
-  timeZone: "Africa/Cairo",
-  year: "numeric",
-  month: "short",
-  day: "numeric",
-});
-
-const dateTimeFmt = new Intl.DateTimeFormat(LOCALE, {
-  timeZone: "Africa/Cairo",
-  year: "numeric",
-  month: "short",
-  day: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 /** ISO date or timestamp → Cairo calendar date. */
 export function formatDate(iso: string): string {
-  return dateFmt.format(new Date(iso));
+  return formats[currentLanguage()].date.format(new Date(iso));
 }
 
 export function formatDateTime(iso: string): string {
-  return dateTimeFmt.format(new Date(iso));
+  return formats[currentLanguage()].dateTime.format(new Date(iso));
 }
 
 /** Today in Cairo as YYYY-MM-DD (for date inputs and sale dates). */
