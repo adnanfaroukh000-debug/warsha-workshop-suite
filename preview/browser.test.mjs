@@ -1232,26 +1232,16 @@ test("isolated Warsha browser journeys", { timeout: 600000 }, async (tests) => {
         await page
           .locator("#project-customers option[value='جوتن']")
           .waitFor({ state: "attached" });
-        const scan = await page.evaluate(() => {
-          const canvas = document.createElement("canvas");
-          canvas.width = 1050;
-          canvas.height = 230;
-          const ctx = canvas.getContext("2d");
-          ctx.fillStyle = "white";
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.font = "40px Arial";
-          ctx.fillStyle = "black";
-          ctx.fillText("Project Type: Furniture", 40, 74);
-          ctx.direction = "rtl";
-          ctx.fillText("مشروع تجريبي", 680, 175);
-          return canvas.toDataURL("image/png").split(",")[1];
-        });
+        // Use the same bilingual scan regardless of fonts installed on the runner.
+        const scan = await readFile(
+          new URL("./fixtures/project-scan-ar-en.png", import.meta.url),
+        );
         const pdf = await PDFDocument.create();
         const digital = pdf.addPage();
         digital.drawText("Project Name: Studio Fixture", { x: 50, y: 550 });
         digital.drawText("Display unit x 3", { x: 50, y: 430 });
         digital.drawText("Client: Jotun", { x: 50, y: 490 });
-        const image = await pdf.embedPng(Buffer.from(scan, "base64"));
+        const image = await pdf.embedPng(scan);
         pdf
           .addPage([525, 115])
           .drawImage(image, { x: 0, y: 0, width: 525, height: 115 });
